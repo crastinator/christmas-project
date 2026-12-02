@@ -1,4 +1,6 @@
 node_modules/
+# pnpm project: a stray `npm install` lockfile must not be committed
+package-lock.json
 dist/
 coverage/
 playwright-report/
@@ -16,3 +18,5 @@ blob-report/
 .claude/worktrees/
 .claude/settings.local.json
 .claude/skills/
+lore/.obsidian/*
+!lore/.obsidian/app.json
