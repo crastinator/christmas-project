@@ -67,7 +67,7 @@ function boot(app: HTMLElement): void {
   const canvas = view.renderer.domElement;
 
   const startGlobe = (index: number): void => {
-    if (states.current !== 'Menu') return;
+    if (states.current !== 'Menu' || menu.panelOpen) return;
     menu.hide();
     canvas.style.cursor = '';
     states.go('TransitionIn');

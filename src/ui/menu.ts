@@ -125,6 +125,7 @@ export class Menu {
     if (this.panel.hidden) return;
     this.panel.hidden = true;
     this.panel.replaceChildren();
+    this.root.inert = false;
     (this.lastFocus ?? this.play).focus();
   }
 
@@ -147,6 +148,8 @@ export class Menu {
     this.panel.replaceChildren(card);
     this.panel.setAttribute('aria-label', title);
     this.panel.hidden = false;
+    // Modal: keyboard focus must not reach the menu buttons behind the panel.
+    this.root.inert = true;
     close.focus();
   }
 }

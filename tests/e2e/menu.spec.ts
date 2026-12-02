@@ -107,3 +107,30 @@ test('after a window resize the globes stay left of the menu card', async ({ pag
   expect(card).not.toBeNull();
   expect(last.x).toBeLessThan(card?.x ?? 0);
 });
+
+test('an open panel is modal: Shift+Tab cannot reach Play behind it', async ({ page }) => {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Apie' }).click();
+  const about = page.getByRole('dialog', { name: 'Apie' });
+  await expect(about).toBeVisible();
+  // Without the fix, three steps back from „Uždaryti“ land on „Žaisti“ (Apie → trukdžiai → Žaisti).
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Tab');
+  const focusedInMenu = await page.evaluate(
+    () => document.activeElement?.closest('.menu') !== null && document.activeElement !== null,
+  );
+  expect(focusedInMenu).toBe(false);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__game?.state)).toBe('Menu');
+});
+
+test('on a short window every menu button can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 350 });
+  await openMenu(page);
+  const card = page.locator('.menu-card');
+  const box = await card.boundingBox();
+  expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(350);
+  await page.getByRole('button', { name: 'Apie' }).click();
+  await expect(page.getByRole('dialog', { name: 'Apie' })).toBeVisible();
+});
