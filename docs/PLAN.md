@@ -2,8 +2,9 @@
 
 Viso iššūkio tiesos šaltinis (2026-12-01 → 2027-01-04 23:59, Europe/Vilnius).
 Trukdžių žurnalas: [`TRUKDZIAI.md`](TRUKDZIAI.md). Taisyklės agentams: [`../CLAUDE.md`](../CLAUDE.md).
-Originalūs organizatorių tekstai ir oficiali istorija: [`ISSUKIS.md`](ISSUKIS.md) (neatitikimai su
-šiuo planu išvardyti jo gale).
+Originalūs organizatorių tekstai ir oficiali istorija: [`ISSUKIS.md`](ISSUKIS.md). Siužeto, meniu
+kambario ir vaizdo sprendimai: [`ISTORIJA.md`](ISTORIJA.md) – **jei kas nors čia prieštarauja, galioja
+ISTORIJA.md**. Žmonėms skirtas lore vault'as (Obsidian): [`../lore/`](../lore/README.md).
 
 Kalba: viskas lietuviškai, išskyrus patį žaidimo kodą (identifikatoriai, kodo komentarai ir
 TypeScript sąsajos žemiau lieka angliškai).
@@ -30,16 +31,19 @@ Bibliotekų versijos ir API patikrinti npm / GitHub 2026-12-02.
 | Kalba repozitorijoje     | Commit'ai, dokumentai, README, CLAUDE.md – lietuviškai; kodas ir kodo komentarai – angliškai   |
 | Commit'ų antraštės       | `feat(trukdis-01): Klampios pusnys – pusnys perpus sulėtina elfą` (viskas lietuviškai)         |
 | Grinčas                  | Savo išvaizdos (ne Seuss / filmo); **kalba trumpomis frazėmis** tarp gaublių ir per purtymus   |
-| Elfo vardas              | Bus nuspręsta vėliau                                                                           |
+| Elfo vardas              | **Šiaudinukas**                                                                                |
 
 ---
 
 ## 1. Vizija
 
-**Pristatymas.** Tu – mažas elfas, gyvenantis lentynoje su sniego gaubliais. Grinčas juos
-užkeikė: užgeso žiburiai, išsibarstė dovanos. Įšok į kiekvieną gaublį, skleisk Kalėdų džiaugsmą
-ir ištverk Grinčo pyktį: kai džiaugsmo pasidaro per daug, jis **supurto gaublį**, ir pasaulis
-viduje pasikeičia. Kiekvienas kasdienis „Grinčo trukdis“ – dar vienas jo sugalvotas prakeiksmas.
+**Pristatymas.** Gruodžio 23-iosios naktį Grinčas sudaužė Kelrodę žvaigždę į 12 šukių (oficiali
+issūkio istorija). Mūsų posūkis: jis **užbūrė keturias vietas į sniego gaublius** ir paslepė šukes
+juose. Tu – elfas **Šiaudinukas**: įšok į kiekvieną gaublį ant Kalėdų Senelio kabineto palangės,
+surink šukes ir ištverk Grinčo pyktį: kai džiaugsmo pasidaro per daug, jis **supurto gaublį**, ir
+pasaulis viduje pasikeičia. Kiekvienas kasdienis „Grinčo trukdis“ – dar vienas jo prakeiksmas.
+Iki Kūčių vidurnakčio reikia surinkti visas 12 šukių ir sužinoti, ką Kalėdų Senelis padarė prieš
+50 metų.
 
 **Kodėl tai tinka iššūkiui.** Grinčas – ne tik puošmena, o sistema, kuri ir sukuria trukdžius.
 Kiekvienas trukdis žaidime yra **Grinčo pasirašyta prakeiksmo kortelė**, todėl vertintojas mato
@@ -48,16 +52,19 @@ priešai, apversti valdymai, rūkas…).
 
 **Lengva istorija (4 gaubliai, 5 taktai).**
 
-1. _Įžanga (meniu kambarys)._ Jauki naktinė kambario scena. Ant palangės – sniego gaubliai; vienas
-   tamsus ir dvelkia Grinču (paskutinis gaublys, lentynoje matomas nuo pradžios).
-2. _Gaubliai 1–3._ Elfas atgaivina gaublį (žiburiai, dovanos, eglutė). Grinčas stebi pro stiklą,
-   jo pykčio matuoklis kyla; jis papurto gaublį ir palieka prakeiksmą. Tarp gaublių ir per
+1. _Įžanga (meniu kambarys)._ Kalėdų Senelio kabinetas: palangė su 4 gaubliais, už lango tuščia
+   žvaigždės vieta, židinys, laikrodis, ant stalo Grinčo žemėlapis su rašteliu. Paskutinis gaublys
+   tamsus ir dvelkia Grinču (matomas nuo pradžios).
+2. _Gaubliai 1–3._ Elfas atlieka užduotis (žiburiai, dovanos, eglutė), o kiekviena užduotis atveria
+   žvaigždės šukę (3 gaublyje). Grinčas stebi pro stiklą, jo pykčio matuoklis kyla; jis papurto
+   gaublį ir palieka prakeiksmą. Po gaublio – prisiminimo scena apie paslaptį prieš 50 metų. Tarp gaublių ir per
    purtymus Grinčas taria **trumpas frazes** („Per daug triukšmo!“, „Še tau pusnių!“).
 3. _Grinčo gaublys (paskutinis)._ Tamsus vėjuotas kalnas su vienu nameliu. Čia gali pasirodyti
    visi atrakinti prakeiksmai. Tikslai: uždegti jo namo žiburius, nunešti dovaną, papuošti kreivą
    eglutę.
 4. _Pabaiga._ Atlikus paskutinį tikslą Grinčo matuoklis perpildomas – virsta širdele; jis liaujasi
-   purtęs, tamsus gaublys lentynoje nušvinta, kamera atsitraukia iki visos šviečiančios lentynos.
+   purtęs, žvaigždė už lango susideda ir nušviečia Ledinį kalną, laikrodis muša vidurnaktį (žr.
+   [`ISTORIJA.md`](ISTORIJA.md) „Finalas“).
 5. _Titrai._ Visų trukdžių sąrašas („Grinčo trukdžiai, kuriuos įveikei“), išteklių autoriai,
    iššūkio paminėjimas.
 
@@ -80,7 +87,7 @@ Senelio rogės viename gaublyje.
         │       matuoklis pilnas ─► PURTYMAS ─► įvykis (bendras arba trukdis) + gal naujas prakeiksmas
         │                              │
         │                              ▼
-        │                   visi tikslai atlikti ─► pasirink 1 iš 3 palaiminimų ─► gaublys į lentyną
+        │                   visi tikslai atlikti ─► pasirink 1 iš 3 palaiminimų ─► gaublys ant palangės
         └───────────────────────────────────────────────────────────────────────────── kitas gaublys
 ```
 
@@ -88,10 +95,10 @@ Senelio rogės viename gaublyje.
 
 | Gaublys | Pavadinimas (juodraštis) | Spindulys (plytelės) | Tikslai              | Aktyvių prakeiksmų riba | Laikas   |
 | ------- | ------------------------ | -------------------- | -------------------- | ----------------------- | -------- |
-| 1       | Kaimelis                 | 11                   | 1 (mokomasis)        | 3                       | 5–7 min  |
-| 2       | Pušynas                  | 13                   | 2                    | 4                       | 6–9 min  |
-| 3       | Ežeras                   | 15                   | 2–3                  | 5                       | 7–9 min  |
-| 4       | Grinčo kalnas            | 15                   | 3 fiksuoti istorijai | 6                       | 8–10 min |
+| 1       | Užburtas eglių miškas    | 11                   | 1 (mokomasis)        | 3                       | 5–7 min  |
+| 2       | Užšalę ežerai            | 13                   | 2                    | 4                       | 6–9 min  |
+| 3       | Griūvantys ledo tiltai   | 15                   | 2–3                  | 5                       | 7–9 min  |
+| 4       | Grinčo ola               | 15                   | 3 fiksuoti istorijai | 6                       | 8–10 min |
 
 - **Tikslai** – iš duomenų sąrašo (`src/goals/defs.ts`): uždegti namų žiburius, surinkti dovanas ir
   nunešti prie eglutės, pakabinti šiaudinukus, pažadinti šiaurės elnius varpeliu, nukasti kelią.
@@ -194,7 +201,7 @@ shakeDirector → taisyklių 'post' → įvykių išsiuntimas`.
 Boot ─► Loading ─► Menu ─► TransitionIn ─► Playing ⇄ Paused
                     ▲                          │
                     │                          ▼ (tikslai atlikti)
-                    │                   BlessingPick ─► TransitionOut ─► Shelf ─┬─► TransitionIn (kitas gaublys)
+                    │                   BlessingPick ─► TransitionOut ─► Sill ──┬─► TransitionIn (kitas gaublys)
                     └──────────────────────────────────────────────────────────┴─► Ending ─► Credits ─► Menu
 ```
 
@@ -208,7 +215,7 @@ export type GameState =
   | 'Paused'
   | 'BlessingPick'
   | 'TransitionOut'
-  | 'Shelf'
+  | 'Sill'
   | 'Ending'
   | 'Credits';
 
@@ -269,7 +276,7 @@ niekada neprarandamas.
   kameros iki žaidėjo prieš `occluder` žymėtus objektus).
 
 ```ts
-export type ShotId = 'room.wide' | 'room.globe' | 'globe.iso' | 'room.shelf' | 'ending.pullback';
+export type ShotId = 'room.wide' | 'room.globe' | 'globe.iso' | 'room.sill' | 'ending.pullback';
 
 export interface CameraDirector {
   readonly active: THREE.Camera;
@@ -292,7 +299,7 @@ export interface CameraDirector {
 4. Ortografinis priartinimas iki žaidimo mastelio.
 
 Trukmė 2,2 s; `prefers-reduced-motion` → 0,6 s perėjimas be kelio. Galima praleisti. Išskridimas –
-atvirkščiai, baigiasi `room.shelf`, kur baigtas gaublys padedamas į lentyną.
+atvirkščiai, baigiasi `room.sill`, kur baigtas gaublys padedamas atgal ant palangės.
 
 ### 3.5 Įvykių magistralė (`src/events/bus.ts`)
 
@@ -812,7 +819,7 @@ laikoma `other`). Struktūra leidžia pridėti kitą kalbą, bet tai neplanuojam
 ### 3.21 Išsaugojimas (`src/save/`)
 
 `localStorage` raktas `supurtytos-kaledos.save.v1`, nustatymai atskirai. Saugoma tik **tarp
-gaublių** (`Shelf`) ir pakeitus nustatymus.
+gaublių** (`Sill`) ir pakeitus nustatymus.
 
 ```ts
 export interface SaveV1 {
@@ -874,7 +881,7 @@ lil-gui 0.21, atskiras gabalas, įjungiamas kuriant arba su `?debug=1` (**ir gal
 │   ├── zones/                   # ZoneSystem, laukai
 │   ├── physics/                 # vienintelis Rapier importuotojas
 │   ├── globe/                   # GlobeView, GlobeShaker, stiklas, sniegas
-│   ├── room/                    # meniu kambarys, lentyna
+│   ├── room/                    # meniu kambarys, palangė
 │   ├── render/                  # GameView, post-processing, paletė, kokybė
 │   ├── goals/
 │   ├── rules/                   # RuleManager, Rule tipai, blessings/, allRules.test.ts
@@ -959,7 +966,7 @@ trūksta kabliuko – jis pridedamas į branduolį.
 | 26  | Spalvų vagystė         | Pasaulis papilkėja                | Post-fx (`HueSaturationEffect`)                  | `view.postFx.add`                                |
 | 27  | Diena / naktis         | Paros ciklas                      | Apšvietimas pagal simuliacijos laiką             | `view.lighting`, `SimClock`                      |
 | 28  | Mini žaidimas          | Rogių lenktynės gaublyje          | Režimas `Playing` viduje su savo tikslais        | `GoalRegistry`, taisyklės `setup`                |
-| 29  | Meta / išsaugojimas    | Grinčas „pavagia“ gaublį          | Išsaugojimo įvykiai                              | `SaveStore`, lentynos vaizdas                    |
+| 29  | Meta / išsaugojimas    | Grinčas „pavagia“ gaublį          | Išsaugojimo įvykiai                              | `SaveStore`, palangės vaizdas                    |
 | 30  | Kitas veikėjas         | Žaisk kaip elnias                 | Veikėjo konfigūracija iš stat'ų + modelis        | `view.model` komponentas, stat'ai                |
 
 Išvados §3: judėjimas visus greičius / pagreičius / trintį ima iš stat'ų ir sumuoja išorines jėgas;
@@ -1089,7 +1096,7 @@ Kokybės lygis parenkamas pagal 2 s FPS bandymą meniu, keičiamas nustatymuose.
 | Pr 12-07      | ShakeDirector + bendri įvykiai, CurseDirector, Grinčo matuoklis ir frazės, tikslai v1; #1 gilinimas     | #6          |
 | A 12-08       | HUD, prakeiksmų kortelės, katalogas, išsaugojimas                                                       | #7          |
 | **Tr 12-09**  | **Branduolys baigtas**: meniu kambarys + įskridimas v1; vienas gaublys žaidžiamas nuo pradžios iki galo | #8          |
-| 12-10 – 12-16 | Keli gaubliai, palaiminimai, lentyna, garsas, meno etapas 1, #2–#5 gilinimas                            | #9–#15      |
+| 12-10 – 12-16 | Keli gaubliai, palaiminimai, palangė, garsas, meno etapas 1, #2–#5 gilinimas                            | #9–#15      |
 | 12-17 – 12-22 | Grinčo gaublys, pabaiga, titrai, `playthrough` e2e, #6–#12 gilinimas                                    | #16–#21     |
 | 12-23 – 01-01 | Istorijos tekstai, šlifavimas, likusių trukdžių gilinimas, našumas silpname nešiojamajame               | pasivijimas |
 | **Š 01-02**   | **Funkcijų užšaldymas**: tik klaidų taisymai, dokumentai, ekrano nuotraukos                             | –           |
@@ -1106,7 +1113,7 @@ gilinimas – atskiras commit'as (`feat(trukdis-NN): <pavadinimas> – pagilinta
 
 | Rizika                                     | Tikimybė | Poveikis  | Mažinimas                                                                                                |
 | ------------------------------------------ | -------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| Apimties augimas                           | Didelė   | Didelis   | Etapai su atsisakymais: lentynos animacija, TiltShift, pultas, heightfield – nebūtini. Branduolys pirma  |
+| Apimties augimas                           | Didelė   | Didelis   | Etapai su atsisakymais: palangės animacija, TiltShift, pultas, heightfield – nebūtini. Branduolys pirma  |
 | Trukdis netinka idėjai                     | Vidutinė | Vidutinis | Rule API apima meta / UI / įvestį / kamerą; „Grinčo triuko“ atsarginis variantas; pirma pažodinė versija |
 | Fizikos nestabilumas                       | Vidutinė | Didelis   | Fiksuotas žingsnis, nejudantis reljefas, kupolo žiedas, CCD, impulsų ribos, sugrąžinimas, testai         |
 | Našumas silpname nešiojamajame             | Vidutinė | Didelis   | §9 biudžetas, kokybės lygiai su FPS bandymu, instancijos, Rapier miegas, pikselių riba                   |

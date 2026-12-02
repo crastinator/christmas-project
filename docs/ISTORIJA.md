@@ -1,0 +1,125 @@
+# Istorija ir pateikimas: brainstorm sprendimai
+
+Brainstorm'o (2026-12-02) sprendimai apie siužetą, meniu kambarį ir vaizdą – agentams skirta
+santrauka. Jei [`PLAN.md`](PLAN.md) kur nors prieštarauja, galioja šis failas. Oficiali organizatorių
+istorija – [`ISSUKIS.md`](ISSUKIS.md). Tas pats žmonėms patogiu pavidalu – Obsidian vault'as
+[`../lore/`](../lore/README.md); pakeitus istoriją, atnaujinami abu tame pačiame commit'e.
+
+## Siužetas trumpai
+
+Gruodžio 23-iosios naktį Grinčas sudaužė Kelrodę žvaigždę į 12 šukių (oficiali istorija). Mūsų
+posūkis: Grinčas **užbūrė keturias žemėlapio vietas į sniego gaublius** ir paslėpė šukes juose.
+Gaubliai stovi ant palangės Kalėdų Senelio dirbtuvių kabinete, už lango – juodas dangus ir tuščia
+vieta, kur degė žvaigždė. Elfas Šiaudinukas įšoka į gaublius ir renka šukes. Kai džiaugsmo
+pasidaro per daug, Grinčas supurto gaublį ir prideda prakeiksmą (kasdienis iššūkio trukdis). Po
+kiekvieno gaublio atsiskleidžia gabalėlis paslapties, ką Kalėdų Senelis padarė prieš 50 metų.
+Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
+
+## Priimti sprendimai
+
+### Istorija ir gaubliai
+
+- **Šukės gaubliuose (1 raundas K1, 2 raundas K1).** Kiekviename gaublyje 3 šukės (4 × 3 = 12).
+  Kiekvieną šukę gauni įvykdęs užduotį (pvz. uždegus visus žiburius šviesa parodo šukę; nunešus
+  dovanas eglutė ją „atiduoda“). HUD rodo „Šukės: 1/3“.
+- **Vietos (K2).** Užburtas eglių miškas (su kaimeliu) → Užšalę ežerai → Griūvantys ledo tiltai →
+  Grinčo ola ant Ledinio kalno. Vietos paimtos iš oficialios istorijos, kad žaidimas ją plėtotų.
+- **Paslapties pateikimas (K4).** Po kiekvieno gaublio ant palangės įsižiebia šukė ir parodoma
+  viena prisiminimo scena (paveikslėlis + 2–3 eilutės). Iš viso 4 gabalėliai, paskutinis atskleidžia
+  tiesą. Šlifavimo etape paveikslėlius galima pakeisti tikromis scenomis.
+- **Kūčių vidurnaktis (K5).** Meniu kambaryje kabo laikrodis. Kiekvienas įveiktas gaublys pastumia
+  rodykles arčiau 24:00, finale išmuša vidurnaktis. Laikmačio ir pralaimėjimo nėra.
+- **Finalas (K18).** Grinčo oloje Grinčas pagaliau pasirodo visas. Paskutinė šukė (12/12) – žvaigždė
+  danguje už lango susideda ir įsižiebia, jos spindulys pirmą kartą nušviečia Ledinį kalną, parodoma
+  paskutinė prisiminimo scena, Kalėdų Senelio rogės skrenda link kalno. Laikrodis muša vidurnaktį,
+  titruose – visų Grinčo trukdžių sąrašas.
+
+- **Šukės išvaizda (K24).** Auksiškai balta kristalo šukė (žvaigždės spindulio gabalas), lėtai
+  sukasi ir mirga; iš jos į viršų kyla silpnas šviesos stulpas, matomas iš toli (orientyras).
+  Paėmus – įskrenda į elfo žibintą.
+
+### Veikėjai
+
+- **Elfas (K17).** Vardas – **Šiaudinukas** (lietuviški šiaudinukai). Low-poly, didelė kepurė ir
+  žibintas, kuris šviečia vis ryškiau su kiekviena surinkta šuke (tik vaizdas, ne mechanika).
+- **Grinčas (K14).** Didžiąją žaidimo dalį nerodomas visas: šešėlis už lango, didžiulė žalia ranka,
+  akys tamsoje, ilgi žali pėdsakai su nagais pajuodusiame sniege (iš oficialios istorijos). Visas
+  pasirodo tik finale – mūsų pačių low-poly dizainas, nekopijuojant filmų ar knygos Grinčo.
+- **Grinčo balsas (K15).** Purtant: gaublio viduje dangus patamsėja, per stiklą matosi didžiuliai
+  žali pirštai, gaublys sukrečiamas. Tada prakeiksmo kortelė su Grinčo fraze, pasirašyta „– G.“,
+  tokiu pat sarkastišku tonu kaip organizatorių Discord žinutėse („Man tas pats. 💚“).
+
+### Meniu kambarys
+
+- **Kambarys (K6).** Kabinetas Kalėdų Senelio dirbtuvėse: palangė su 4 gaubliais, už apšerkšnijusio
+  lango tuščias dangus (vėliau – žalias Grinčo šešėlis), židinys, laikrodis, ant stalo Grinčo
+  žemėlapis su rašteliu. Kiekvienas daiktas pasakoja istoriją.
+- **Interaktyvumas (K7, K12).** Užvedus pelę gaublys pakyla, švyti, rodo pavadinimą; paspaudus –
+  įskrendama. Grinčo žemėlapis – trukdžių katalogas, laikrodis – nustatymai, židinys – „Apie“ ir
+  kūrėjai. **Būtini ir aiškūs mygtukai**, nes ne visi supras, kad reikia spausti gaublį.
+- **Meniu mygtukai (K12b).** Kairėje kortelė: **Žaisti** (įskrenda į kitą neįveiktą gaublį, Enter),
+  Tęsti, Grinčo trukdžiai, Nustatymai, Apie. Tas gaublys ant palangės pulsuoja, pirmą kartą –
+  užuomina „…arba paspausk gaublį“. Abu keliai veda į tą patį įskridimą.
+- **Įskridimas (K16).** Paspaudus gaublį kamera nuslysta prie palangės, gaublys užpildo ekraną,
+  atsispindi stikle. Pradeda kristi vis daugiau snaigių, kol jos **užpildo visą ekraną**; už jų
+  pasikeičia lygis – izometrinis vaizdas iš viršaus, sniegas nusėda, elfas nusileidžia su sniego
+  pūstelėjimu. Apie 3 s, galima praleisti. Įveikus gaublį – atvirkščiai: kamera išskrenda, 3 šukės
+  išskrenda pro langą į žvaigždės vietą danguje.
+
+### Vaizdas ir technika
+
+- **Gaublio vaizdas** dabar atrodo prastai – 12-06 jam skiriama visa diena (stiklas, pakyla,
+  sniegas, post-processing).
+- **Grafika (K11, K13).** Trys profiliai (Žema / Vidutinė / Aukšta) ir atskiri jungikliai: bloom,
+  SMAA, vignette, šešėliai, sniego dalelių kiekis, raiškos mastelis. Pirmą kartą paleidus žaidimas
+  pamatuoja FPS meniu kambaryje ir parenka profilį; pasirinkimas išsaugomas. Turi veikti ir
+  galingame, ir silpname kompiuteryje.
+- **Darbų tvarka (K8).** 12-06 gaublio vaizdas + sniegas + post-processing; 12-09 kambarys iš
+  primityvų + kameros įskridimas v1; 12-10…16 tikri modeliai. Lygiagrečiai su kasdieniais trukdžiais.
+- **Modeliai (K9).** Smulkmenos – CC0 rinkiniai (Kenney, Quaternius); pagrindiniai objektai –
+  Blender per MCP, low-poly flat stiliumi; pirma bandymas su vienu židiniu. DI 3D generatorių
+  nenaudojame. Kūrėjas įdiegs Blender ir Blender MCP.
+- **Codex (K10).** Tik jei tikrai reikia, tik izoliuotos užduotys atskirose šakose / PR.
+- **Bibliotekos (K20–K23).** Naudojamos tik ten, kur tikrai tinka; kiekviena pridedama tame
+  commit'e, kuriame jos pirmą kartą prireikia:
+  - pmndrs `postprocessing` – 12-06 (gaublio vaizdas);
+  - Rapier – 12-05 (fizika, jau plane);
+  - `gsap` – 12-09 (kameros įskridimas, meniu ir kortelių animacijos, laikrodžio rodyklės); tik
+    pateikimo sluoksnyje, jį suka mūsų `loop.ts` (`gsap.updateRoot()`), simuliacijoje niekada;
+  - `three.quarks` – su pirmu efektu (sniego pūstelėjimas, šukės švėjimas, židinio ugnis, snaigių
+    užsklanda, purtymo sūkurys); pagrindinis sniegas lieka `InstancedMesh`;
+  - `n8ao` – su tikrais modeliais (12-10+), tik profilyje „Aukšta“, su atskiru jungikliu.
+
+### Garsas
+
+- **Muzika (K26).** Sniego gaublys = muzikinė dėžutė: meniu tema skamba kaip muzikinė dėžutė prie
+  židinio. Kiekvienas gaublys – savo instrumentas: miškas – varpeliai, ežerai – celesta, tiltai –
+  styginiai, ola – žemi pučiamieji. Purtant – žemas disonansinis akordas ir stiklo dūzgimas. Tik
+  CC0 / CC-BY, viskas įrašoma `ASSETS.md`.
+- **Lietuviškos melodijos (K27, bandymas).** Meniu ir finalo temai galima paimti lietuvišką liaudies
+  kalėdinę ar advento melodiją (įrašas CC0 / CC-BY arba mūsų pačių). Jei skamba prastai ar
+  nerandame licencijos – bet kokia CC0 muzikinės dėžutės melodija.
+
+### Dokumentacija
+
+- **Obsidian vault'as (K19).** `lore/` repozitorijos šaknyje – kūrėjams patogios pastabos
+  (siužetas, veikėjai, vietos, paslaptis, laiko juosta, sprendimai). `docs/` – agentams. Agentai
+  vault'ą irgi skaito. Nuorodos – įprastas markdown (ne `[[wikilinks]]`), kad veiktų GitHub'e; į git
+  dedami tik bendri Obsidian nustatymai.
+
+## Dar neišspręsta
+
+- **Prisiminimų scenų forma (K25).** 2D iliustracijos, „nuotraukos“ ar 3D scenos – nuspręsime
+  šlifavimo etape. Kol kas – tik tekstas i18n raktuose ir vieta scenai.
+- Ar Kalėdų Senelis matomas žaidime (kambaryje, finale).
+
+## Juodraštis: 50 metų paslaptis (K3, priimta kaip kryptis)
+
+Prieš 50 metų mažasis Grinčas gyveno ant Ledinio kalno, kurio nebuvo Kalėdų Senelio žemėlapyje.
+Kelrodės žvaigždės šviesa ten nesiekė, rogės niekada neatskrido, o jo laiškas Seneliui liko
+neatsakytas. Senelis žinojo ir patylėjo. Grinčas sudaužė žvaigždę, „kad visi sužinotų, kaip tai –
+pasiklysti“. Finalas: surinkta žvaigždė pirmą kartą nušviečia Ledinį kalną, ir Senelis pats skrenda
+pas Grinčą.
+
+Tekstai – tik i18n raktuose ir rašomi paskutiniai: jei organizatoriai kanale paskelbs savo
+atsakymą, prisitaikome nekeisdami kodo.

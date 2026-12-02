@@ -1,10 +1,11 @@
 # Supurtytos Kalėdos
 
 Izometrinis, procedūriškai generuojamas kalėdinis žaidimas, kuris vyksta **sniego gaublio
-viduje**. Tu – mažas elfas, gyvenantis lentynoje su sniego gaubliais. Grinčas juos užkeikė:
-užgeso žiburiai, išsibarstė dovanos. Įšok į kiekvieną gaublį, skleisk Kalėdų džiaugsmą ir
-ištverk Grinčo pyktį – kai džiaugsmo pasidaro per daug, jis **supurto gaublį**, ir pasaulis
-viduje pasikeičia. Kiekvienas kasdienis Grinčo trukdis žaidime virsta nauju prakeiksmu.
+viduje**. Grinčas sudaužė Kelrodę žvaigždę į 12 šukių ir paslepė jas keturiuose užburtuose sniego
+gaubliuose ant Kalėdų Senelio kabineto palangės. Tu – elfas Šiaudinukas: įšok į kiekvieną gaublį,
+surink šukes ir ištverk Grinčo pyktį – kai džiaugsmo pasidaro per daug, jis **supurto gaublį**, ir
+pasaulis viduje pasikeičia. Kiekvienas kasdienis Grinčo trukdis žaidime virsta nauju prakeiksmu.
+Spiėk iki Kūčių vidurnakčio – ir sužinok, ką Kalėdų Senelis padarė prieš 50 metų.
 
 Žaidimas kuriamas lietuviškam kalėdiniam žaidimų kūrimo iššūkiui (2026-12-01 – 2027-01-04).
 

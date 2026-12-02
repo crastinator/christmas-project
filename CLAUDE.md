@@ -13,6 +13,11 @@ Grinčo žinutės) – [`docs/ISSUKIS.md`](docs/ISSUKIS.md). Tai kryptis, kuria 
 vertinama, ar žaidimas „atitinka kalėdinę istoriją ir ją originaliai plėtoja“. Naujas
 organizatorių žinutes pažodžiui pridėk ten su data.
 
+**Siužetas ir pateikimas** (šukės gaubliuose, vietos, veikėjai, meniu kambarys, įskridimas,
+grafikos profiliai, bibliotekos) – [`docs/ISTORIJA.md`](docs/ISTORIJA.md); jei PLAN prieštarauja,
+galioja ISTORIJA. Kūrėjams skirtas Obsidian vault'as – [`lore/`](lore/README.md). Pakeitus istoriją,
+atnaujink abu tame pačiame commit'e; vault'e nuorodos – įprastas markdown, ne `[[wikilinks]]`.
+
 ## Iššūkio taisyklės, svarbios kodui
 
 - 21 trukdis, skelbiamas kiekvieną rytą 12-02 – 12-22. Galutinė riba **2027-01-04 23:59

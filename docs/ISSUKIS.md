@@ -183,8 +183,8 @@ Mūsų santrauka (ne organizatorių tekstas). Prieš keičiant istoriją, gaubli
   paaiškinti, kodėl Grinčas nekenčia Kalėdų.
 - Žaidėjas – elfas (ar elfai), ieškantis šukių.
 
-**Neatitikimai su dabartiniu [`PLAN.md`](PLAN.md)** (sprendžiama brainstorm'e, kol neišspręsta –
-nekeisti kodo pagal vieną ar kitą variantą):
+**Neatitikimai su ankstesniu [`PLAN.md`](PLAN.md)** – išspręsta 2026-12-02 brainstorm'e, žr.
+[`ISTORIJA.md`](ISTORIJA.md) (šukės gaubliuose, 4 vietos iš istorijos, paslaptis, laikrodis):
 
 1. PLAN: tikslas – „atgaivinti gaublius“ (žiburiai, dovanos, eglutė). Oficiali istorija: surinkti
    **12 žvaigždės šukių**. Galimas sujungimas: šukės paslėptos sniego gaubliuose.
