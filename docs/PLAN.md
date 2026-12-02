@@ -81,7 +81,7 @@ Senelio rogės viename gaublyje.
 ### Ciklas viename gaublyje
 
 ```
-Įeinama į gaublį (sėkla) ──► rodomi tikslai (1–3) ──► žaidžiama: vaikščioti, sąveikauti, rinkti
+Įeinama į gaublį (sėkla) ──► rodomi 3 tikslai ──► žaidžiama: vaikščioti, sąveikauti, rinkti
         ▲                              │ kiekvienas džiaugsmo veiksmas pildo Grinčo matuoklį
         │                              ▼
         │       matuoklis pilnas ─► PURTYMAS ─► įvykis (bendras arba trukdis) + gal naujas prakeiksmas
@@ -95,10 +95,12 @@ Senelio rogės viename gaublyje.
 
 | Gaublys | Pavadinimas (juodraštis) | Spindulys (plytelės) | Tikslai              | Aktyvių prakeiksmų riba | Laikas   |
 | ------- | ------------------------ | -------------------- | -------------------- | ----------------------- | -------- |
-| 1       | Užburtas eglių miškas    | 11                   | 1 (mokomasis)        | 3                       | 5–7 min  |
-| 2       | Užšalę ežerai            | 13                   | 2                    | 4                       | 6–9 min  |
-| 3       | Griūvantys ledo tiltai   | 15                   | 2–3                  | 5                       | 7–9 min  |
+| 1       | Užburtas eglių miškas    | 11                   | 3 (vienas mokomasis) | 3                       | 5–7 min  |
+| 2       | Užšalę ežerai            | 13                   | 3                    | 4                       | 6–9 min  |
+| 3       | Griūvantys ledo tiltai   | 15                   | 3                    | 5                       | 7–9 min  |
 | 4       | Grinčo ola               | 15                   | 3 fiksuoti istorijai | 6                       | 8–10 min |
+
+Kiekvienas atliktas tikslas atveria vieną žvaigždės šukę: 4 gaubliai × 3 tikslai = 12 šukių.
 
 - **Tikslai** – iš duomenų sąrašo (`src/goals/defs.ts`): uždegti namų žiburius, surinkti dovanas ir
   nunešti prie eglutės, pakabinti šiaudinukus, pažadinti šiaurės elnius varpeliu, nukasti kelią.
