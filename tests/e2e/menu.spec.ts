@@ -76,11 +76,22 @@ test('reduced motion: the camera stays on the room shot while the snow covers it
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openMenu(page);
+  // Sample every frame inside the page: the short transition can end before a test round-trip.
+  await page.evaluate(() => {
+    const w = window as unknown as { __heights: number[] };
+    w.__heights = [];
+    const sample = (): void => {
+      const g = window.__game;
+      if (g?.state === 'TransitionIn') w.__heights.push(g.roomCamera().y);
+      if (g?.state !== 'Playing') requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
   await page.getByRole('button', { name: 'Žaisti' }).click();
-  const heights: number[] = [];
-  while ((await page.evaluate(() => window.__game?.state)) === 'TransitionIn') {
-    heights.push(await page.evaluate(() => window.__game?.roomCamera().y ?? 0));
-  }
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  const heights = await page.evaluate(
+    () => (window as unknown as { __heights: number[] }).__heights,
+  );
   expect(heights.length).toBeGreaterThan(0);
   // Regression: it used to jump to the room origin (floor level).
   for (const y of heights) expect(y).toBeGreaterThan(1);
