@@ -752,9 +752,9 @@ taisyklė automatiškai atsiranda žaidimo sąraše.
 - Stat'o modifikatorius `player.moveSpeed`, fazė `final`, `mul`, reikšmė = žaidėjo pusnies
   koeficientas. Koeficientas 1 → 0,5 per 9 žingsnius (0,15 s) ir atgal, **tiksliai** pasiekiant
   0,5 / 1. Persidengiančios pusnys nesisumuoja.
-- Vaizdas: gumbuotos sniego krūvos; HUD „Klampu! ×0,5“.
-- Vėliau: naujos pusnys po purtymo (purtymo įvykis `drifts-settle`), Sniego kastuvo palaiminimas,
-  pėdsakai, sniego pūstelėjimas.
+- Vaizdas: gumbuotos sniego krūvos, pėdsakai pusnyje (užpustomi per 8 s), sniego pūstelėjimas
+  įėjus; HUD „Klampu! ×0,5“.
+- Vėliau: naujos pusnys po purtymo (purtymo įvykis `drifts-settle`), Sniego kastuvo palaiminimas.
 
 ### 3.16 Tikslai (`src/goals/`)
 

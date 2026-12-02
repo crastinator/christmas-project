@@ -67,3 +67,85 @@ export function generateDrifts(world: WorldData, rng: Rng, count: number): numbe
   }
   return drifts;
 }
+
+export const STRIDE = 0.4;
+export const FOOT_OFFSET = 0.09;
+/** Farther than this between two samples is a teleport, not a step. */
+const MAX_STEP = STRIDE * 3;
+
+export interface Footprint {
+  x: number;
+  z: number;
+  /** Heading in radians, same convention as the player's facing (atan2(dx, dz)). */
+  angle: number;
+}
+
+/** Drops a print every STRIDE metres walked inside a drift, alternating left and right foot. */
+export class FootprintTrail {
+  private lastX = 0;
+  private lastZ = 0;
+  private tracking = false;
+  private left = true;
+
+  update(x: number, z: number, inDrift: boolean): Footprint | null {
+    if (!inDrift) {
+      this.tracking = false;
+      return null;
+    }
+    const dx = x - this.lastX;
+    const dz = z - this.lastZ;
+    const d = Math.hypot(dx, dz);
+    if (!this.tracking || d > MAX_STEP) {
+      this.tracking = true;
+      this.lastX = x;
+      this.lastZ = z;
+      return null;
+    }
+    if (d < STRIDE) return null;
+    this.lastX = x;
+    this.lastZ = z;
+    const side = this.left ? FOOT_OFFSET : -FOOT_OFFSET;
+    this.left = !this.left;
+    return { x: x + (dz / d) * side, z: z - (dx / d) * side, angle: Math.atan2(dx, dz) };
+  }
+}
+
+export const MOUND_RADIUS = 0.72;
+export const MOUND_Y = -0.02;
+
+/** Vertical scale of the mound on a drift tile; deterministic per tile, purely cosmetic. */
+export function moundScaleY(idx: number): number {
+  return 0.3 + tileNoise(idx) * 0.15;
+}
+
+export function tileNoise(idx: number): number {
+  return ((idx * 2654435761) >>> 0) / 4294967296;
+}
+
+/** Height of the drawn snow surface at (x, z): the highest mound covering that point, else 0. */
+export function moundHeight(
+  world: WorldData,
+  driftTiles: ReadonlySet<number>,
+  x: number,
+  z: number,
+): number {
+  const { grid } = world;
+  const centre = grid.worldToIndex(x, z);
+  if (centre < 0) return 0;
+  const p = grid.pos(centre);
+  let h = 0;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const tx = p.x + dx;
+      const tz = p.z + dz;
+      if (!grid.inGlobe(tx, tz)) continue;
+      const i = grid.idx(tx, tz);
+      if (!driftTiles.has(i)) continue;
+      const c = grid.tileCenter(tx, tz);
+      const d2 = ((x - c.x) ** 2 + (z - c.z) ** 2) / (MOUND_RADIUS * MOUND_RADIUS);
+      if (d2 >= 1) continue;
+      h = Math.max(h, moundScaleY(i) * MOUND_RADIUS * Math.sqrt(1 - d2) + MOUND_Y);
+    }
+  }
+  return h;
+}

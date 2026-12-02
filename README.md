@@ -36,9 +36,9 @@ Kitos komandos: `pnpm build` (versija `dist/` aplanke), `pnpm test` (testai), `p
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).
 
-| #   | Data       | Pavadinimas     | Kas žaidime                                                   | Būsena          |
-| --- | ---------- | --------------- | ------------------------------------------------------------- | --------------- |
-| 1   | 2026-12-02 | Klampios pusnys | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau | atlikta (plona) |
+| #   | Data       | Pavadinimas     | Kas žaidime                                                   | Būsena   |
+| --- | ---------- | --------------- | ------------------------------------------------------------- | -------- |
+| 1   | 2026-12-02 | Klampios pusnys | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau | gilinama |
 
 ## Technologijos
 
