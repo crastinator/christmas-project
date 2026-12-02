@@ -14,7 +14,8 @@ import {
   tileNoise,
 } from './logic';
 
-const MAX_PRINTS = 48;
+// Prints only appear in drifts (half speed): room for 8 s of walking at up to 2.4x base speed.
+const MAX_PRINTS = 96;
 const PRINT_LIFE = 8;
 const PRINT_LIFT = 0.012;
 const MAX_PRINT_SLOPE = 1.2;
@@ -124,7 +125,7 @@ export function setupDriftView(
   );
   puffs.frustumCulled = false;
   const puffBirth = new Float64Array(PUFF_POOL).fill(-Infinity);
-  const puffData = new Float32Array(PUFF_POOL * 5);
+  const puffData = new Float32Array(PUFF_POOL * 6);
   for (let i = 0; i < PUFF_POOL; i++) puffs.setMatrixAt(i, hidden);
   let nextPuff = 0;
   let puffCount = 0;
@@ -179,6 +180,7 @@ export function setupDriftView(
 
     if (inDrift && !wasInDrift) {
       puffCount++;
+      const baseY = moundHeight(world, tileSet, x, z);
       for (let k = 0; k < PUFF_PARTICLES; k++) {
         const slot = nextPuff;
         nextPuff = (nextPuff + 1) % PUFF_POOL;
@@ -186,7 +188,7 @@ export function setupDriftView(
         const a = ((k + r) / PUFF_PARTICLES) * Math.PI * 2;
         const h = 0.6 + r * 0.5;
         puffBirth[slot] = now;
-        puffData.set([x, z, Math.sin(a) * h, Math.cos(a) * h, 1.3 + r * 0.6], slot * 5);
+        puffData.set([x, z, Math.sin(a) * h, Math.cos(a) * h, 1.3 + r * 0.6, baseY], slot * 6);
       }
     }
     wasInDrift = inDrift;
@@ -202,14 +204,13 @@ export function setupDriftView(
         puffs.setMatrixAt(i, hidden);
         continue;
       }
-      const o = i * 5;
+      const o = i * 6;
       const vy = puffData[o + 4] ?? 0;
-      const y = Math.max(0, 0.15 + vy * age - 0.5 * PUFF_GRAVITY * age * age);
-      p.set(
-        (puffData[o] ?? 0) + (puffData[o + 2] ?? 0) * age,
-        y,
-        (puffData[o + 1] ?? 0) + (puffData[o + 3] ?? 0) * age,
-      );
+      const px = (puffData[o] ?? 0) + (puffData[o + 2] ?? 0) * age;
+      const pz = (puffData[o + 1] ?? 0) + (puffData[o + 3] ?? 0) * age;
+      const ground = moundHeight(world, tileSet, px, pz);
+      const rise = 0.15 + vy * age - 0.5 * PUFF_GRAVITY * age * age;
+      p.set(px, Math.max(ground, (puffData[o + 5] ?? 0) + rise), pz);
       const size = 1 - age / PUFF_LIFE;
       s.set(size, size, size);
       q.identity();

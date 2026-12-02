@@ -88,16 +88,18 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   gumbuotos sniego krūvos.
 - **Pagilinta (2026-12-02, vaizdas):** einant per pusnį elfas palieka pėdsakus (kas 0,4 m,
   kairė–dešinė pakaitomis, ant pusnies paviršiaus), jie per 8 s užpustomi ir išnyksta; įėjus į
-  pusnį pakyla sniego pūstelėjimas; elfas vizualiai įklimpsta į krūvą, o jo eisena lėtesnė, nes
-  priklauso nuo greičio. Viskas – vienas instancijų tinklas pėdsakams ir vienas dalelėms (+2
-  piešimo komandos); išjungus taisyklę geometrijos ir medžiagos atlaisvinamos.
+  pusnį pakyla sniego pūstelėjimas. (Kad elfas atrodo įklimpęs, o eisena lėtesnė, buvo jau
+  plonoje versijoje: elfas piešiamas žemės lygyje po krūva, o eisenos tempas `gameView.ts`
+  priklauso nuo greičio.) Viskas – vienas instancijų tinklas pėdsakams ir vienas dalelėms (+2
+  piešimo komandos); išjungus taisyklę tinklai, geometrijos ir medžiagos atlaisvinami.
 - **Dar liko:** naujos pusnys po kiekvieno purtymo (kai bus purtymo sistema, planas – 12-07),
   Sniego kastuvo palaiminimas (reikia veiksmų įvesties ir palaiminimų), katalogas su
   „Išbandyti“ (12-08), pusnių blizgesys.
 - **Failai:** `src/disruptions/01-klampios-pusnys/index.ts`, `logic.ts`, `view.ts`,
   `klampios-pusnys.test.ts`; `tests/e2e/trukdis-01.spec.ts`; eilutės `src/i18n/lt.ts`.
 - **Commit:** [`041fe30`](https://github.com/crastinator/christmas-project/commit/041fe30) (2026-12-02,
-  plona versija); pėdsakai ir pūstelėjimas – `feat(trukdis-01): Klampios pusnys – pagilinta: …`
+  plona versija); pėdsakų ir pūstelėjimo commit'o nuoroda bus įrašyta po PR #4 sujungimo
+  („squash“ keičia hash'ą, todėl dabar jo dar nėra)
 - **Būsena:** gilinama
 - **Gilinti vėliau:** pusnies gylis iš sniego lauko (gilesnė = didesnė, bet greitis vis tiek 0,5×);
   NPC ir rogės taip pat lėtėja; pusnys tirpsta prie laužo.
