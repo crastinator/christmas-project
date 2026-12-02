@@ -19,6 +19,10 @@ export class Hud {
     parent.append(this.root);
   }
 
+  setVisible(visible: boolean): void {
+    this.root.hidden = !visible;
+  }
+
   setCurses(defs: readonly RuleDef[]): void {
     this.curseList.replaceChildren();
     if (defs.length === 0) {

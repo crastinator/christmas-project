@@ -220,8 +220,8 @@ export interface StateMachine {
 ```
 
 Leistini perėjimai – lentelė; neleistinas perėjimas meta klaidą ir yra testuojamas. `Loading`
-apima `await RAPIER.init()` ir išteklių įkėlimą su progreso juosta. 12-02 versijoje – tik
-`Menu` ir `Playing`.
+apima `await RAPIER.init()` ir išteklių įkėlimą su progreso juosta. Įgyvendinta (12-02): `Menu` → `TransitionIn` →
+`Playing` (`src/app/state.ts`).
 
 ### 3.3 Įvestis (`src/input/`)
 
@@ -781,7 +781,9 @@ Taisyklės gali registruoti naujus tikslų tipus.
 HTML/CSS sluoksnis virš drobės, be karkaso. Visas tekstas per `t()`.
 
 - Meniu: Žaisti, Tęsti (jei yra išsaugojimas), Grinčo trukdžiai (katalogas), Nustatymai, Apie
-  (autoriai, išteklių licencijos iš `ASSETS.md`). Dabar – pradžios kortelė su „Žaisti“.
+  (autoriai, išteklių licencijos iš `ASSETS.md`). Įgyvendinta (12-02): kortelė
+  dešinėje virš 3D kambario (`src/ui/menu.ts`) su „Žaisti“, „Grinčo trukdžiai“ ir „Apie“;
+  kambario objektai paspaudžiami (gaublys, žemėlapis, židinys). Tęsti ir Nustatymai – vėliau.
 - HUD: tikslai, Grinčo matuoklis, aktyvių prakeiksmų sąrašas (padaryta), indikatorių eilė
   (padaryta, pvz. pusnis), pranešimai, sąveikos užuominos, **Grinčo frazių burbulas**.
 - Pauzė: Tęsti, Grįžti prie eglės, Nustatymai, sėkla, Į meniu.

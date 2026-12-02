@@ -9,7 +9,7 @@ test('loads, starts and the elf walks', async ({ page }) => {
 
   await page.goto('./?seed=12345&debug=1');
   await expect(page.getByRole('heading', { name: 'Supurtytos Kalėdos' })).toBeVisible();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas[data-engine]')).toBeVisible();
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
 

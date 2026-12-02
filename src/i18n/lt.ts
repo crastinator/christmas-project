@@ -1,7 +1,29 @@
 export const lt = {
   'game.title': 'Supurtytos Kalėdos',
-  'game.tagline': 'Grinčas užkeikė sniego gaublius. Įšok į vidų ir išgelbėk Kalėdas!',
+  'game.tagline':
+    'Grinčas sudaužė Kelrodę žvaigždę ir paslėpė jos šukes sniego gaubliuose. Surink jas iki Kūčių vidurnakčio!',
   'menu.play': 'Žaisti',
+  'menu.curses': 'Grinčo trukdžiai',
+  'menu.cursesIntro':
+    'Kiekvieną rytą Grinčas sugalvoja naują išdaigą. Purtydamas gaublį jis paleidžia ją į pasaulį.',
+  'menu.about': 'Apie',
+  'menu.close': 'Uždaryti',
+  'menu.globeHint': '…arba paspausk švytintį gaublį ant palangės.',
+  'about.story':
+    'Gruodžio 23-iosios naktį užgeso Kelrodė žvaigždė. Grinčas ją sudaužė į dvylika šukių ir užbūrė jas į sniego gaublius. Tu – elfas Šiaudinukas: įšok į kiekvieną gaublį ir surink šukes, kol Grinčas purto stiklą.',
+  'about.challenge':
+    'Žaidimas kuriamas TECHIN „Kalėdų vibe coding 2026“ iššūkiui: kasdien – naujas Grinčo trukdis.',
+  'about.tech':
+    'Three.js ir TypeScript. Kambarys sumodeliuotas Blender iš kodo. Išteklių licencijos – ASSETS.md repozitorijoje.',
+  'globe.forest': 'Užburtas eglių miškas',
+  'globe.lakes': 'Užšalę ežerai',
+  'globe.bridges': 'Griūvantys ledo tiltai',
+  'globe.cave': 'Grinčo ola',
+  'room.globePlay': '{name} – spausk ir įšok!',
+  'room.globeLocked': '{name} – dar užburta',
+  'room.clock': 'Kūčių naktis, {hour}:00. Iki vidurnakčio liko {left} val.',
+  'room.map': 'Grinčo žemėlapis – jo trukdžiai',
+  'room.fireplace': 'Židinys – apie žaidimą',
   'menu.controls': 'WASD / rodyklės – judėti · Q / E – sukti kamerą',
   'menu.noWebgl': 'Tavo naršyklė nepalaiko WebGL, todėl žaidimo paleisti nepavyko.',
   'menu.startFailed': 'Žaidimo paleisti nepavyko. Pabandyk perkrauti puslapį arba kitą sėklą.',

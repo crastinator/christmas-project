@@ -1,18 +1,25 @@
 import './style.css';
+import { StateMachine } from './app/state';
 import { FixedLoop } from './core/loop';
 import { randomSeed } from './core/rng';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
+import { GLOBES } from './globe/defs';
 import { t } from './i18n';
 import { KeyboardInput } from './input/keyboard';
 import { screenToWorld } from './input/iso';
 import { GameView } from './render/gameView';
+import { CLOCK_START_HOUR, RoomView, type RoomPick } from './room/roomView';
 import type { RuleDef } from './rules/rule';
 import { Simulation } from './sim/simulation';
 import { Hud } from './ui/hud';
-import { showFatal, showStartScreen } from './ui/startScreen';
+import { Menu, showFatal } from './ui/menu';
+import { SnowCurtain } from './ui/snowCurtain';
 
-type AppState = 'Menu' | 'Playing';
+/** Seconds for the snow curtain to clear once the game is visible. */
+const CURTAIN_FADE = 0.8;
+/** Only the first globe is playable until globe progression exists (PLAN §11). */
+const PLAYABLE_GLOBES = 1;
 
 function readSeed(params: URLSearchParams): number {
   const raw = params.get('seed');
@@ -23,6 +30,7 @@ function readSeed(params: URLSearchParams): number {
 function boot(app: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   const hud = new Hud(app);
+  hud.setVisible(false);
   let view: GameView;
   try {
     view = new GameView(app, hud);
@@ -47,35 +55,133 @@ function boot(app: HTMLElement): void {
       .filter((d): d is RuleDef => d?.kind === 'disruption'),
   );
 
-  let state: AppState = 'Menu';
+  const room = new RoomView(view.renderer);
+  room.load(`${import.meta.env.BASE_URL}models/room.glb`).catch((err: unknown) => {
+    // The menu still works without the room model; only the backdrop is missing.
+    console.warn('Room model failed to load', err);
+  });
+  const curtain = new SnowCurtain(app);
+  const states = new StateMachine();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keyboard = new KeyboardInput(window);
+  const canvas = view.renderer.domElement;
+
+  const startGlobe = (index: number): void => {
+    if (states.current !== 'Menu') return;
+    menu.hide();
+    canvas.style.cursor = '';
+    states.go('TransitionIn');
+    room.beginFlyIn(index, reducedMotion);
+  };
+
+  const menu = new Menu(
+    app,
+    DISRUPTIONS.filter((d) => d.kind === 'disruption'),
+    {
+      onPlay: () => {
+        startGlobe(0);
+      },
+    },
+  );
+
+  const tooltipFor = (pick: RoomPick): string => {
+    switch (pick.kind) {
+      case 'globe': {
+        const name = t(GLOBES[pick.index]?.name ?? 'globe.forest');
+        return pick.index < PLAYABLE_GLOBES
+          ? t('room.globePlay', { name })
+          : t('room.globeLocked', { name });
+      }
+      case 'map':
+        return t('room.map');
+      case 'fireplace':
+        return t('room.fireplace');
+      case 'clock':
+        return t('room.clock', { hour: CLOCK_START_HOUR, left: 24 - CLOCK_START_HOUR });
+    }
+  };
+
+  const pickAt = (e: PointerEvent | MouseEvent): RoomPick | null => {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    room.setPointerSway(x, y);
+    return states.current === 'Menu' && !menu.panelOpen ? room.pick(x, y) : null;
+  };
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pick = pickAt(e);
+    room.highlight(pick?.kind === 'globe' && pick.index < PLAYABLE_GLOBES ? pick : null);
+    menu.showTooltip(pick ? tooltipFor(pick) : null, e.clientX, e.clientY);
+    const clickable =
+      pick !== null &&
+      (pick.kind !== 'globe' || pick.index < PLAYABLE_GLOBES) &&
+      pick.kind !== 'clock';
+    canvas.style.cursor = clickable ? 'pointer' : '';
+  });
+  canvas.addEventListener('pointerleave', () => {
+    room.highlight(null);
+    menu.showTooltip(null);
+  });
+  canvas.addEventListener('click', (e) => {
+    const pick = pickAt(e);
+    if (!pick) return;
+    if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
+    else if (pick.kind === 'map') menu.openCatalog();
+    else if (pick.kind === 'fireplace') menu.openAbout();
+  });
+  const skip = (): void => {
+    if (states.current === 'TransitionIn') room.skipFlyIn();
+  };
+  window.addEventListener('pointerdown', skip);
+  window.addEventListener('keydown', skip);
+
+  states.onChange((next) => {
+    if (next === 'Playing') {
+      keyboard.drain();
+      hud.setVisible(true);
+    }
+  });
+
   const loop = new FixedLoop(
     () => {
-      if (state !== 'Playing') return;
+      if (states.current !== 'Playing') return;
       for (const a of keyboard.drain()) view.rotate(a === 'rotateLeft' ? -1 : 1);
       const axes = keyboard.axes();
       const dir = screenToWorld(axes.x, axes.y, view.azimuth);
       sim.tick({ moveX: dir.x, moveZ: dir.z });
     },
     (alpha, frameDt) => {
-      view.render(alpha, frameDt);
+      if (states.current === 'Playing') {
+        view.render(alpha, frameDt);
+        curtain.set(curtain.value - frameDt / CURTAIN_FADE);
+      } else {
+        room.setRightInset(menu.cardInset());
+        room.render(frameDt);
+        curtain.set(room.curtain);
+        if (states.current === 'TransitionIn' && room.flyInDone) states.go('Playing');
+      }
+      curtain.update(frameDt);
     },
   );
   loop.start();
 
-  showStartScreen(app, () => {
-    keyboard.drain();
-    state = 'Playing';
-  });
-
   if (debugEnabled(params)) {
     installTestApi({
       get state() {
-        return state;
+        return states.current;
       },
       sim,
       teleport: (x, z) => {
         sim.teleport(x, z);
+      },
+      get roomReady() {
+        return room.loaded;
+      },
+      globeScreenPos: (index) => {
+        const rect = canvas.getBoundingClientRect();
+        const p = room.globeScreenPos(index, rect.width, rect.height);
+        return p ? { x: p.x + rect.left, y: p.y + rect.top } : null;
       },
     });
   }
