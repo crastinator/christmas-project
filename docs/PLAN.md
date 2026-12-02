@@ -2,6 +2,8 @@
 
 Viso iššūkio tiesos šaltinis (2026-12-01 → 2027-01-04 23:59, Europe/Vilnius).
 Trukdžių žurnalas: [`TRUKDZIAI.md`](TRUKDZIAI.md). Taisyklės agentams: [`../CLAUDE.md`](../CLAUDE.md).
+Originalūs organizatorių tekstai ir oficiali istorija: [`ISSUKIS.md`](ISSUKIS.md) (neatitikimai su
+šiuo planu išvardyti jo gale).
 
 Kalba: viskas lietuviškai, išskyrus patį žaidimo kodą (identifikatoriai, kodo komentarai ir
 TypeScript sąsajos žemiau lieka angliškai).

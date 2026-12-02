@@ -8,6 +8,11 @@ Grinčas papurto gaublį, o kiekvienas purtymas sukelia įvykį. Kiekvienas kasd
 [`docs/PLAN.md`](docs/PLAN.md) (sprendimai – §0); prieš liesdamas sistemą perskaityk atitinkamą
 skyrių.** Trukdžių žurnalas: [`docs/TRUKDZIAI.md`](docs/TRUKDZIAI.md).
 
+**Originalūs organizatorių tekstai** (taisyklės, vertinimas, oficiali istorija „Pavogta žvaigždė“,
+Grinčo žinutės) – [`docs/ISSUKIS.md`](docs/ISSUKIS.md). Tai kryptis, kuria žaidimas turi eiti:
+vertinama, ar žaidimas „atitinka kalėdinę istoriją ir ją originaliai plėtoja“. Naujas
+organizatorių žinutes pažodžiui pridėk ten su data.
+
 ## Iššūkio taisyklės, svarbios kodui
 
 - 21 trukdis, skelbiamas kiekvieną rytą 12-02 – 12-22. Galutinė riba **2027-01-04 23:59
