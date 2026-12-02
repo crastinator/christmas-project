@@ -4,6 +4,7 @@ import type { HudIndicator, ViewHost } from '../rules/rule';
 import type { Simulation } from '../sim/simulation';
 import type { Hud } from '../ui/hud';
 import { TileFlag } from '../world/grid';
+import { isSoftwareRenderer, pixelRatioFor, rendererName } from './quality';
 import { PALETTE } from './palette';
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
@@ -29,7 +30,8 @@ export class GameView implements ViewHost {
     private readonly hud: Hud,
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const software = isSoftwareRenderer(rendererName(this.renderer.getContext()));
+    this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, software));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
