@@ -178,6 +178,7 @@ function boot(app: HTMLElement): void {
       get roomReady() {
         return room.loaded;
       },
+      roomCamera: () => room.cameraPosition(),
       globeScreenPos: (index) => {
         const rect = canvas.getBoundingClientRect();
         const p = room.globeScreenPos(index, rect.width, rect.height);

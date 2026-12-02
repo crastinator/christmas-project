@@ -8,6 +8,8 @@ export interface TestApi {
   readonly roomReady: boolean;
   /** Page coordinates of a sill globe, for clicking it in tests. */
   globeScreenPos(index: number): { x: number; y: number } | null;
+  /** Menu room camera position. */
+  roomCamera(): { x: number; y: number; z: number };
 }
 
 declare global {

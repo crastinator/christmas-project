@@ -12,6 +12,7 @@ import {
   type CameraPose,
   type FlyInPath,
 } from './flyIn';
+import { insetView } from './frame';
 
 export type RoomPick =
   { kind: 'globe'; index: number } | { kind: 'map' } | { kind: 'fireplace' } | { kind: 'clock' };
@@ -96,6 +97,9 @@ export class RoomView {
   private inset = 0;
   private insetGoal = 0;
   private insetApplied = false;
+  private viewDirty = true;
+  /** Screen aspect, independent of the menu-card view offset. */
+  private screenAspect = 1;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.scene.background = new THREE.Color(PALETTE.night);
@@ -252,8 +256,14 @@ export class RoomView {
 
     if (this.fly) {
       this.fly.p = Math.min(1, this.fly.p + frameDt / this.fly.duration);
-      if (this.fly.path) this.fly.path.pose(this.fly.p, this.pose);
-      this.applyPose(this.pose.position, this.pose.target, this.pose.fov);
+      if (this.fly.path) {
+        this.fly.path.pose(this.fly.p, this.pose);
+        this.applyPose(this.pose.position, this.pose.target, this.pose.fov);
+      } else {
+        // Reduced motion / room not loaded: stay on the room shot while the snow covers it.
+        const s = this.currentShot();
+        this.applyPose(s.position, s.target, s.fov);
+      }
     } else {
       const s = this.currentShot();
       this.applyPose(s.position, s.target, s.fov);
@@ -266,7 +276,7 @@ export class RoomView {
     const pos = this.shot.position.clone();
     pos.x += this.sway.x * 0.08;
     pos.y += this.sway.y * 0.04;
-    const aspect = this.camera.aspect;
+    const aspect = this.screenAspect;
     // Keep the room in frame on narrow (portrait) screens by widening the lens.
     const fov = aspect < 1.4 ? Math.min(75, BASE_FOV * (1.4 / aspect) ** 0.6) : BASE_FOV;
     return { position: pos, target: this.shot.target.clone(), fov };
@@ -288,18 +298,28 @@ export class RoomView {
     this.insetApplied = true;
     const next = this.inset + (goal - this.inset) * k;
     const settled = Math.abs(goal - next) < 0.5 ? goal : next;
-    if (settled === this.inset && this.camera.view) return;
+    if (settled === this.inset && !this.viewDirty) return;
     this.inset = settled;
+    this.viewDirty = false;
     const size = this.renderer.getSize(new THREE.Vector2());
     // A wider virtual frame viewed from its right part shifts the picture left by inset / 2.
-    this.camera.setViewOffset(size.x + this.inset, size.y, this.inset, 0, size.x, size.y);
+    const v = insetView(size.x, size.y, this.inset);
+    this.camera.aspect = v.aspect;
+    this.camera.setViewOffset(v.fullWidth, size.y, v.offsetX, 0, size.x, size.y);
+  }
+
+  /** Camera position, for tests. */
+  cameraPosition(): { x: number; y: number; z: number } {
+    const p = this.camera.position;
+    return { x: p.x, y: p.y, z: p.z };
   }
 
   private resize(): void {
     const size = this.renderer.getSize(new THREE.Vector2());
-    this.camera.aspect = size.x / Math.max(1, size.y);
+    this.screenAspect = size.x / Math.max(1, size.y);
+    this.camera.aspect = this.screenAspect;
     this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
+    this.viewDirty = true;
   }
 
   private replaceWindowGlass(glass: THREE.Object3D | undefined): void {

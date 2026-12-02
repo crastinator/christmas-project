@@ -70,3 +70,29 @@ test('the fly-in can be skipped', async ({ page }) => {
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   expect(Date.now() - started).toBeLessThan(1500);
 });
+
+test('reduced motion: the camera stays on the room shot while the snow covers it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Žaisti' }).click();
+  const heights: number[] = [];
+  while ((await page.evaluate(() => window.__game?.state)) === 'TransitionIn') {
+    heights.push(await page.evaluate(() => window.__game?.roomCamera().y ?? 0));
+  }
+  expect(heights.length).toBeGreaterThan(0);
+  // Regression: it used to jump to the room origin (floor level).
+  for (const y of heights) expect(y).toBeGreaterThan(1);
+});
+
+test('after a window resize the globes stay left of the menu card', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openMenu(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(1500);
+  const card = await page.locator('.menu-card').boundingBox();
+  const last = await globePos(page, 3);
+  expect(card).not.toBeNull();
+  expect(last.x).toBeLessThan(card?.x ?? 0);
+});

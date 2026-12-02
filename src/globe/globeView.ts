@@ -3,6 +3,7 @@ import { createRng } from '../core/rng';
 import { PALETTE } from '../render/palette';
 import { softDotTexture } from '../render/softDot';
 import type { GlobeTheme } from './defs';
+import { stepFlakes, type Flake } from './snow';
 
 const GLASS_VERT = /* glsl */ `
   varying vec3 vNormal;
@@ -30,13 +31,6 @@ const GLASS_FRAG = /* glsl */ `
     gl_FragColor = vec4(mix(col, uTint * 0.25, uDim), clamp(a, 0.0, 0.95));
   }
 `;
-
-interface Flake {
-  x: number;
-  y: number;
-  z: number;
-  speed: number;
-}
 
 /**
  * A snow globe as a toy on the sill: pedestal, Fresnel glass, a tiny diorama and falling snow.
@@ -152,10 +146,7 @@ export class GlobeView {
     const breath = this.pulse ? 0.45 + 0.35 * Math.sin(this.time * 2.4) : 0;
     if (glow) glow.value = Math.max(this.highlight, breath);
     const lim = this.radius * 0.85;
-    for (const f of this.flakes) {
-      f.y -= f.speed * dt;
-      if (f.x * f.x + f.y * f.y + f.z * f.z > lim * lim || f.y < -lim * 0.35) f.y = lim * 0.8;
-    }
+    stepFlakes(this.flakes, dt, lim);
     this.writeFlakes();
   }
 

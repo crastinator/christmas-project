@@ -103,7 +103,7 @@ export class Menu {
       li.append(name, desc);
       if (d.task) {
         const task = el('blockquote');
-        task.textContent = `${t(d.task)} – G.`;
+        task.textContent = t('menu.taskSignature', { task: t(d.task) });
         li.append(task);
       }
       list.append(li);
