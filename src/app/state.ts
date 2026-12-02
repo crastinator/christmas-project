@@ -1,0 +1,38 @@
+/** Game flow (PLAN §3.2). Only the states that exist so far; more are added with their features. */
+export type GameState = 'Menu' | 'TransitionIn' | 'Playing';
+
+const TRANSITIONS: Record<GameState, readonly GameState[]> = {
+  Menu: ['TransitionIn'],
+  TransitionIn: ['Playing'],
+  Playing: [],
+};
+
+export class StateMachine {
+  private state: GameState;
+  private readonly listeners = new Set<(next: GameState, prev: GameState) => void>();
+
+  constructor(initial: GameState = 'Menu') {
+    this.state = initial;
+  }
+
+  get current(): GameState {
+    return this.state;
+  }
+
+  can(next: GameState): boolean {
+    return TRANSITIONS[this.state].includes(next);
+  }
+
+  /** Throws on an illegal transition, so flow bugs fail loudly in tests. */
+  go(next: GameState): void {
+    if (!this.can(next)) throw new Error(`Illegal state transition: ${this.state} -> ${next}`);
+    const prev = this.state;
+    this.state = next;
+    for (const fn of this.listeners) fn(next, prev);
+  }
+
+  onChange(fn: (next: GameState, prev: GameState) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+}
