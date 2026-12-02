@@ -168,12 +168,28 @@ describe('trukdis-01 Klampios pusnys', () => {
     expect(prints.length).toBeGreaterThanOrEqual(4);
     for (let i = 1; i < prints.length; i++) {
       const gap = (prints[i]?.x ?? 0) - (prints[i - 1]?.x ?? 0);
-      expect(gap).toBeGreaterThanOrEqual(STRIDE - 1e-9);
+      expect(gap).toBeGreaterThanOrEqual(STRIDE - 0.02 - 1e-9);
       expect(gap).toBeLessThanOrEqual(STRIDE + 0.02 + 1e-9);
     }
     expect(prints[0]?.angle).toBeCloseTo(Math.PI / 2, 9);
     expect(Math.abs(prints[0]?.z ?? 0)).toBeCloseTo(FOOT_OFFSET, 9);
     expect(Math.sign(prints[0]?.z ?? 0)).toBe(-Math.sign(prints[1]?.z ?? 0));
+  });
+
+  it('counts the path walked, not the distance from the last print', () => {
+    const trail = new FootprintTrail();
+    const square = [
+      [0, 0],
+      [0.2, 0],
+      [0.2, 0.2],
+      [0, 0.2],
+    ] as const;
+    let prints = 0;
+    for (let lap = 0; lap < 5; lap++) {
+      for (const [x, z] of square) if (trail.update(x, z, true)) prints++;
+    }
+    // 19 sides of 0.2 m after the first sample = 3.8 m walked
+    expect(prints).toBe(Math.floor((19 * 0.2) / STRIDE + 1e-9));
   });
 
   it('leaves no footprints outside drifts or across a teleport', () => {

@@ -80,10 +80,11 @@ export interface Footprint {
   angle: number;
 }
 
-/** Drops a print every STRIDE metres walked inside a drift, alternating left and right foot. */
+/** Drops a print every STRIDE metres walked inside a drift (path length), alternating feet. */
 export class FootprintTrail {
   private lastX = 0;
   private lastZ = 0;
+  private walked = 0;
   private tracking = false;
   private left = true;
 
@@ -95,15 +96,17 @@ export class FootprintTrail {
     const dx = x - this.lastX;
     const dz = z - this.lastZ;
     const d = Math.hypot(dx, dz);
-    if (!this.tracking || d > MAX_STEP) {
-      this.tracking = true;
-      this.lastX = x;
-      this.lastZ = z;
-      return null;
-    }
-    if (d < STRIDE) return null;
     this.lastX = x;
     this.lastZ = z;
+    if (!this.tracking || d > MAX_STEP) {
+      this.tracking = true;
+      this.walked = 0;
+      return null;
+    }
+    if (d === 0) return null;
+    this.walked += d;
+    if (this.walked < STRIDE) return null;
+    this.walked %= STRIDE;
     const side = this.left ? FOOT_OFFSET : -FOOT_OFFSET;
     this.left = !this.left;
     return { x: x + (dz / d) * side, z: z - (dx / d) * side, angle: Math.atan2(dx, dz) };

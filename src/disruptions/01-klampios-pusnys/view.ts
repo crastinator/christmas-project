@@ -17,6 +17,7 @@ import {
 const MAX_PRINTS = 48;
 const PRINT_LIFE = 8;
 const PRINT_LIFT = 0.012;
+const MAX_PRINT_SLOPE = 1.2;
 const PUFF_PARTICLES = 10;
 const PUFF_POOL = PUFF_PARTICLES * 3;
 const PUFF_LIFE = 0.6;
@@ -44,8 +45,12 @@ export function setupDriftView(
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  const normal = new THREE.Vector3();
+  const yaw = new THREE.Quaternion();
 
-  const track = <T extends THREE.BufferGeometry | THREE.Material>(res: T): T => {
+  const track = <T extends THREE.BufferGeometry | THREE.Material | THREE.InstancedMesh>(
+    res: T,
+  ): T => {
     own(() => {
       res.dispose();
     });
@@ -53,18 +58,20 @@ export function setupDriftView(
   };
 
   if (tiles.length > 0) {
-    const mounds = new THREE.InstancedMesh(
-      track(new THREE.SphereGeometry(MOUND_RADIUS, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2)),
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          emissive: SNOW_EMISSIVE,
-          emissiveIntensity: 0.25,
-          roughness: 0.6,
-          flatShading: true,
-        }),
+    const mounds = track(
+      new THREE.InstancedMesh(
+        track(new THREE.SphereGeometry(MOUND_RADIUS, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2)),
+        track(
+          new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: SNOW_EMISSIVE,
+            emissiveIntensity: 0.25,
+            roughness: 0.6,
+            flatShading: true,
+          }),
+        ),
+        tiles.length,
       ),
-      tiles.length,
     );
     mounds.receiveShadow = true;
     mounds.castShadow = true;
@@ -80,17 +87,19 @@ export function setupDriftView(
   }
 
   const printGeo = track(new THREE.CircleGeometry(0.09, 8).rotateX(-Math.PI / 2));
-  const prints = new THREE.InstancedMesh(
-    printGeo,
-    track(
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: SNOW_EMISSIVE,
-        emissiveIntensity: 0.25,
-        roughness: 1,
-      }),
+  const prints = track(
+    new THREE.InstancedMesh(
+      printGeo,
+      track(
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: SNOW_EMISSIVE,
+          emissiveIntensity: 0.25,
+          roughness: 1,
+        }),
+      ),
+      MAX_PRINTS,
     ),
-    MAX_PRINTS,
   );
   prints.frustumCulled = false;
   const printBirth = new Float64Array(MAX_PRINTS).fill(-Infinity);
@@ -104,12 +113,14 @@ export function setupDriftView(
   let nextPrint = 0;
   view.addToWorld(prints);
 
-  const puffs = new THREE.InstancedMesh(
-    track(new THREE.IcosahedronGeometry(0.07, 0)),
-    track(
-      new THREE.MeshStandardMaterial({ color: PALETTE.snow, roughness: 0.9, flatShading: true }),
+  const puffs = track(
+    new THREE.InstancedMesh(
+      track(new THREE.IcosahedronGeometry(0.07, 0)),
+      track(
+        new THREE.MeshStandardMaterial({ color: PALETTE.snow, roughness: 0.9, flatShading: true }),
+      ),
+      PUFF_POOL,
     ),
-    PUFF_POOL,
   );
   puffs.frustumCulled = false;
   const puffBirth = new Float64Array(PUFF_POOL).fill(-Infinity);
@@ -132,8 +143,19 @@ export function setupDriftView(
       const slot = nextPrint;
       nextPrint = (nextPrint + 1) % MAX_PRINTS;
       printBirth[slot] = now;
-      p.set(fp.x, moundHeight(world, tileSet, fp.x, fp.z) + PRINT_LIFT, fp.z);
-      q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, fp.angle);
+      const h = moundHeight(world, tileSet, fp.x, fp.z);
+      const e = 0.05;
+      const gx =
+        moundHeight(world, tileSet, fp.x - e, fp.z) - moundHeight(world, tileSet, fp.x + e, fp.z);
+      const gz =
+        moundHeight(world, tileSet, fp.x, fp.z - e) - moundHeight(world, tileSet, fp.x, fp.z + e);
+      // The analytic mound is near-vertical at its rim; cap the tilt so rim prints don't stand up.
+      const tilt = Math.min(1, (2 * e * MAX_PRINT_SLOPE) / (Math.hypot(gx, gz) || 1));
+      normal.set(gx * tilt, 2 * e, gz * tilt).normalize();
+      p.set(fp.x, h + PRINT_LIFT, fp.z);
+      q.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, normal).multiply(
+        yaw.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, fp.angle),
+      );
       s.set(1, 1, 1.7);
       prints.setMatrixAt(slot, m.compose(p, q, s));
       prints.instanceMatrix.needsUpdate = true;

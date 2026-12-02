@@ -22,9 +22,8 @@ const klampiosPusnys: RuleDef = {
 
     // Overlapping drifts don't stack: the target is a single 0.5 whenever any drift is underfoot.
     let factor = 1;
-    let inDrift = false;
     ctx.onTick(() => {
-      inDrift = ctx.zones.any(ctx.player.x, ctx.player.z, DRIFT_TAG);
+      const inDrift = ctx.zones.any(ctx.player.x, ctx.player.z, DRIFT_TAG);
       factor = stepFactor(factor, inDrift ? DRIFT_FACTOR : 1);
     }, 'pre');
 
@@ -40,7 +39,7 @@ const klampiosPusnys: RuleDef = {
       const src = {
         player: ctx.player,
         clock: ctx.clock,
-        inDrift: () => inDrift,
+        inDrift: () => ctx.zones.any(ctx.player.x, ctx.player.z, DRIFT_TAG),
         factor: () => factor,
       };
       setupDriftView(ctx.view, ctx.world, drifts, src, (fn) => {
