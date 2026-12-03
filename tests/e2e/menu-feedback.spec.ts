@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import type { Howl } from 'howler';
 
 declare global {
   interface Window {
@@ -6,7 +7,7 @@ declare global {
   }
 }
 
-test('the room unlocks at low volume and the slider adjusts the live mix', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.testSoundSources = [];
     const proto = AudioBufferSourceNode.prototype;
@@ -23,27 +24,31 @@ test('the room unlocks at low volume and the slider adjusts the live mix', async
       },
     });
   });
+});
 
+function started(page: Page, loopsOnly = false) {
+  return page.evaluate(
+    (loops) => window.testSoundSources.filter((source) => !loops || source.loop).length,
+    loopsOnly,
+  );
+}
+
+test('the room unlocks at low volume and the slider adjusts the live mix', async ({ page }) => {
   await page.goto('./?seed=12345&debug=1');
   await page.waitForFunction(() => window.__game?.roomReady === true);
-  const started = (loopsOnly = false) =>
-    page.evaluate(
-      (loops) => window.testSoundSources.filter((source) => !loops || source.loop).length,
-      loopsOnly,
-    );
   const sound = page.getByRole('slider', { name: 'Garsas' });
   const gain = () => page.evaluate(() => Howler.masterGain.gain.value);
   await expect(sound).toHaveValue('25');
-  expect(await started()).toBe(0);
+  expect(await started(page)).toBe(0);
   await page.mouse.click(10, 10);
-  await expect.poll(() => started(true)).toBe(2);
+  await expect.poll(() => started(page, true)).toBe(2);
   await expect.poll(gain).toBeCloseTo(0.25);
 
   await sound.press('ArrowLeft');
   await expect(sound).toHaveValue('24');
   await expect(sound).toHaveAttribute('aria-valuetext', '24 %');
   await expect.poll(gain).toBeCloseTo(0.24);
-  expect(await started(true)).toBe(2);
+  expect(await started(page, true)).toBe(2);
 
   const fire = await page.evaluate(() => window.__game?.toyScreenPos('fire'));
   if (!fire) throw new Error('Fireplace is not on screen');
@@ -75,13 +80,30 @@ test('the room unlocks at low volume and the slider adjusts the live mix', async
 
   await sound.press('Home');
   await expect.poll(gain).toBe(0);
-  const stopped = await started();
+  const stopped = await started(page);
   await page.mouse.click(fire.x, fire.y);
   await expect.poll(() => page.evaluate(() => window.__game?.roomToys()?.fireOn)).toBe(true);
-  expect(await started()).toBe(stopped);
+  expect(await started(page)).toBe(stopped);
+});
+
+test('mute survives a reload and keeps the globe entrance silent', async ({ page }) => {
+  // The full camera fly-in is covered in menu.spec.ts; here only the audio matters.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?seed=12345&debug=1');
+  const sound = page.getByRole('slider', { name: 'Garsas' });
+  await sound.press('Home');
+  await expect(sound).toHaveValue('0');
+
   await page.reload();
   await expect(sound).toHaveValue('0');
+  // An unloaded chime would be skipped even if mute were broken.
+  await page.waitForFunction(() => {
+    const { _howls } = Howler as typeof Howler & { _howls: (Howl & { _src: string })[] };
+    return _howls.some(
+      (clip) => clip.state() === 'loaded' && clip._src.endsWith('/audio/globe-enter.mp3'),
+    );
+  });
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
-  expect(await started()).toBe(0);
+  expect(await started(page)).toBe(0);
 });
