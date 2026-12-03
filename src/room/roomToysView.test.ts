@@ -52,3 +52,21 @@ describe('room toy highlights', () => {
     expect(bulb.material.emissiveIntensity).toBeGreaterThan(intensity);
   });
 });
+
+it('draws both transparent pupils over their eyes and behind the window pane', () => {
+  const scene = new Scene();
+  const view = new RoomToysView(scene, new Scene(), noLights);
+  const eyes = scene.getObjectByName('GrinchEyes');
+  if (!eyes) throw new Error('Missing eyes');
+
+  for (let i = 0; i < 3; i++) view.press('window');
+  view.update(0.3);
+  expect(eyes.visible).toBe(true);
+  expect(eyes.children).toHaveLength(2);
+  for (const eye of eyes.children) {
+    const pupil = eye.children[0];
+    if (!pupil) throw new Error('Missing pupil');
+    expect(pupil.renderOrder).toBeGreaterThan(eye.renderOrder);
+    expect(pupil.renderOrder).toBeLessThan(0);
+  }
+});

@@ -29,11 +29,11 @@ describe('room toys', () => {
 
   it('the fire goes out to embers and lights again', () => {
     const toys = new RoomToys();
-    toys.press('fire');
+    expect(toys.press('fire')).toBe('fire-off');
     run(toys, 3);
     expect(toys.fireOn).toBe(false);
     expect(toys.fire).toBeLessThan(0.01);
-    toys.press('fire');
+    expect(toys.press('fire')).toBe('fire-on');
     run(toys, 3);
     expect(toys.fire).toBeGreaterThan(0.99);
   });
@@ -44,15 +44,26 @@ describe('room toys', () => {
     run(toys, 2);
     expect(toys.curtains).toBeGreaterThan(0.99);
     expect(toys.curtainsDrawn).toBe(true);
-    toys.press('window');
+    expect(toys.press('window')).toBe('curtains');
     expect(toys.curtainsClosed).toBe(false);
     expect(toys.knock).toBe(0);
+  });
+
+  it('opening the covered sill cues fabric only when the curtains start opening', () => {
+    const toys = new RoomToys();
+    toys.press('curtains');
+    run(toys, 2);
+    expect(toys.curtainsDrawn).toBe(true);
+    expect(toys.openCurtains()).toBe('curtains');
+    expect(toys.curtainsDrawn).toBe(true);
+    expect(toys.openCurtains()).toBeUndefined();
+    expect(toys.curtainsClosed).toBe(false);
   });
 
   it('three quick knocks on the glass bring the Grinch to the window', () => {
     const toys = new RoomToys();
     for (let i = 0; i < 3; i++) {
-      toys.press('window');
+      expect(toys.press('window')).toBe(i < 2 ? 'knock' : 'grinch');
       run(toys, 0.3);
     }
     expect(toys.eyesShown).toBe(1);
@@ -99,7 +110,7 @@ describe('room toys', () => {
       peak = Math.max(peak, Math.abs(toys.pendulum));
     }
     expect(peak).toBeGreaterThan(PENDULUM_REST * 0.9);
-    for (let i = 0; i < 10; i++) toys.press('clock');
+    for (let i = 0; i < 10; i++) expect(toys.press('clock')).toBe('clock');
     expect(toys.handJiggle).toBe(1);
     // No jump on a push: the angle changes only a little from one frame to the next.
     let prev = toys.pendulum;

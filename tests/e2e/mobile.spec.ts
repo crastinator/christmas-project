@@ -120,6 +120,56 @@ test('phone in landscape: the whole menu fits without scrolling', async ({ page 
   await expectMenuToFit(page);
 });
 
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 768, height: 1024 },
+]) {
+  test(`portrait ${viewport.width}×${viewport.height}: the sound controls and clock are reachable`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./?seed=12345&debug=1');
+    await expectMenuToFit(page);
+    const volume = page.getByRole('slider', { name: 'Garsas' });
+    expect((await volume.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(volume).toBeInViewport({ ratio: 1 });
+    await page.waitForFunction(() => window.__game?.roomReady === true);
+    const clock = await page.evaluate(() => window.__game?.toyScreenPos('clock'));
+    if (!clock) throw new Error('Missing clock target');
+    if (viewport.width >= 700) expect(clock.x).toBeLessThan(viewport.width - 44);
+    await page.touchscreen.tap(clock.x, clock.y);
+    await expect(page.locator('.room-tooltip')).toContainText('Iki vidurnakčio liko');
+  });
+}
+
+test('phone: the first slider drag unlocks the room mix', async ({ page }) => {
+  await page.addInitScript(() => {
+    const proto = AudioBufferSourceNode.prototype;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- forward the source as this.
+    proto.start = new Proxy(proto.start, {
+      apply(
+        target,
+        source: AudioBufferSourceNode,
+        args: Parameters<AudioBufferSourceNode['start']>,
+      ) {
+        if (source.loop) {
+          const data = document.documentElement.dataset;
+          data.roomLoops = String(Number(data.roomLoops ?? 0) + 1);
+        }
+        Reflect.apply(target, source, args);
+      },
+    });
+  });
+  await page.goto('./?seed=12345&debug=1');
+  const volume = page.getByRole('slider', { name: 'Garsas' });
+  const box = await volume.boundingBox();
+  if (!box) throw new Error('Missing volume slider');
+  const y = box.y + box.height / 2;
+  await drag(page, [box.x + box.width * 0.25, y], [box.x + box.width * 0.7, y], 0);
+  await expect(volume).not.toHaveValue('25');
+  await expect(page.locator('html')).toHaveAttribute('data-room-loops', '2');
+});
+
 test('phone: the fly-in can be skipped with a tap', async ({ page }) => {
   await openFlyInMenu(page);
   const globe = await page.evaluate(() => window.__game?.globeScreenPos(0) ?? null);

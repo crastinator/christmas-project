@@ -105,6 +105,21 @@ test('after a window resize the globes stay left of the menu card', async ({ pag
   expect(last.x).toBeLessThan(card?.x ?? 0);
 });
 
+test('tall desktop keeps the fourth globe clear of the side card', async ({ page }) => {
+  await page.setViewportSize({ width: 1080, height: 1920 });
+  await page.goto('./?seed=12345&debug=1');
+  await page.waitForFunction(() => window.__game?.roomReady === true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const card = document.querySelector('.menu-card');
+        const globe = window.__game?.globeScreenPos(3);
+        return card && globe ? card.getBoundingClientRect().left - globe.x : -1;
+      }),
+    )
+    .toBeGreaterThan(20);
+});
+
 test('an open panel is modal: Shift+Tab cannot reach Play behind it', async ({ page }) => {
   await openMenu(page);
   await page.getByRole('button', { name: 'Apie' }).click();

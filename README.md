@@ -35,6 +35,13 @@ Kitos komandos: `pnpm build` (versija `dist/` aplanke), `pnpm test` (testai), `p
 
 Telefone: vilk pirštu bet kur ekrane – elfas eina; ⟲ ⟳ mygtukai suka kamerą.
 
+Meniu garsas įsijungia po pirmo veiksmo. Slankiklis „Garsas“ iš pradžių nustatytas ties 25 %,
+o ties 0 % garsas išjungtas. Pasirinktas garsumas įsimenamas. Telefone meniu „Vibracija“ galima
+išjungti vibraciją arba paspausti „Išbandyti vibraciją“. Jei komanda priimta, bet nieko nepajutai, telefono nustatymuose
+įjunk lietimo vibraciją („Haptic feedback“; „Xiaomi“ / „Redmi“ – skiltyje „Garsas ir vibracija“).
+„Firefox“ sistemoje „Android“ ir „Safari“ telefone svetainių vibracija neveikia. Ten daiktai vis
+tiek reaguoja garsu ir judesiu.
+
 ## Grinčo trukdžiai
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).

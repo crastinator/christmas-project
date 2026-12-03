@@ -20,6 +20,7 @@ export type ToyId =
   | 'present3';
 
 export type TreeMode = 'steady' | 'twinkle' | 'off';
+export type ToyCue = 'fire-on' | 'fire-off' | 'curtains' | 'knock' | 'grinch' | 'clock';
 
 export const TREE_MODES: readonly TreeMode[] = ['steady', 'twinkle', 'off'];
 
@@ -160,21 +161,19 @@ export class RoomToys {
     this.motion = on ? 0.35 : 1;
   }
 
-  press(id: ToyId): void {
+  /** The cue corresponds to what actually happened, not just the object that was hit. */
+  press(id: ToyId): ToyCue | undefined {
     const m = this.motion;
     switch (id) {
       case 'fire':
         this.fireOn = !this.fireOn;
-        return;
+        return this.fireOn ? 'fire-on' : 'fire-off';
       case 'curtains':
         this.curtainsClosed = !this.curtainsClosed;
-        return;
+        return 'curtains';
       case 'window':
         // Drawn curtains cover the glass: a click there opens them.
-        if (this.curtainsClosed) {
-          this.curtainsClosed = false;
-          return;
-        }
+        if (this.curtainsClosed) return this.openCurtains();
         this.knock = 1;
         this.knocks = this.sinceKnock <= KNOCK_WINDOW ? this.knocks + 1 : 1;
         this.sinceKnock = 0;
@@ -182,12 +181,13 @@ export class RoomToys {
           this.knocks = 0;
           this.eyes = EYES_DURATION;
           this.eyesShown++;
+          return 'grinch';
         }
-        return;
+        return 'knock';
       case 'clock':
         this.pendulumPush = Math.min(PENDULUM_MAX - PENDULUM_REST, this.pendulumPush + 0.12 * m);
         this.handJiggle = 1;
-        return;
+        return 'clock';
       case 'candle':
         this.candleLit = !this.candleLit;
         if (!this.candleLit) this.smoke = SMOKE_DURATION;
@@ -211,6 +211,13 @@ export class RoomToys {
         this.presents[Number(id.slice(-1)) - 1]?.start(m);
         return;
     }
+  }
+
+  /** A click on a covered globe opens the curtains without toggling them mid-animation. */
+  openCurtains(): ToyCue | undefined {
+    if (!this.curtainsClosed) return;
+    this.curtainsClosed = false;
+    return 'curtains';
   }
 
   update(dt: number): void {

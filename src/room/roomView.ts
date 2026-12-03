@@ -12,9 +12,9 @@ import {
   type CameraPose,
   type FlyInPath,
 } from './flyIn';
-import { insetView } from './frame';
+import { insetView, nearbyTouchHit, STACKED_ROOM_MENU } from './frame';
 import { RoomToysView } from './roomToysView';
-import type { ToyId } from './toys';
+import type { ToyCue, ToyId } from './toys';
 
 export type RoomPick =
   | { kind: 'globe'; index: number }
@@ -113,6 +113,8 @@ export class RoomView {
   private viewDirty = true;
   /** Screen aspect, independent of the menu-card view offset. */
   private screenAspect = 1;
+  private screenHeight = 1;
+  private readonly stackedMenu = window.matchMedia(STACKED_ROOM_MENU);
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.scene.background = new THREE.Color(PALETTE.night);
@@ -212,12 +214,18 @@ export class RoomView {
   }
 
   /** Plays with a room toy; ignored during the fly-in. */
-  pressToy(toy: ToyId): void {
-    if (!this.fly) this.toys?.press(toy);
+  pressToy(toy: ToyId): ToyCue | undefined {
+    return this.fly ? undefined : this.toys?.press(toy);
   }
 
-  openCurtains(): void {
-    this.toys?.openCurtains();
+  /** Which half of the clock swing we're in; entering each half makes a tick or a tock. */
+  get clockHalf(): boolean | undefined {
+    const phase = this.toys?.toys.pendulumPhase;
+    return phase === undefined ? undefined : phase >= Math.PI;
+  }
+
+  openCurtains(): ToyCue | undefined {
+    return this.toys?.openCurtains();
   }
 
   /** Toy state, for tests and the debug API. */
@@ -262,6 +270,16 @@ export class RoomView {
     const behindCurtains =
       pick?.kind === 'globe' || (pick?.kind === 'toy' && pick.toy === 'window');
     return behindCurtains && this.toys?.curtainsDrawn ? { kind: 'coveredSill' } : pick;
+  }
+
+  /** Keep exact hits first; a missed fingertip gets a small radius around narrow toys. */
+  pickTouch(x: number, y: number, width: number, height: number): RoomPick | null {
+    const direct = this.pick(x, y);
+    if (direct || !this.loaded || this.fly) return direct;
+    return nearbyTouchHit(x, y, width, height, (nx, ny) => {
+      const near = this.pick(nx, ny);
+      return near?.kind === 'toy' ? near : null;
+    });
   }
 
   highlight(pick: RoomPick | null): void {
@@ -352,9 +370,27 @@ export class RoomView {
     pos.x += this.sway.x * 0.08;
     pos.y += this.sway.y * 0.04;
     const aspect = this.screenAspect;
-    // Keep the room in frame on narrow (portrait) screens by widening the lens.
-    const fov = aspect < 1.4 ? Math.min(75, BASE_FOV * (1.4 / aspect) ** 0.6) : BASE_FOV;
-    return { position: pos, target: this.shot.target.clone(), fov };
+    const target = this.shot.target.clone();
+    // For the stacked portrait menu, pull back to keep the fire and clock above the card.
+    const portrait = aspect <= 0.8;
+    if (this.stackedMenu.matches) {
+      const narrow = 1 - THREE.MathUtils.smoothstep(aspect, 0.44, 0.8);
+      pos.lerpVectors(target, pos, 1.2 + 0.28 * narrow);
+      const short = 1 - THREE.MathUtils.smoothstep(this.screenHeight, 650, 820);
+      target.y -= 0.48 + 0.45 * short;
+      target.x += 0.25;
+    } else if (portrait) {
+      // A rotated monitor can keep the card on the right, with a much narrower room area.
+      pos.lerpVectors(target, pos, 1.55);
+      target.x += 0.15;
+    }
+    const fov =
+      aspect < 1.4
+        ? Math.min(portrait ? 90 : 75, BASE_FOV * (1.4 / aspect) ** 0.6)
+        : this.screenHeight <= 500
+          ? 55
+          : BASE_FOV;
+    return { position: pos, target, fov };
   }
 
   private applyPose(position: THREE.Vector3, target: THREE.Vector3, fov: number): void {
@@ -392,6 +428,7 @@ export class RoomView {
   private resize(): void {
     const size = this.renderer.getSize(new THREE.Vector2());
     this.screenAspect = size.x / Math.max(1, size.y);
+    this.screenHeight = size.y;
     this.camera.aspect = this.screenAspect;
     this.camera.clearViewOffset();
     this.viewDirty = true;

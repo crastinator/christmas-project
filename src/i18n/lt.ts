@@ -9,6 +9,21 @@ export const lt = {
   'menu.taskSignature': '{task} – G.',
   'menu.about': 'Apie',
   'menu.close': 'Uždaryti',
+  'menu.sound': 'Garsas',
+  'menu.soundPercent': '{percent} %',
+  'menu.vibration': 'Vibracija',
+  'menu.vibrationTest': 'Išbandyti vibraciją',
+  'menu.vibrationHint':
+    'Jeigu nieko nepajutai, telefono garso ir vibracijos nustatymuose įjunk lietimo vibraciją („Haptic feedback“) ir išjunk režimą „Netrukdyti“.',
+  'menu.vibrationFirefox':
+    '„Firefox“ sistemoje „Android“ svetainių vibracija neveikia. Jei nori ją išbandyti, atverk žaidimą tiesiogiai „Chrome“ naršyklėje.',
+  'menu.vibrationUnsupported':
+    'Ši naršyklė nepalaiko svetainių vibracijos. Garsas ir animacija veikia ir toliau.',
+  'menu.vibrationRequested': 'Naršyklė priėmė komandą. Ar pajutai vibraciją?',
+  'menu.vibrationRefused':
+    'Naršyklė atmetė komandą. Atverk žaidimą tiesiogiai „Chrome“ skirtuke ir bandyk dar kartą.',
+  'menu.vibrationInactive': 'Atverk žaidimo skirtuką ir bakstelėk bandymo mygtuką.',
+  'menu.vibrationDisabled': 'Norėdamas išbandyti, pirma įjunk vibraciją čia.',
   'menu.globeHint': '…arba paspausk švytintį gaublį ant palangės.',
   'about.story':
     'Gruodžio 23-iosios naktį užgeso Kelrodė žvaigždė. Grinčas ją sudaužė į dvylika šukių ir užbūrė jas į sniego gaublius. Tu – elfas Šiaudinukas: įšok į kiekvieną gaublį ir surink šukes, kol Grinčas purto stiklą.',

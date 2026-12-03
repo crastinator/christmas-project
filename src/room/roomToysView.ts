@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRng, type Rng } from '../core/rng';
 import { softDotTexture } from '../render/softDot';
-import { EYES_DURATION, RoomToys, toyForHit, type ToyId } from './toys';
+import { EYES_DURATION, RoomToys, toyForHit, type ToyCue, type ToyId } from './toys';
 
 export interface ToyHit {
   object: THREE.Object3D;
@@ -163,12 +163,16 @@ export class RoomToysView {
       depthWrite: false,
     });
     this.eyes = new THREE.Group();
+    this.eyes.name = 'GrinchEyes';
+    // Sort both pupils above the eyes regardless of the camera angle, but below the frosted pane.
     for (const side of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), this.eyeMat);
+      eye.renderOrder = -2;
       eye.scale.set(1.4, 0.6, 1);
       eye.position.set(side * 0.2, 0, 0);
       eye.rotation.z = side * -0.3;
       const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.06, 8), this.pupilMat);
+      pupil.renderOrder = -1;
       pupil.scale.set(0.22, 1, 1);
       pupil.position.set(-side * 0.02, 0, 0.001);
       eye.add(pupil);
@@ -184,8 +188,8 @@ export class RoomToysView {
     this.toys.setReducedMotion(on);
   }
 
-  press(toy: ToyId): void {
-    this.toys.press(toy);
+  press(toy: ToyId): ToyCue | undefined {
+    return this.toys.press(toy);
   }
 
   /** Drawn curtains hide the sill: clicks there reach the curtains, not the globes. */
@@ -193,9 +197,8 @@ export class RoomToysView {
     return this.toys.curtainsDrawn;
   }
 
-  /** Flying into a globe opens the curtains first. */
-  openCurtains(): void {
-    this.toys.curtainsClosed = false;
+  openCurtains(): ToyCue | undefined {
+    return this.toys.openCurtains();
   }
 
   setHovered(toy: ToyId | null): void {

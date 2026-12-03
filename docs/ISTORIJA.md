@@ -68,10 +68,13 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   nėra (išskyrus laikrodį, kuris pasako, kiek liko nakties). Tik pateikimas: nieko neišsaugo,
   perkrovus viskas grįžta į pradžią, įskridimo metu neveikia; su `prefers-reduced-motion` judesiai
   tylesni, kibirkščių nėra. Logika – `src/room/toys.ts`, modelyje – `Toy_*` ir `Hit_*` mazgai.
-  Vėliau: garsai (laikrodžio tiksėjimas ir mušimas, ugnies traškesys) ir vibracija telefone
-  (`navigator.vibrate`, veikia tik Android; trumpas tikstelėjimas paspaudus, ilga banga purtant
-  gaublį; telefone įjungta pagal nutylėjimą, nustatymuose išjungiama, kur API nėra – jungiklis
-  nerodomas) – atskiri PR kartu su garso moduliu ir nustatymais.
+  Pirmu paspaudimu ar klavišu pasigirsta muzikinė dėžutė, židinio traškesys ir švytuoklės tiksėjimas.
+  Užuolaidos šlama, laikrodis stumtelėtas stukteli, trečią beldimą į stiklą palydi Grinčo akcentas.
+  Įskrendant fono garsai nutyla ir suskamba gaublys. Kur naršyklė leidžia, telefonas trumpai
+  suvibruoja palietus laikrodį, beldžiant ir įskrendant. „Garsas“ reguliuojamas slankikliu (pradžia
+  – 25 %, 0 % išjungia), „Vibracija“ išjungiama atskirai; pasirinkimai įsimenami. Telefono vibracijos meniu yra bandymo mygtukas ir sistemos nustatymų
+  užuomina. Komandos priėmimas nepatvirtina, kad suveikė varikliukas. Be palaikomos vibracijos,
+  įskaitant „Firefox“ sistemoje „Android“ ir „Safari“ telefone, lieka garsas ir animacija.
 - **Meniu mygtukai (K12b).** Kairėje kortelė: **Žaisti** (įskrenda į kitą neįveiktą gaublį, Enter),
   Tęsti, Grinčo trukdžiai, Nustatymai, Apie. Tas gaublys ant palangės pulsuoja, pirmą kartą –
   užuomina „…arba paspausk gaublį“. Abu keliai veda į tą patį įskridimą.

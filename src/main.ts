@@ -1,5 +1,6 @@
 import './style.css';
 import { StateMachine } from './app/state';
+import { MenuSound } from './audio/menuSound';
 import { FixedLoop } from './core/loop';
 import { randomSeed } from './core/rng';
 import { debugEnabled, installTestApi } from './debug/testApi';
@@ -15,6 +16,13 @@ import { Simulation } from './sim/simulation';
 import { FullscreenButton } from './ui/fullscreenButton';
 import { Hud } from './ui/hud';
 import { Menu, showFatal } from './ui/menu';
+import {
+  readMenuPreference,
+  readMenuVolume,
+  writeMenuPreference,
+  writeMenuVolume,
+} from './ui/menuPreferences';
+import { canRequestVibration, MenuVibration, vibrationSupport } from './ui/menuVibration';
 import { SnowCurtain } from './ui/snowCurtain';
 import { TouchControls } from './ui/touchControls';
 
@@ -66,6 +74,24 @@ function boot(app: HTMLElement): void {
   const states = new StateMachine();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   room.setReducedMotion(reducedMotion);
+  const volume = readMenuVolume();
+  const roomSound = new MenuSound(import.meta.env.BASE_URL, volume, !document.hidden);
+  const vibrationMode = vibrationSupport(navigator);
+  const vibration = new MenuVibration(
+    vibrationMode === 'available' ? navigator.vibrate.bind(navigator) : undefined,
+    readMenuPreference('vibration', !reducedMotion),
+    () => canRequestVibration(document, navigator),
+  );
+  const activateSound = (event: Event): void => {
+    if (event.isTrusted && states.current === 'Menu') roomSound.activate();
+  };
+  // A range slider drag can finish with pointerup without dispatching a click.
+  const soundGestures = ['click', 'keydown', 'pointerup'] as const;
+  for (const gesture of soundGestures) window.addEventListener(gesture, activateSound, true);
+  document.addEventListener('visibilitychange', () => {
+    roomSound.setVisible(!document.hidden);
+    if (document.hidden) vibration.cancel();
+  });
   const keyboard = new KeyboardInput(window);
   const touch = new TouchControls(app);
   new FullscreenButton(app);
@@ -85,6 +111,22 @@ function boot(app: HTMLElement): void {
     {
       onPlay: () => {
         startGlobe(0);
+      },
+      volume,
+      onVolume: (percent) => {
+        roomSound.setVolume(percent);
+        writeMenuVolume(percent);
+      },
+      vibration: {
+        support: vibrationMode,
+        get enabled() {
+          return vibration.isEnabled;
+        },
+        setEnabled: (enabled) => {
+          vibration.setEnabled(enabled);
+          writeMenuPreference('vibration', enabled);
+        },
+        test: () => vibration.testPulse(),
       },
     },
   );
@@ -109,12 +151,13 @@ function boot(app: HTMLElement): void {
     }
   };
 
-  const pickAt = (e: PointerEvent | MouseEvent): RoomPick | null => {
+  const pickAt = (e: PointerEvent | MouseEvent, touchTap = false): RoomPick | null => {
     const rect = canvas.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     room.setPointerSway(x, y);
-    return states.current === 'Menu' && !menu.panelOpen ? room.pick(x, y) : null;
+    if (states.current !== 'Menu' || menu.panelOpen) return null;
+    return touchTap ? room.pickTouch(x, y, rect.width, rect.height) : room.pick(x, y);
   };
 
   canvas.addEventListener('pointermove', (e) => {
@@ -130,7 +173,11 @@ function boot(app: HTMLElement): void {
     menu.showTooltip(null);
   });
   canvas.addEventListener('click', (e) => {
-    const pick = pickAt(e);
+    const touchTap =
+      e instanceof PointerEvent && e.pointerType
+        ? e.pointerType === 'touch'
+        : window.matchMedia('(pointer: coarse)').matches;
+    const pick = pickAt(e, touchTap);
     if (!pick) return;
     // Touch screens have no hover, so a tap on something that does nothing explains it instead.
     if (
@@ -141,8 +188,18 @@ function boot(app: HTMLElement): void {
     }
     if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
     else if (pick.kind === 'map') menu.openCatalog();
-    else if (pick.kind === 'coveredSill') room.openCurtains();
-    else if (pick.kind === 'toy') room.pressToy(pick.toy);
+    else {
+      const cue =
+        pick.kind === 'coveredSill'
+          ? room.openCurtains()
+          : pick.kind === 'toy'
+            ? room.pressToy(pick.toy)
+            : undefined;
+      if (cue) {
+        roomSound.toy(cue);
+        vibration.play(cue);
+      }
+    }
   });
   const skip = (): void => {
     if (states.current === 'TransitionIn') room.skipFlyIn();
@@ -151,7 +208,13 @@ function boot(app: HTMLElement): void {
   window.addEventListener('keydown', skip);
 
   states.onChange((next) => {
+    if (next === 'TransitionIn') {
+      roomSound.enterGlobe();
+      vibration.play('globe');
+      for (const gesture of soundGestures) window.removeEventListener(gesture, activateSound, true);
+    }
     if (next === 'Playing') {
+      roomSound.finishFlyIn();
       keyboard.drain();
       touch.drain();
       hud.setVisible(true);
@@ -177,6 +240,7 @@ function boot(app: HTMLElement): void {
       } else {
         room.setRightInset(menu.cardInset());
         room.render(frameDt);
+        if (states.current === 'Menu') roomSound.clock(room.clockHalf);
         curtain.set(room.curtain);
         if (states.current === 'TransitionIn' && room.flyInDone) states.go('Playing');
       }

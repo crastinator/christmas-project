@@ -1,0 +1,137 @@
+import { Howl, Howler } from 'howler';
+import type { ToyCue } from '../room/toys';
+
+const FIRE = 0.34;
+const EMBERS = 0.028;
+const MUSIC = 0.16;
+
+/** The room mix is presentation-only and only starts after a trusted player gesture. */
+export class MenuSound {
+  private readonly music: Howl;
+  private readonly fire: Howl;
+  private readonly tick: Howl;
+  private readonly effects: Record<ToyCue, Howl>;
+  private readonly globe: Howl;
+  private activated = false;
+  private inRoom = true;
+  private fireOn = true;
+  private lastClockHalf: boolean | undefined;
+
+  constructor(
+    baseUrl: string,
+    private volumePercent: number,
+    private visible: boolean,
+  ) {
+    const sound = (name: string, volume: number, loop = false): Howl =>
+      new Howl({ src: [`${baseUrl}audio/${name}.mp3`], volume, loop });
+
+    this.music = sound('music-box', MUSIC, true);
+    this.fire = sound('fire-crackle', FIRE, true);
+    this.tick = sound('tick', 0.14);
+    this.effects = {
+      'fire-on': sound('fire-ignite', 0.5),
+      'fire-off': sound('fire-embers', 0.24),
+      curtains: sound('curtains', 0.2),
+      knock: sound('window-knock', 0.87),
+      grinch: sound('grinch-sting', 0.32),
+      clock: sound('clock-push', 0.43),
+    };
+    this.globe = sound('globe-enter', 0.28);
+    Howler.volume(volumePercent / 100);
+    this.music.on('load', () => {
+      this.startLoop(this.music, MUSIC);
+    });
+    this.fire.on('load', () => {
+      this.startLoop(this.fire, this.fireGain);
+    });
+  }
+
+  activate(): void {
+    if (this.activated) return;
+    this.activated = true;
+    this.startRoom();
+  }
+
+  setVolume(percent: number): void {
+    const wasMuted = this.volumePercent === 0;
+    this.volumePercent = percent;
+    // Master gain scales the mix without interrupting individual sound fades.
+    Howler.volume(percent / 100);
+    if (percent === 0) this.stopAll();
+    else if (wasMuted) this.startRoom();
+  }
+
+  setVisible(on: boolean): void {
+    this.visible = on;
+    if (on) this.startRoom();
+    else this.stopAll();
+  }
+
+  toy(cue: ToyCue): void {
+    if (!this.inRoom) return;
+    if (cue === 'fire-on' || cue === 'fire-off') {
+      this.fireOn = cue === 'fire-on';
+      if (this.fire.playing()) this.fire.fade(this.fire.volume(), this.fireGain, 520);
+      const previous = this.effects[this.fireOn ? 'fire-off' : 'fire-on'];
+      if (previous.playing()) previous.stop();
+    }
+    if (cue === 'grinch') this.play(this.effects.knock);
+    this.play(this.effects[cue]);
+  }
+
+  clock(half: boolean | undefined): void {
+    const last = this.lastClockHalf;
+    this.lastClockHalf = half;
+    if (!this.inRoom || half === undefined || last === undefined || half === last) return;
+    this.play(this.tick, half ? 0.86 : 1);
+  }
+
+  enterGlobe(): void {
+    if (!this.inRoom) return;
+    this.inRoom = false;
+    for (const loop of [this.fire, this.music]) {
+      if (loop.playing()) loop.fade(loop.volume(), 0, 620);
+      else loop.stop();
+    }
+    this.play(this.globe);
+  }
+
+  /** End the room mix; the entrance chime may finish even when the fly-in is skipped. */
+  finishFlyIn(): void {
+    for (const sound of [this.music, this.fire, this.tick, ...Object.values(this.effects)]) {
+      if (sound.state() === 'loaded') sound.stop();
+    }
+  }
+
+  stopAll(): void {
+    this.finishFlyIn();
+    if (this.globe.state() === 'loaded') this.globe.stop();
+  }
+
+  private get fireGain(): number {
+    return this.fireOn ? FIRE : EMBERS;
+  }
+
+  private get canPlay(): boolean {
+    return this.activated && this.volumePercent > 0 && this.visible;
+  }
+
+  private startRoom(): void {
+    this.startLoop(this.music, MUSIC);
+    this.startLoop(this.fire, this.fireGain);
+  }
+
+  private startLoop(sound: Howl, volume: number): void {
+    if (!this.inRoom || !this.canPlay || sound.state() !== 'loaded' || sound.playing()) return;
+    sound.volume(volume);
+    sound.play();
+  }
+
+  private play(sound: Howl, rate = 1): void {
+    // Don't queue a cue for later: if loading is slow, a belated knock won't match the animation.
+    if (!this.canPlay || sound.state() !== 'loaded') return;
+    sound.stop();
+    sound.rate(rate);
+    sound.play();
+  }
+}

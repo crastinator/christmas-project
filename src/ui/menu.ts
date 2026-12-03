@@ -1,8 +1,26 @@
-import { t } from '../i18n';
+import { t, type StringKey } from '../i18n';
+import { STACKED_ROOM_MENU } from '../room/frame';
 import type { RuleDef } from '../rules/rule';
+import type { VibrationResult, VibrationSupport } from './menuVibration';
+
+const vibrationMessages: Record<VibrationResult, StringKey> = {
+  requested: 'menu.vibrationRequested',
+  refused: 'menu.vibrationRefused',
+  inactive: 'menu.vibrationInactive',
+  disabled: 'menu.vibrationDisabled',
+  unsupported: 'menu.vibrationUnsupported',
+};
 
 export interface MenuHandlers {
   onPlay(): void;
+  volume: number;
+  onVolume: (percent: number) => void;
+  vibration: {
+    support: VibrationSupport;
+    readonly enabled: boolean;
+    setEnabled: (enabled: boolean) => void;
+    test: () => VibrationResult;
+  };
 }
 
 /**
@@ -14,6 +32,7 @@ export class Menu {
   private readonly tooltip = el('div', 'room-tooltip');
   private readonly panel = el('div', 'menu-panel');
   private readonly play: HTMLButtonElement;
+  private readonly stackedMenu = window.matchMedia(STACKED_ROOM_MENU);
   private lastFocus: HTMLElement | null = null;
 
   constructor(
@@ -36,7 +55,17 @@ export class Menu {
     controls.textContent = t(coarse ? 'menu.controlsTouch' : 'menu.controls');
     const nav = el('nav', 'menu-buttons');
     nav.append(this.play, catalog, about);
-    card.append(title, tagline, nav, hint, controls);
+    const feedback = el('div', 'menu-feedback');
+    feedback.append(volumeSlider(handlers.volume, handlers.onVolume));
+    if (handlers.vibration.support !== 'no-touch') {
+      const vibration = button(t('menu.vibration'), 'vibration-settings');
+      vibration.setAttribute('aria-haspopup', 'dialog');
+      vibration.addEventListener('click', () => {
+        this.openVibration();
+      });
+      feedback.append(vibration);
+    }
+    card.append(title, tagline, nav, hint, controls, feedback);
     this.root.append(card);
 
     this.tooltip.hidden = true;
@@ -71,7 +100,7 @@ export class Menu {
     if (!card) return 0;
     const rect = card.getBoundingClientRect();
     // Portrait phones stack the card under the room instead of beside it: nothing to shift.
-    if (rect.width > window.innerWidth * 0.6) return 0;
+    if (this.stackedMenu.matches || rect.width > window.innerWidth * 0.6) return 0;
     return Math.max(0, window.innerWidth - rect.left);
   }
 
@@ -125,6 +154,34 @@ export class Menu {
     this.openPanel(t('menu.about'), null, body);
   }
 
+  private openVibration(): void {
+    const vibration = this.handlers.vibration;
+    const body = el('div', 'vibration-panel');
+    const hint = el('p');
+    if (vibration.support !== 'available') {
+      hint.textContent = t(
+        vibration.support === 'firefox-android'
+          ? 'menu.vibrationFirefox'
+          : 'menu.vibrationUnsupported',
+      );
+      body.append(hint);
+    } else {
+      hint.textContent = t('menu.vibrationHint');
+      const test = button(t('menu.vibrationTest'));
+      const status = el('p');
+      status.setAttribute('role', 'status');
+      const setting = toggle('menu.vibration', vibration.enabled, (enabled) => {
+        vibration.setEnabled(enabled);
+        status.textContent = '';
+      });
+      test.addEventListener('click', () => {
+        status.textContent = t(vibrationMessages[vibration.test()]);
+      });
+      body.append(setting, hint, test, status);
+    }
+    this.openPanel(t('menu.vibration'), null, body);
+  }
+
   closePanel(): void {
     if (this.panel.hidden) return;
     this.panel.hidden = true;
@@ -166,10 +223,53 @@ export function showFatal(parent: HTMLElement, message: string): void {
   parent.append(box);
 }
 
-function el(tag: string, className?: string): HTMLElement {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   return node;
+}
+
+function volumeSlider(percent: number, onChange: (percent: number) => void): HTMLElement {
+  const label = el('label', 'menu-volume');
+  const input = el('input');
+  input.type = 'range';
+  input.min = '0';
+  input.max = '100';
+  input.step = '1';
+  input.valueAsNumber = percent;
+  const amount = el('span');
+  amount.setAttribute('aria-hidden', 'true');
+  const updateText = (): void => {
+    const value = t('menu.soundPercent', { percent: input.valueAsNumber });
+    amount.textContent = value;
+    input.setAttribute('aria-valuetext', value);
+  };
+  updateText();
+  input.addEventListener('input', () => {
+    updateText();
+    onChange(input.valueAsNumber);
+  });
+  label.append(t('menu.sound'), input, amount);
+  return label;
+}
+
+function toggle(
+  key: StringKey,
+  checked: boolean,
+  onChange: (enabled: boolean) => void,
+): HTMLElement {
+  const label = el('label');
+  const input = el('input');
+  input.type = 'checkbox';
+  input.checked = checked;
+  input.addEventListener('change', () => {
+    onChange(input.checked);
+  });
+  label.append(input, t(key));
+  return label;
 }
 
 function button(label: string, className?: string): HTMLButtonElement {
