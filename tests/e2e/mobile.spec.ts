@@ -128,6 +128,17 @@ test('phone: the fly-in can be skipped with a tap', async ({ page }) => {
   await expectFlyInSkip(page, () => page.touchscreen.tap(10, 10));
 });
 
+test('touch: a tap on the clock tells how much of the night is left', async ({ page }) => {
+  // Smaller screens hide the clock behind the menu card or off-screen.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('./?seed=12345&debug=1');
+  await page.waitForFunction(() => window.__game?.roomReady === true);
+  const clock = await page.evaluate(() => window.__game?.toyScreenPos('clock') ?? null);
+  expect(clock).not.toBeNull();
+  await page.touchscreen.tap(clock?.x ?? 0, clock?.y ?? 0);
+  await expect(page.locator('.room-tooltip')).toContainText('Iki vidurnakčio liko');
+});
+
 test('phone: the fullscreen button enters and leaves fullscreen', async ({ page }) => {
   await page.goto('./?seed=12345&debug=1');
   const enter = page.getByRole('button', { name: 'Visu ekranu' });
