@@ -76,16 +76,20 @@ export class Wobble {
 export class Hop {
   /** Seconds since the hop started; >= HOP_DURATION when resting. */
   t = HOP_DURATION;
-  /** Turn direction of the current hop, ±1. */
-  spin = 1;
   hops = 0;
+  private turnStart = 0;
+  private turnDelta = 0;
+  private motion = 0;
 
-  start(): void {
+  start(motion: number): void {
     // A click while in the air waits for the landing; spamming must not stack hops.
     if (this.t < HOP_DURATION) return;
+    this.turnStart = this.turn;
     this.t = 0;
     this.hops++;
-    this.spin = this.hops % 2 === 0 ? -1 : 1;
+    this.motion = motion;
+    const direction = this.hops % 2 === 0 ? -1 : 1;
+    this.turnDelta = direction * (Math.PI / 2) * motion;
   }
 
   update(dt: number): void {
@@ -96,20 +100,22 @@ export class Hop {
   get height(): number {
     if (this.t >= HOP_DURATION) return 0;
     const u = this.t / HOP_DURATION;
-    return HOP_HEIGHT * 4 * u * (1 - u);
+    return HOP_HEIGHT * 4 * u * (1 - u) * this.motion;
   }
 
-  /** Turn around the vertical axis during the hop, radians (a quarter turn per hop). */
+  /** Turn from the model's resting pose, radians. */
   get turn(): number {
     const u = Math.min(1, this.t / HOP_DURATION);
-    return this.spin * (Math.PI / 2) * (u * u * (3 - 2 * u));
+    return this.turnStart + this.turnDelta * (u * u * (3 - 2 * u));
   }
 
   /** Squash on take-off and landing: scale.y (scale.x/z get the inverse). */
   get squash(): number {
     const land = this.t - HOP_DURATION;
-    if (land >= 0 && land < 0.25) return 1 - 0.2 * Math.sin((land / 0.25) * Math.PI);
-    if (this.t < 0.08) return 1 - 0.15 * Math.sin((this.t / 0.08) * Math.PI);
+    if (land >= 0 && land < 0.25) {
+      return 1 - 0.2 * Math.sin((land / 0.25) * Math.PI) * this.motion;
+    }
+    if (this.t < 0.08) return 1 - 0.15 * Math.sin((this.t / 0.08) * Math.PI) * this.motion;
     return 1;
   }
 }
@@ -202,7 +208,7 @@ export class RoomToys {
       case 'present1':
       case 'present2':
       case 'present3':
-        this.presents[Number(id.slice(-1)) - 1]?.start();
+        this.presents[Number(id.slice(-1)) - 1]?.start(m);
         return;
     }
   }

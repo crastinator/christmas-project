@@ -95,6 +95,8 @@ function boot(app: HTMLElement): void {
       }
       case 'map':
         return t('room.map');
+      case 'coveredSill':
+        return null;
       case 'toy':
         // Toys speak for themselves; only the clock tells how much of the night is left.
         return pick.toy === 'clock'
@@ -128,6 +130,7 @@ function boot(app: HTMLElement): void {
     if (!pick) return;
     if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
     else if (pick.kind === 'map') menu.openCatalog();
+    else if (pick.kind === 'coveredSill') room.openCurtains();
     else if (pick.kind === 'toy') room.pressToy(pick.toy);
   });
   const skip = (): void => {

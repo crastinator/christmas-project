@@ -46,6 +46,7 @@ export class RoomToysView {
   private readonly glows = new Map<ToyId, Glow[]>();
   private readonly hover = new Map<ToyId, number>();
   private hovered: ToyId | null = null;
+  private glassHover = 0;
   private readonly rng: Rng = createRng(0x70e5).fork('room-toys');
   private reducedMotion = false;
   private time = 0;
@@ -201,6 +202,10 @@ export class RoomToysView {
     this.hovered = toy;
   }
 
+  get windowHover(): number {
+    return this.glassHover;
+  }
+
   update(dt: number): void {
     this.time += dt;
     const t = this.time;
@@ -304,10 +309,11 @@ export class RoomToysView {
       }
       const mat = o.material.clone();
       o.material = mat;
+      const hasEmission = mat.emissive.r > 0 || mat.emissive.g > 0 || mat.emissive.b > 0;
       out.push({
         mat,
         baseEmissive: mat.emissive.clone(),
-        baseIntensity: emissiveFollowsState ? mat.emissiveIntensity : 0,
+        baseIntensity: emissiveFollowsState && hasEmission ? mat.emissiveIntensity : 0,
         state: 1,
       });
     });
@@ -315,10 +321,13 @@ export class RoomToysView {
   }
 
   private applyGlow(dt: number): void {
+    const k = 1 - Math.exp(-10 * dt);
+    const glassGoal = this.hovered === 'window' ? 1 : 0;
+    this.glassHover += (glassGoal - this.glassHover) * k;
     for (const [toy, glows] of this.glows) {
       const goal = this.hovered === toy ? 1 : 0;
-      const h =
-        (this.hover.get(toy) ?? 0) + (goal - (this.hover.get(toy) ?? 0)) * (1 - Math.exp(-10 * dt));
+      const previous = this.hover.get(toy) ?? 0;
+      const h = previous + (goal - previous) * k;
       this.hover.set(toy, h);
       for (const g of glows) {
         if (g.baseIntensity > 0) {

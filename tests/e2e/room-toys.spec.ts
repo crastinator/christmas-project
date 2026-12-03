@@ -67,12 +67,14 @@ test.describe('menu room toys', () => {
     await page.waitForTimeout(1500);
     const globe = await page.evaluate(() => window.__game?.globeScreenPos(0) ?? null);
     if (!globe) throw new Error('globe 0 is not on screen');
-    // Through the cloth the globe is not clickable: the click opens the curtains instead.
-    await page.mouse.click(globe.x, globe.y);
+    // While the cloth still covers the globe, repeated clicks can only open the curtains.
+    await page.mouse.dblclick(globe.x, globe.y);
     expect(await page.evaluate(() => window.__game?.state)).toBe('Menu');
     expect((await toys(page))?.curtainsClosed).toBe(false);
 
-    await page.mouse.click(curtains.x, curtains.y);
+    const openCurtains = await toyPos(page, 'curtains');
+    await page.mouse.click(openCurtains.x, openCurtains.y);
+    expect((await toys(page))?.curtainsClosed).toBe(true);
     await page.getByRole('button', { name: 'Žaisti' }).click();
     expect((await toys(page))?.curtainsClosed).toBe(false);
     await page.waitForFunction(() => window.__game?.state === 'Playing');

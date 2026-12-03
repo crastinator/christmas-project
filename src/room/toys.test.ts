@@ -154,6 +154,42 @@ describe('room toys', () => {
     expect(Math.abs(hop.turn)).toBeCloseTo(Math.PI / 2);
   });
 
+  it('a present keeps its landing angle at the start of the next hop', () => {
+    const toys = new RoomToys();
+    const hop = toys.presents[0];
+    expect(hop.turn).toBe(0);
+    expect(hop.squash).toBe(1);
+    toys.press('present1');
+    toys.update(HOP_DURATION);
+    const landed = hop.turn;
+    expect(landed).toBeCloseTo(Math.PI / 2);
+    toys.press('present1');
+    expect(hop.turn).toBe(landed);
+    toys.update(HOP_DURATION);
+    expect(hop.turn).toBeCloseTo(0);
+  });
+
+  it('reduced motion: presents hop lower, turn less and squash less', () => {
+    const calm = new RoomToys();
+    calm.setReducedMotion(true);
+    const full = new RoomToys();
+    const quietHop = calm.presents[0];
+    const fullHop = full.presents[0];
+    for (const toys of [calm, full]) {
+      toys.press('present1');
+      toys.update(0.04);
+    }
+    expect(quietHop.squash).toBeGreaterThan(fullHop.squash);
+    for (const toys of [calm, full]) toys.update(HOP_DURATION / 2 - 0.04);
+    expect(quietHop.height).toBeGreaterThan(0);
+    expect(quietHop.height).toBeLessThan(fullHop.height);
+    expect(quietHop.turn).toBeGreaterThan(0);
+    expect(quietHop.turn).toBeLessThan(fullHop.turn);
+    for (const toys of [calm, full]) toys.update(HOP_DURATION / 2 + 0.125);
+    expect(quietHop.squash).toBeGreaterThan(fullHop.squash);
+    expect(quietHop.squash).toBeLessThan(1);
+  });
+
   it('reduced motion: smaller pushes', () => {
     const calm = new RoomToys();
     calm.setReducedMotion(true);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectFlyInSkip, openFlyInMenu } from './flyIn';
 
 async function openMenu(page: Page): Promise<string[]> {
   const errors: string[] = [];
@@ -62,13 +63,9 @@ test('clicking the first globe flies in through the snow and starts the game', a
 });
 
 test('the fly-in can be skipped', async ({ page }) => {
-  await openMenu(page);
-  await page.getByRole('button', { name: 'Žaisti' }).click();
-  await page.waitForFunction(() => window.__game?.state === 'TransitionIn');
-  const started = Date.now();
-  await page.keyboard.press('Space');
-  await page.waitForFunction(() => window.__game?.state === 'Playing');
-  expect(Date.now() - started).toBeLessThan(1500);
+  await openFlyInMenu(page);
+  await page.getByRole('button', { name: 'Žaisti' }).click({ force: true });
+  await expectFlyInSkip(page, () => page.keyboard.press('Space'));
 });
 
 test('reduced motion: the camera stays on the room shot while the snow covers it', async ({

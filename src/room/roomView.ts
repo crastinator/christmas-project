@@ -17,7 +17,10 @@ import { RoomToysView } from './roomToysView';
 import type { ToyId } from './toys';
 
 export type RoomPick =
-  { kind: 'globe'; index: number } | { kind: 'map' } | { kind: 'toy'; toy: ToyId };
+  | { kind: 'globe'; index: number }
+  | { kind: 'map' }
+  | { kind: 'toy'; toy: ToyId }
+  | { kind: 'coveredSill' };
 
 /** Globe diameter on the sill, metres. */
 const GLOBE_RADIUS = 0.2;
@@ -42,13 +45,15 @@ const FROST_FRAG = /* glsl */ `
     return v;
   }
   uniform float uKnock;
+  uniform float uHover;
   void main() {
     vec2 d = abs(vUv - 0.5) * 2.0;
     float edge = max(d.x, d.y);
     float n = fbm(vUv * vec2(9.0, 7.0));
     float frost = smoothstep(0.6, 1.05, edge * 0.85 + n * 0.35 + (1.0 - vUv.y) * 0.12);
     vec3 col = mix(vec3(0.55, 0.65, 0.85), vec3(0.93, 0.96, 1.0), frost);
-    gl_FragColor = vec4(col, 0.05 + frost * 0.75 + uKnock * 0.12 * (1.0 - frost));
+    float hover = uHover * (0.03 + frost * 0.10);
+    gl_FragColor = vec4(col, 0.05 + frost * 0.75 + uKnock * 0.12 * (1.0 - frost) + hover);
   }
 `;
 const UV_VERT = /* glsl */ `
@@ -88,6 +93,7 @@ export class RoomView {
   private toys: RoomToysView | null = null;
   private reducedMotion = false;
   private readonly frostKnock = { value: 0 };
+  private readonly frostHover = { value: 0 };
   private hourAngle = 0;
   private minuteAngle = 0;
   private outsideSnow: THREE.Points | null = null;
@@ -210,6 +216,10 @@ export class RoomView {
     if (!this.fly) this.toys?.press(toy);
   }
 
+  openCurtains(): void {
+    this.toys?.openCurtains();
+  }
+
   /** Toy state, for tests and the debug API. */
   toyState(): ReturnType<RoomToysView['toys']['snapshot']> | null {
     return this.toys?.toys.snapshot() ?? null;
@@ -251,14 +261,15 @@ export class RoomView {
     const pick = this.hits.find((h) => h.object === found.object)?.pick ?? null;
     const behindCurtains =
       pick?.kind === 'globe' || (pick?.kind === 'toy' && pick.toy === 'window');
-    return behindCurtains && this.toys?.curtainsDrawn ? { kind: 'toy', toy: 'curtains' } : pick;
+    return behindCurtains && this.toys?.curtainsDrawn ? { kind: 'coveredSill' } : pick;
   }
 
   highlight(pick: RoomPick | null): void {
     this.globes.forEach((g, i) => {
       g.setHighlighted(pick?.kind === 'globe' && pick.index === i);
     });
-    this.toys?.setHovered(pick?.kind === 'toy' ? pick.toy : null);
+    const toy = pick?.kind === 'toy' ? pick.toy : null;
+    this.toys?.setHovered(pick?.kind === 'coveredSill' ? 'curtains' : toy);
   }
 
   /** Screen position (CSS pixels) of a globe centre; used by tests and the hint arrow. */
@@ -272,7 +283,7 @@ export class RoomView {
   beginFlyIn(index: number, reducedMotion: boolean): void {
     const g = this.globes[index];
     this.highlight(null);
-    this.toys?.openCurtains();
+    this.openCurtains();
     this.fly = {
       path: g && !reducedMotion ? createFlyInPath(this.currentShot(), g.center(), g.radius) : null,
       p: 0,
@@ -308,6 +319,7 @@ export class RoomView {
     if (this.toys) {
       this.toys.update(frameDt);
       this.frostKnock.value = this.toys.knock;
+      this.frostHover.value = this.toys.windowHover;
       if (this.hourHand) this.hourHand.rotation.z = this.hourAngle + this.toys.handJiggle(0);
       if (this.minuteHand) {
         this.minuteHand.rotation.z = this.minuteAngle + this.toys.handJiggle(1.3);
@@ -394,7 +406,7 @@ export class RoomView {
       new THREE.ShaderMaterial({
         vertexShader: UV_VERT,
         fragmentShader: FROST_FRAG,
-        uniforms: { uKnock: this.frostKnock },
+        uniforms: { uKnock: this.frostKnock, uHover: this.frostHover },
         transparent: true,
         depthWrite: false,
       }),
