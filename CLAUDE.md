@@ -33,6 +33,7 @@ atnaujink abu tame pačiame commit'e; vault'e nuorodos – įprastas markdown, n
 ```sh
 pnpm install          # priklausomybės (pnpm 12, Node >= 24)
 pnpm dev              # Vite kūrimo serveris
+pnpm dev:tunnel       # Vite + Cloudflare quick tunnel (https adresas telefonui; reikia cloudflared)
 pnpm build            # dist/ (base /christmas-project/)
 pnpm preview          # dist/ per :4173
 pnpm typecheck        # tsc --noEmit

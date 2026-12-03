@@ -20,6 +20,7 @@ Savo kompiuteryje (reikia [Node.js](https://nodejs.org/) 24+ ir [pnpm](https://p
 ```sh
 pnpm install
 pnpm dev        # atidaryk adresą, kurį parodys Vite
+pnpm dev:tunnel # tas pats + viešas https adresas telefonui (reikia cloudflared)
 ```
 
 Kitos komandos: `pnpm build` (versija `dist/` aplanke), `pnpm test` (testai), `pnpm check`
