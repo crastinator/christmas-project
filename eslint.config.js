@@ -59,6 +59,15 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': 'off' },
   },
   {
+    files: ['scripts/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...timeGlobals.filter(({ name }) => name !== 'setTimeout'),
+      ],
+    },
+  },
+  {
     files: ['tests/**', '*.config.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
