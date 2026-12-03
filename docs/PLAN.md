@@ -241,6 +241,10 @@ apima `await RAPIER.init()` ir išteklių įkėlimą su progreso juosta. Įgyven
 
 Abstraktūs veiksmai; žaidimo kodas niekada neskaito klavišų tiesiogiai.
 
+Įgyvendinta (12-03, `src/input/actions.ts`): `Action`, `InputFrame.pressed` / `held`,
+`InputTransform` (tvarka – `priority`, po to `id`; taikoma prieš `pre` fazę). Taisyklės:
+`ctx.input.addTransform()` ir `ctx.input.current`. Klaviatūra ir lietimas duoda tuos pačius veiksmus.
+
 ```ts
 export type Action =
   | 'interact'

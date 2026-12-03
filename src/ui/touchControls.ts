@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import type { KeyAction } from '../input/keyboard';
+import type { Action } from '../input/actions';
 import { clampToRadius, stickAxes } from '../input/stick';
 
 /** Stick radius in CSS pixels. */
@@ -13,7 +13,7 @@ export class TouchControls {
   private readonly root = el('div', 'touch-controls');
   private readonly base = el('div', 'touch-stick');
   private readonly knob = el('div', 'touch-knob');
-  private readonly pressed: KeyAction[] = [];
+  private readonly pressed: Action[] = [];
   private pointer: number | null = null;
   private origin = { x: 0, y: 0 };
   private drag = { x: 0, y: 0 };
@@ -25,8 +25,8 @@ export class TouchControls {
     this.base.append(this.knob);
     const buttons = el('div', 'touch-buttons');
     buttons.append(
-      this.rotateButton('rotateLeft', '⟲', t('touch.rotateLeft')),
-      this.rotateButton('rotateRight', '⟳', t('touch.rotateRight')),
+      this.rotateButton('rotateCamLeft', '⟲', t('touch.rotateLeft')),
+      this.rotateButton('rotateCamRight', '⟳', t('touch.rotateRight')),
     );
     this.root.append(this.base, buttons);
     parent.append(this.root);
@@ -77,11 +77,11 @@ export class TouchControls {
   }
 
   /** Edge-triggered actions since the last call. */
-  drain(): KeyAction[] {
+  drain(): Action[] {
     return this.pressed.splice(0);
   }
 
-  private rotateButton(action: KeyAction, glyph: string, label: string): HTMLButtonElement {
+  private rotateButton(action: Action, glyph: string, label: string): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'touch-rotate';

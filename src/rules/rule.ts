@@ -2,6 +2,7 @@ import type { Object3D } from 'three';
 import type { Rng } from '../core/rng';
 import type { EventHandler, EventKey, Events } from '../events/bus';
 import type { HookFn, HookKey } from '../events/hooks';
+import type { InputFrame, InputTransform } from '../input/actions';
 import type { StringKey } from '../i18n';
 import type { StatModifier } from '../stats/stats';
 import type { Zone, ZoneQuery, ZoneSpec } from '../zones/zones';
@@ -70,6 +71,11 @@ export interface RuleContext {
   readonly events: {
     on<K extends EventKey>(key: K, fn: EventHandler<K>): void;
     emit<K extends EventKey>(key: K, payload: Events[K]): void;
+  };
+  readonly input: {
+    /** This tick's input after all transforms (valid from the 'pre' phase on). */
+    readonly current: InputFrame;
+    addTransform(t: InputTransform): void;
   };
   /** Sim-time timers, cancelled when the rule is deactivated. */
   readonly scheduler: Scheduler;

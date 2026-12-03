@@ -74,6 +74,12 @@ export class RuleManager {
     return {
       ruleId: id,
       scheduler: ownedScheduler(sim.scheduler, d),
+      input: {
+        get current() {
+          return sim.input;
+        },
+        addTransform: (t) => d.add(sim.inputTransforms.add(t)),
+      },
       rng: sim.rng.fork(`rule:${id}`),
       clock: sim.clock,
       world: sim.world,

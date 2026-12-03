@@ -225,13 +225,13 @@ function boot(app: HTMLElement): void {
   const loop = new FixedLoop(
     () => {
       if (states.current !== 'Playing') return;
-      for (const a of [...keyboard.drain(), ...touch.drain()]) {
-        view.rotate(a === 'rotateLeft' ? -1 : 1);
-      }
+      const pressed = new Set([...keyboard.drain(), ...touch.drain()]);
+      if (pressed.has('rotateCamLeft')) view.rotate(-1);
+      if (pressed.has('rotateCamRight')) view.rotate(1);
       const keys = keyboard.axes();
       const axes = keys.x !== 0 || keys.y !== 0 ? keys : touch.axes();
       const dir = screenToWorld(axes.x, axes.y, view.azimuth);
-      sim.tick({ moveX: dir.x, moveZ: dir.z });
+      sim.tick({ moveX: dir.x, moveZ: dir.z, pressed, held: keyboard.held() });
     },
     (alpha, frameDt) => {
       if (states.current === 'Playing') {

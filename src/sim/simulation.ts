@@ -2,6 +2,7 @@ import { DT } from '../core/loop';
 import { createRng, hash32, type Rng } from '../core/rng';
 import { EventBus, type RespawnReason } from '../events/bus';
 import { HookBus } from '../events/hooks';
+import { IDLE, InputTransforms, type InputFrame } from '../input/actions';
 import { RuleManager } from '../rules/manager';
 import type { RuleDef, TickPhase, ViewHost } from '../rules/rule';
 import { Stats } from '../stats/stats';
@@ -16,13 +17,7 @@ export const PLAYER_RADIUS = 0.35;
 export const KNOCKBACK_DAMPING = 0.85;
 const KNOCKBACK_STOP = 0.05;
 
-export interface InputFrame {
-  /** World-space movement direction (x, z), length <= 1. */
-  moveX: number;
-  moveZ: number;
-}
-
-export const IDLE: InputFrame = { moveX: 0, moveZ: 0 };
+export { IDLE, type InputFrame };
 
 export interface PlayerState {
   x: number;
@@ -58,6 +53,9 @@ export class Simulation {
   readonly globeIndex: number;
   readonly scheduler = new TickScheduler(this.clock);
   readonly events = new EventBus();
+  readonly inputTransforms = new InputTransforms();
+  /** This tick's input after every transform; rules read actions from it. */
+  input: InputFrame = IDLE;
   readonly hooks = new HookBus();
   private readonly playerZones = new Map<string, readonly string[]>();
   private readonly tickFns: Record<TickPhase, Set<() => void>> = {
@@ -90,8 +88,9 @@ export class Simulation {
 
   tick(input: InputFrame): void {
     this.scheduler.run();
+    this.input = this.inputTransforms.apply(input, this.clock);
     for (const fn of [...this.tickFns.pre]) fn();
-    this.move(input);
+    this.move(this.input);
     this.trackZones();
     for (const fn of [...this.tickFns.post]) fn();
     this.clock.tick++;
