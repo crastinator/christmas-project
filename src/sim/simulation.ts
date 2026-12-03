@@ -51,6 +51,7 @@ export class Simulation {
   readonly player: PlayerState;
   readonly rules: RuleManager;
   readonly globeIndex: number;
+  readonly seed: number;
   readonly scheduler = new TickScheduler(this.clock);
   readonly events = new EventBus();
   readonly inputTransforms = new InputTransforms();
@@ -65,6 +66,7 @@ export class Simulation {
 
   constructor(opts: SimOptions) {
     this.globeIndex = opts.globeIndex ?? 1;
+    this.seed = opts.seed;
     this.rng = createRng(hash32(opts.seed, this.globeIndex));
     this.world = createFlatWorld(opts.seed);
     this.zones = new ZoneSystem(this.world.grid);

@@ -28,12 +28,15 @@ Kitos komandos: `pnpm build` (versija `dist/` aplanke), `pnpm test` (testai), `p
 
 ## Valdymas
 
-| Klavišas    | Veiksmas     |
-| ----------- | ------------ |
-| WASD / ↑←↓→ | Judėti       |
-| Q / E       | Sukti kamerą |
+| Klavišas    | Veiksmas                                            |
+| ----------- | --------------------------------------------------- |
+| WASD / ↑←↓→ | Judėti                                              |
+| Q / E       | Sukti kamerą                                        |
+| Tab         | Grinčo prakeiksmų aprašai (suskleisti / išskleisti) |
+| Esc / ⏸     | Pauzė („Tęsti“, „Grįžti prie eglės“, sėkla)         |
 
-Telefone: vilk pirštu bet kur ekrane – elfas eina; ⟲ ⟳ mygtukai suka kamerą.
+Telefone: vilk pirštu bet kur ekrane – elfas eina; ⟲ ⟳ mygtukai suka kamerą, ⏸ – pauzė.
+Perjungus kortelę ar programėlę žaidimas pats sustoja.
 
 Meniu garsas įsijungia po pirmo veiksmo. Slankiklis „Garsas“ iš pradžių nustatytas ties 25 %,
 o ties 0 % garsas išjungtas. Pasirinktas garsumas įsimenamas. Telefone meniu „Vibracija“ galima

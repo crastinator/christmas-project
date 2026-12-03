@@ -23,6 +23,7 @@ import {
   writeMenuVolume,
 } from './ui/menuPreferences';
 import { canRequestVibration, MenuVibration, vibrationSupport } from './ui/menuVibration';
+import { PauseMenu } from './ui/pauseMenu';
 import { SnowCurtain } from './ui/snowCurtain';
 import { TouchControls } from './ui/touchControls';
 
@@ -207,7 +208,20 @@ function boot(app: HTMLElement): void {
   window.addEventListener('pointerdown', skip);
   window.addEventListener('keydown', skip);
 
-  states.onChange((next) => {
+  const pause = new PauseMenu(app, {
+    onPause: () => {
+      if (states.current === 'Playing') states.go('Paused');
+    },
+    onResume: () => {
+      if (states.current === 'Paused') states.go('Playing');
+    },
+    onRespawn: () => {
+      sim.respawn('manual');
+      if (states.current === 'Paused') states.go('Playing');
+    },
+  });
+
+  states.onChange((next, prev) => {
     if (next === 'TransitionIn') {
       roomSound.enterGlobe();
       vibration.play('globe');
@@ -215,17 +229,36 @@ function boot(app: HTMLElement): void {
     }
     if (next === 'Playing') {
       roomSound.finishFlyIn();
+      // Presses made in the menu or the pause card must not leak into play.
       keyboard.drain();
       touch.drain();
       hud.setVisible(true);
       touch.setPlaying(true);
+      pause.setPlaying(true);
     }
+    if (prev === 'Paused') pause.hide();
+    if (next === 'Paused') {
+      touch.setPlaying(false);
+      pause.show(sim.seed);
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Tab' && states.current === 'Playing') e.preventDefault();
+    if (e.code === 'Escape' && states.current === 'Paused' && !e.repeat) states.go('Playing');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && states.current === 'Playing') states.go('Paused');
   });
 
   const loop = new FixedLoop(
     () => {
       if (states.current !== 'Playing') return;
       const pressed = new Set([...keyboard.drain(), ...touch.drain()]);
+      if (pressed.has('pause')) {
+        states.go('Paused');
+        return;
+      }
+      if (pressed.has('toggleCurses')) hud.toggleCurses();
       if (pressed.has('rotateCamLeft')) view.rotate(-1);
       if (pressed.has('rotateCamRight')) view.rotate(1);
       const keys = keyboard.axes();
@@ -237,6 +270,9 @@ function boot(app: HTMLElement): void {
       if (states.current === 'Playing') {
         view.render(alpha, frameDt);
         curtain.set(curtain.value - frameDt / CURTAIN_FADE);
+      } else if (states.current === 'Paused') {
+        // Frozen: the last simulated pose, no animation time.
+        view.render(1, 0);
       } else {
         room.setRightInset(menu.cardInset());
         room.render(frameDt);

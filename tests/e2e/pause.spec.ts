@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const tick = (page: Page) => page.evaluate(() => window.__game?.sim.clock.tick ?? -1);
+const state = (page: Page) => page.evaluate(() => window.__game?.state);
+
+test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back at the tree', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Žaisti' }).click();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('KeyD');
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__game?.state === 'Paused');
+  const dialog = page.getByRole('dialog', { name: 'Pauzė' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Sėkla: 12345')).toBeVisible();
+  const frozen = await tick(page);
+  await page.waitForTimeout(300);
+  expect(await tick(page)).toBe(frozen);
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Pauzė' }).click();
+  await page.waitForFunction(() => window.__game?.state === 'Paused');
+  await dialog.getByRole('button', { name: 'Grįžti prie eglės' }).click();
+  expect(await state(page)).toBe('Playing');
+  const back = await page.evaluate(() => {
+    const sim = window.__game?.sim;
+    if (!sim) throw new Error('no test api');
+    return Math.hypot(sim.player.x - sim.world.spawn.x, sim.player.z - sim.world.spawn.z);
+  });
+  expect(back).toBeLessThan(1e-9);
+
+  // Tab folds the curse descriptions away and back, without moving focus off the game.
+  const curses = page.locator('.hud-curses');
+  await page.keyboard.press('Tab');
+  await expect(curses).toHaveClass(/collapsed/);
+  await page.keyboard.press('Tab');
+  await expect(curses).not.toHaveClass(/collapsed/);
+
+  expect(errors).toEqual([]);
+});

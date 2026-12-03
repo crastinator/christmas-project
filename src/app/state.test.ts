@@ -26,6 +26,18 @@ describe('StateMachine', () => {
     expect(sm.current).toBe('TransitionIn');
   });
 
+  it('pauses and resumes only from play', () => {
+    const sm = new StateMachine();
+    expect(sm.can('Paused')).toBe(false);
+    sm.go('TransitionIn');
+    expect(sm.can('Paused')).toBe(false);
+    sm.go('Playing');
+    sm.go('Paused');
+    expect(sm.can('Menu')).toBe(false);
+    sm.go('Playing');
+    expect(sm.current).toBe('Playing');
+  });
+
   it('does not notify after unsubscribing', () => {
     const sm = new StateMachine();
     let calls = 0;

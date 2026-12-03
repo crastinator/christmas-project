@@ -59,7 +59,7 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
 
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   await expectMenuToFit(page);
-  await expect(page.getByText('Vilk pirštu bet kur')).toBeVisible();
+  await expect(page.locator('.menu-card').getByText('Vilk pirštu bet kur')).toBeVisible();
   await expect(page.locator('.touch-controls')).toBeHidden();
 
   await page.getByRole('button', { name: 'Žaisti' }).tap();
@@ -229,4 +229,31 @@ test('phone: coal smoke darkens the screen but the stick still walks the elf', a
   await drag(page, [cx, cy], [cx - 80, cy], 400);
   const end = await playerPos(page);
   expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(0.3);
+});
+
+test('phone: the pause button pauses, sits beside fullscreen and resumes without moving', async ({
+  page,
+}) => {
+  await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Žaisti' }).tap();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+
+  const pauseButton = page.getByRole('button', { name: 'Pauzė' });
+  const full = await page.getByRole('button', { name: 'Visu ekranu' }).boundingBox();
+  const box = await pauseButton.boundingBox();
+  if (!full || !box) throw new Error('Missing button bounds');
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(full.x + full.width);
+
+  const start = await playerPos(page);
+  await pauseButton.tap();
+  await page.waitForFunction(() => window.__game?.state === 'Paused');
+  await expect(page.locator('.touch-controls')).toBeHidden();
+  await page.getByRole('button', { name: 'Tęsti' }).tap();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  await expect(page.locator('.touch-controls')).toBeVisible();
+  // The taps on the pause card must not have started a stick drag.
+  await page.waitForTimeout(200);
+  const end = await playerPos(page);
+  expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeLessThan(0.05);
 });

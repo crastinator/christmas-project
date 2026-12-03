@@ -169,6 +169,41 @@ canvas {
   opacity: 0.8;
 }
 
+.hud-curses.collapsed li span {
+  display: none;
+}
+
+/* Top left, right of the fullscreen button when that one is shown. */
+.pause-toggle {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
+  z-index: 3;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid rgb(244 247 251 / 70%);
+  border-radius: 0.6rem;
+  background: rgb(27 36 64 / 55%);
+  color: var(--snow);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#app:has(> .fullscreen-toggle:not([hidden])) .pause-toggle {
+  left: calc(max(0.75rem, env(safe-area-inset-left)) + 3.5rem);
+}
+
+.pause-card {
+  text-align: center;
+}
+
+.pause-card .pause-seed {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
 [hidden] {
   display: none !important;
 }

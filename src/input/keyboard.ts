@@ -8,6 +8,8 @@ import type { Action } from './actions';
 const ACTION_KEYS: Readonly<Record<string, Action>> = {
   KeyQ: 'rotateCamLeft',
   KeyE: 'rotateCamRight',
+  Escape: 'pause',
+  Tab: 'toggleCurses',
 };
 
 /** Screen-space axes from the keyboard; x right, y up. */

@@ -1,10 +1,11 @@
 /** Game flow (PLAN §3.2). Only the states that exist so far; more are added with their features. */
-export type GameState = 'Menu' | 'TransitionIn' | 'Playing';
+export type GameState = 'Menu' | 'TransitionIn' | 'Playing' | 'Paused';
 
 const TRANSITIONS: Record<GameState, readonly GameState[]> = {
   Menu: ['TransitionIn'],
   TransitionIn: ['Playing'],
-  Playing: [],
+  Playing: ['Paused'],
+  Paused: ['Playing'],
 };
 
 export class StateMachine {

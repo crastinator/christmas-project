@@ -5,6 +5,8 @@ export class Hud {
   private readonly root: HTMLElement;
   private readonly indicatorBox: HTMLElement;
   private readonly curseList: HTMLElement;
+  private readonly curses: HTMLElement;
+  private readonly curseToggle: HTMLButtonElement;
   private readonly indicators = new Map<string, { ind: HudIndicator; el: HTMLElement }>();
 
   constructor(parent: HTMLElement) {
@@ -22,11 +24,12 @@ export class Hud {
     toggle.setAttribute('aria-expanded', 'false');
     title.append(label, toggle);
 
+    this.curses = curses;
+    this.curseToggle = toggle;
     // Clicks from the title button or anywhere in the compact box toggle its descriptions.
     curses.addEventListener('click', () => {
       if (toggle.offsetWidth === 0) return;
-      const open = curses.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(open));
+      this.toggleCurses();
     });
     this.curseList = el('ul');
     curses.append(title, this.curseList);
@@ -36,6 +39,16 @@ export class Hud {
 
   setVisible(visible: boolean): void {
     this.root.hidden = !visible;
+  }
+
+  /** Tab: compact boxes open their descriptions; the full box on large screens folds them away. */
+  toggleCurses(): void {
+    if (this.curseToggle.offsetWidth === 0) {
+      this.curses.classList.toggle('collapsed');
+      return;
+    }
+    const open = this.curses.classList.toggle('open');
+    this.curseToggle.setAttribute('aria-expanded', String(open));
   }
 
   setCurses(defs: readonly RuleDef[]): void {

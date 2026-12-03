@@ -235,7 +235,7 @@ export interface StateMachine {
 
 Leistini perėjimai – lentelė; neleistinas perėjimas meta klaidą ir yra testuojamas. `Loading`
 apima `await RAPIER.init()` ir išteklių įkėlimą su progreso juosta. Įgyvendinta (12-02): `Menu` → `TransitionIn` →
-`Playing` (`src/app/state.ts`).
+`Playing` (`src/app/state.ts`); 12-03 – `Playing` ⇄ `Paused`.
 
 ### 3.3 Įvestis (`src/input/`)
 
@@ -272,8 +272,8 @@ export interface InputTransform {
 }
 ```
 
-Klavišai: WASD / rodyklės – judėti, Q/E – sukti kamerą (padaryta); sąveika bus Space, įrankis – F,
-Esc – pauzė, Tab – prakeiksmų sąrašas. Pelė – UI ir gaublio purtymas meniu. Žaidimų pultas
+Klavišai: WASD / rodyklės – judėti, Q/E – sukti kamerą, Esc – pauzė, Tab – prakeiksmų sąrašas
+(padaryta); sąveika bus Space, įrankis – F. Pelė – UI ir gaublio purtymas meniu. Žaidimų pultas
 (Gamepad API) – nebūtinas.
 
 Telefone (padaryta 12-03, `src/ui/touchControls.ts`): plaukiojanti lazdelė – pirštas bet kur ekrane
@@ -840,7 +840,9 @@ HTML/CSS sluoksnis virš drobės, be karkaso. Visas tekstas per `t()`.
   kambario objektai paspaudžiami (gaublys, žemėlapis, židinys). Tęsti ir Nustatymai – vėliau.
 - HUD: tikslai, Grinčo matuoklis, aktyvių prakeiksmų sąrašas (padaryta), indikatorių eilė
   (padaryta, pvz. pusnis), pranešimai, sąveikos užuominos, **Grinčo frazių burbulas**.
-- Pauzė: Tęsti, Grįžti prie eglės, Nustatymai, sėkla, Į meniu.
+- Pauzė: Tęsti, Grįžti prie eglės, Nustatymai, sėkla, Į meniu. Įgyvendinta (12-03, `src/ui/pauseMenu.ts`):
+  Esc arba ⏸ mygtukas (ir telefone), Tęsti, Grįžti prie eglės (`sim.respawn('manual')`), sėkla;
+  paslėpus kortelę žaidimas sustoja pats. Nustatymai ir Į meniu – vėliau.
 - Nustatymai: garsumas, kokybė (Žema/Vidutinė/Aukšta), ekrano drebėjimo stiprumas (0–100 %),
   sumažintas judesys (pagal `prefers-reduced-motion`).
 
