@@ -311,7 +311,12 @@ export interface CameraDirector {
 Trukmė 2,2 s; `prefers-reduced-motion` → 0,6 s perėjimas be kelio. Galima praleisti. Išskridimas –
 atvirkščiai, baigiasi `room.sill`, kur baigtas gaublys padedamas atgal ant palangės.
 
-### 3.5 Įvykių magistralė (`src/events/bus.ts`)
+### 3.5 Įvykių magistralė (`src/events/bus.ts`) – įgyvendinta bazė
+
+Įgyvendinta (12-03): `EventBus` (eilė, išsiunčiama žingsnio gale), `HookBus` (prioritetai),
+įvykiai `rule:activated/deactivated`, `zone:enter/exit` (žaidėjui), `player:respawn` ir kabliukas
+`respawn:before`; taisyklės juos naudoja per `ctx.events` / `ctx.hooks` (išvaloma automatiškai).
+Likę įvykiai ir kabliukai pridedami kartu su jų sistemomis.
 
 `mitt` su tipizuotu įvykių žemėlapiu „iššauk ir pamiršk“ pranešimams, plius maža tvarkinga
 `HookBus` dalykams, kuriuos taisyklė turi galėti **pakeisti ar atšaukti**.

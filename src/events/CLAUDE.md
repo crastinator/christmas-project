@@ -2,7 +2,8 @@
 
 Tipizuota `mitt` magistralė (`bus.ts`), tvarkinga atšaukiama `HookBus` (`hooks.ts`),
 `ShakeDirector`, `CurseDirector` ir bendri purtymo įvykiai (`general/`). Projektas:
-`docs/PLAN.md` §3.5 ir §3.14. (Aplankas dar tuščias – planas 12-03 ir 12-07.)
+`docs/PLAN.md` §3.5 ir §3.14. Įgyvendinta (12-03): `bus.ts` (`EventBus`, `Events`, `Hooks`) ir
+`hooks.ts` (`HookBus`); `ShakeDirector`, `CurseDirector` ir `general/` – planas 12-07.
 
 ## Sutartis
 

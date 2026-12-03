@@ -1,5 +1,7 @@
 import type { Object3D } from 'three';
 import type { Rng } from '../core/rng';
+import type { EventHandler, EventKey, Events } from '../events/bus';
+import type { HookFn, HookKey } from '../events/hooks';
 import type { StringKey } from '../i18n';
 import type { StatModifier } from '../stats/stats';
 import type { Zone, ZoneQuery, ZoneSpec } from '../zones/zones';
@@ -63,6 +65,12 @@ export interface RuleContext {
     remove(id: string): void;
   };
   readonly view: RuleViewContext | undefined;
+  /** Events are delivered at the end of the tick they were emitted in. */
+  readonly events: {
+    on<K extends EventKey>(key: K, fn: EventHandler<K>): void;
+    emit<K extends EventKey>(key: K, payload: Events[K]): void;
+  };
+  readonly hooks: { tap<K extends HookKey>(key: K, priority: number, fn: HookFn<K>): void };
   onTick(fn: () => void, phase?: TickPhase): void;
   /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */
   knockback(vx: number, vz: number): void;

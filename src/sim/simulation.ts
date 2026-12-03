@@ -1,5 +1,7 @@
 import { DT } from '../core/loop';
 import { createRng, hash32, type Rng } from '../core/rng';
+import { EventBus, type RespawnReason } from '../events/bus';
+import { HookBus } from '../events/hooks';
 import { RuleManager } from '../rules/manager';
 import type { RuleDef, TickPhase, ViewHost } from '../rules/rule';
 import { Stats } from '../stats/stats';
@@ -53,6 +55,9 @@ export class Simulation {
   readonly player: PlayerState;
   readonly rules: RuleManager;
   readonly globeIndex: number;
+  readonly events = new EventBus();
+  readonly hooks = new HookBus();
+  private readonly playerZones = new Map<string, readonly string[]>();
   private readonly tickFns: Record<TickPhase, Set<() => void>> = {
     pre: new Set(),
     post: new Set(),
@@ -84,8 +89,10 @@ export class Simulation {
   tick(input: InputFrame): void {
     for (const fn of [...this.tickFns.pre]) fn();
     this.move(input);
+    this.trackZones();
     for (const fn of [...this.tickFns.post]) fn();
     this.clock.tick++;
+    this.events.flush();
   }
 
   advance(n: number, input: InputFrame = IDLE): void {
@@ -105,6 +112,14 @@ export class Simulation {
     if (!Number.isFinite(vx) || !Number.isFinite(vz)) return;
     this.player.pushX += vx;
     this.player.pushZ += vz;
+  }
+
+  /** Puts the elf back at the spawn point; rules may move the target via 'respawn:before'. */
+  respawn(reason: RespawnReason): void {
+    const { x, z } = this.world.spawn;
+    const target = this.hooks.run('respawn:before', { reason, x, z });
+    this.teleport(target.x, target.z);
+    this.events.emit('player:respawn', { reason, x: target.x, z: target.z });
   }
 
   stateHash(): number {
@@ -145,6 +160,23 @@ export class Simulation {
     p.pushX *= KNOCKBACK_DAMPING;
     p.pushZ *= KNOCKBACK_DAMPING;
     if (Math.hypot(p.pushX, p.pushZ) < KNOCKBACK_STOP) p.pushX = p.pushZ = 0;
+  }
+
+  private trackZones(): void {
+    const p = this.player;
+    const now = new Map(this.zones.at(p.x, p.z).map((z) => [z.id, z.tags] as const));
+    for (const [zoneId, tags] of this.playerZones) {
+      if (!now.has(zoneId)) {
+        this.playerZones.delete(zoneId);
+        this.events.emit('zone:exit', { zoneId, entityId: PLAYER_ID, tags });
+      }
+    }
+    for (const [zoneId, tags] of now) {
+      if (!this.playerZones.has(zoneId)) {
+        this.playerZones.set(zoneId, tags);
+        this.events.emit('zone:enter', { zoneId, entityId: PLAYER_ID, tags });
+      }
+    }
   }
 
   private resolveCollisions(): void {

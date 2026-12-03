@@ -50,6 +50,7 @@ export class RuleManager {
       d.dispose();
       throw err;
     }
+    this.sim.events.emit('rule:activated', { ruleId: id });
   }
 
   deactivate(id: string): void {
@@ -57,6 +58,7 @@ export class RuleManager {
     if (!d) return;
     this.active.delete(id);
     d.dispose();
+    this.sim.events.emit('rule:deactivated', { ruleId: id });
   }
 
   private createContext(def: RuleDef, d: Disposer): RuleContext {
@@ -103,6 +105,13 @@ export class RuleManager {
           d.add(view.onFrame(fn));
         },
       },
+      events: {
+        on: (key, fn) => d.add(sim.events.on(key, fn)),
+        emit: (key, payload) => {
+          sim.events.emit(key, payload);
+        },
+      },
+      hooks: { tap: (key, priority, fn) => d.add(sim.hooks.tap(key, priority, fn)) },
       onTick: (fn, phase = 'pre') => d.add(sim.onTick(fn, phase)),
       knockback: (vx, vz) => {
         sim.knockback(vx, vz);
