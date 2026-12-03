@@ -27,7 +27,9 @@ export class HookBus {
   }
 
   run<K extends HookKey>(key: K, e: Hooks[K]): Hooks[K] {
-    for (const t of [...(this.taps.get(key) ?? [])]) (t.fn as HookFn<K>)(e);
+    const list = this.taps.get(key) ?? [];
+    // A tap may untap another (e.g. by switching its rule off); that one must not run any more.
+    for (const t of [...list]) if (list.includes(t)) (t.fn as HookFn<K>)(e);
     return e;
   }
 

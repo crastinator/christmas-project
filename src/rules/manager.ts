@@ -67,28 +67,39 @@ export class RuleManager {
     const id = def.id;
     const view = this.view;
     const ownedZones = new Set<string>();
+    // A context kept by a rule must not register work after teardown: nothing would undo it.
+    const live = (): void => {
+      if (this.active.get(id) !== d) throw new Error(`Rule ${id} is not active`);
+    };
     d.add(() => {
       for (const zoneId of ownedZones) sim.zones.remove(zoneId);
       ownedZones.clear();
     });
     return {
       ruleId: id,
-      scheduler: ownedScheduler(sim.scheduler, d),
+      scheduler: ownedScheduler(sim.scheduler, d, live),
       input: {
         get current() {
           return sim.input;
         },
-        addTransform: (t) => d.add(sim.inputTransforms.add(t)),
+        addTransform: (t) => {
+          live();
+          d.add(sim.inputTransforms.add(t));
+        },
       },
       rng: sim.rng.fork(`rule:${id}`),
       clock: sim.clock,
       world: sim.world,
       player: sim.player,
       stats: {
-        addModifier: (m) => d.add(sim.stats.addModifier({ ...m, source: id })),
+        addModifier: (m) => {
+          live();
+          d.add(sim.stats.addModifier({ ...m, source: id }));
+        },
       },
       zones: {
         add: (spec) => {
+          live();
           const z = sim.zones.add({ ...spec, source: id });
           ownedZones.add(z.id);
           return z;
@@ -104,33 +115,51 @@ export class RuleManager {
       },
       view: view && {
         addToWorld: (obj) => {
+          live();
           d.add(view.addToWorld(obj));
         },
         addIndicator: (ind) => {
+          live();
           d.add(view.addIndicator(ind));
         },
         onFrame: (fn) => {
+          live();
           d.add(view.onFrame(fn));
         },
       },
       events: {
-        on: (key, fn) => d.add(sim.events.on(key, fn)),
+        on: (key, fn) => {
+          live();
+          d.add(sim.events.on(key, fn));
+        },
         emit: (key, payload) => {
           sim.events.emit(key, payload);
         },
       },
-      hooks: { tap: (key, priority, fn) => d.add(sim.hooks.tap(key, priority, fn)) },
-      onTick: (fn, phase = 'pre') => d.add(sim.onTick(fn, phase)),
+      hooks: {
+        tap: (key, priority, fn) => {
+          live();
+          d.add(sim.hooks.tap(key, priority, fn));
+        },
+      },
+      onTick: (fn, phase = 'pre') => {
+        live();
+        d.add(sim.onTick(fn, phase));
+      },
       knockback: (vx, vz) => {
+        live();
         sim.knockback(vx, vz);
       },
-      own: (fn) => d.add(fn),
+      own: (fn) => {
+        live();
+        d.add(fn);
+      },
     };
   }
 }
 
 /** Cancels the rule's pending timers on teardown without keeping fired one-shots around. */
-function ownedScheduler(base: Scheduler, d: Disposer): Scheduler {
+function ownedScheduler(base: Scheduler, d: Disposer, live: () => void): Scheduler {
   const pending = new Set<() => void>();
   d.add(() => {
     for (const cancel of pending) cancel();
@@ -138,6 +167,7 @@ function ownedScheduler(base: Scheduler, d: Disposer): Scheduler {
   });
   return {
     after: (seconds, fn) => {
+      live();
       const cancel = base.after(seconds, () => {
         pending.delete(cancel);
         fn();
@@ -149,6 +179,7 @@ function ownedScheduler(base: Scheduler, d: Disposer): Scheduler {
       };
     },
     every: (seconds, fn) => {
+      live();
       const cancel = base.every(seconds, fn);
       pending.add(cancel);
       return () => {

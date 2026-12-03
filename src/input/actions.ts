@@ -21,7 +21,7 @@ export interface InputFrame {
   held?: ReadonlySet<Action>;
 }
 
-export const IDLE: InputFrame = { moveX: 0, moveZ: 0 };
+export const IDLE: Readonly<InputFrame> = Object.freeze({ moveX: 0, moveZ: 0 });
 
 /** Rules bend input (reversed controls, delay, drift) without knowing the device. */
 export interface InputTransform {
@@ -45,7 +45,8 @@ export class InputTransforms {
   }
 
   apply(frame: InputFrame, clock: SimClock): InputFrame {
-    let f = frame;
+    // A copy, so a transform that edits its argument can't change the caller's (shared) frame.
+    let f: InputFrame = { ...frame };
     for (const t of this.list) f = t.apply(f, clock);
     return f;
   }

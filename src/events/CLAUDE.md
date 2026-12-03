@@ -28,6 +28,9 @@ Tipizuota `mitt` magistralė (`bus.ts`), tvarkinga atšaukiama `HookBus` (`hooks
 - Įvykio pasirinkimas deterministinis pagal gaublio sėklą ir purtymų istoriją.
 - Purtymo įvykiai niekada nejudina reljefo kolaiderių. Tinklelio pakeitimai – tik per tinklelio
   API su pakartotine pasiekiamumo patikra.
+- Klausytojas, kabliukas ar žingsnio kabliukas, pašalintas to paties išsiuntimo metu (pvz. kita
+  taisyklė jį išjungė), nebevykdomas. Išjungtos taisyklės `RuleContext` nebepriima naujų registracijų
+  (meta klaidą), todėl niekas jos neperžengia.
 - Kiekvienas `apply` grąžintas valymas įvykdomas nurimus arba išjungiant taisyklę (kas anksčiau).
 
 ## Spąstai

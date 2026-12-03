@@ -68,3 +68,46 @@ describe('RuleManager', () => {
     expect(sim.zones.all('b').length).toBe(1);
   });
 });
+
+describe('a deactivated rule context', () => {
+  it('refuses new registrations, so nothing outlives the rule', () => {
+    let saved: Parameters<RuleDef['setup']>[0] | undefined;
+    let lateTimer: unknown = null;
+    const r = rule('kept', (ctx) => {
+      saved = ctx;
+      ctx.scheduler.after(0.1, () => {
+        sim.rules.deactivate('kept');
+        try {
+          ctx.scheduler.every(1, () => undefined);
+        } catch (err) {
+          lateTimer = err;
+        }
+      });
+    });
+    const sim = new Simulation({ seed: 1, rules: [r], activeRules: ['kept'] });
+    sim.advance(10);
+    expect(sim.rules.isActive('kept')).toBe(false);
+    expect(String(lateTimer)).toMatch(/not active/);
+    const ctx = saved;
+    if (!ctx) throw new Error('setup did not run');
+    expect(() => {
+      ctx.onTick(() => undefined);
+    }).toThrow(/not active/);
+    expect(() => {
+      ctx.events.on('player:respawn', () => undefined);
+    }).toThrow(/not active/);
+    expect(() => {
+      ctx.hooks.tap('respawn:before', 0, () => undefined);
+    }).toThrow(/not active/);
+    expect(() => {
+      ctx.input.addTransform({ id: 'late', priority: 0, apply: (f) => f });
+    }).toThrow(/not active/);
+    expect(() =>
+      ctx.zones.add({ tags: ['x'], shape: { kind: 'circle', x: 0, z: 0, r: 1 } }),
+    ).toThrow(/not active/);
+    expect(sim.scheduler.count()).toBe(0);
+    expect(sim.tickHookCount()).toBe(0);
+    expect(sim.inputTransforms.count()).toBe(0);
+    expect(sim.zones.all().length).toBe(0);
+  });
+});

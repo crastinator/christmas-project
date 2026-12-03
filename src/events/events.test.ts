@@ -140,3 +140,59 @@ describe('Simulation events', () => {
     expect(log).toEqual(['on:listener', 'off:listener']);
   });
 });
+
+describe('teardown during dispatch', () => {
+  it('skips a hook whose rule an earlier hook switched off', () => {
+    const victim = rule('victim', (ctx) => {
+      ctx.hooks.tap('respawn:before', 10, (e) => {
+        e.x = 99;
+      });
+    });
+    const killer = rule('killer', (ctx) => {
+      ctx.hooks.tap('respawn:before', 0, () => {
+        sim.rules.deactivate('victim');
+      });
+    });
+    const sim = new Simulation({
+      seed: 1,
+      rules: [killer, victim],
+      activeRules: ['killer', 'victim'],
+    });
+    sim.respawn('manual');
+    expect(sim.player.x).toBe(sim.world.spawn.x);
+  });
+
+  it('skips a listener removed earlier in the same dispatch', () => {
+    let heard = 0;
+    const victim = rule('victim', (ctx) => {
+      ctx.events.on('player:respawn', () => heard++);
+    });
+    const killer = rule('killer', (ctx) => {
+      ctx.events.on('player:respawn', () => {
+        sim.rules.deactivate('victim');
+      });
+    });
+    const sim = new Simulation({
+      seed: 1,
+      rules: [killer, victim],
+      activeRules: ['killer', 'victim'],
+    });
+    sim.respawn('manual');
+    sim.tick({ moveX: 0, moveZ: 0 });
+    expect(heard).toBe(0);
+  });
+
+  it('skips a tick hook removed earlier in the same tick', () => {
+    let ticked = 0;
+    const victim = rule('victim', (ctx) => {
+      ctx.onTick(() => ticked++, 'post');
+    });
+    const sim = new Simulation({ seed: 1, rules: [victim], activeRules: [] });
+    sim.onTick(() => {
+      sim.rules.deactivate('victim');
+    }, 'post');
+    sim.rules.activate('victim');
+    sim.tick({ moveX: 0, moveZ: 0 });
+    expect(ticked).toBe(0);
+  });
+});

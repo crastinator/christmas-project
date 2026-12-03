@@ -35,13 +35,17 @@ export class EventBus {
   private listeners = 0;
 
   on<K extends EventKey>(key: K, fn: EventHandler<K>): () => void {
-    this.emitter.on(key, fn);
-    this.listeners++;
     let on = true;
+    // mitt calls a copy of the handler list, so a listener removed mid-dispatch must check itself.
+    const handler: EventHandler<K> = (e) => {
+      if (on) fn(e);
+    };
+    this.emitter.on(key, handler);
+    this.listeners++;
     return () => {
       if (!on) return;
       on = false;
-      this.emitter.off(key, fn);
+      this.emitter.off(key, handler);
       this.listeners--;
     };
   }

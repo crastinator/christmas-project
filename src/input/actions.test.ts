@@ -78,3 +78,33 @@ describe('input transforms in rules', () => {
     expect(seen).toEqual([true, false]);
   });
 });
+
+describe('shared input frames', () => {
+  it('a transform that edits its argument cannot change IDLE or the caller’s frame', () => {
+    const rule: RuleDef = {
+      id: 'mutator',
+      kind: 'core',
+      name: 'game.title',
+      description: 'game.title',
+      setup(ctx) {
+        ctx.input.addTransform({
+          id: 'mutator:push',
+          priority: 0,
+          apply: (f) => {
+            f.moveX = 1;
+            return f;
+          },
+        });
+      },
+    };
+    const sim = new Simulation({ seed: 5, rules: [rule], activeRules: ['mutator'] });
+    const frame: InputFrame = { moveX: 0, moveZ: 0 };
+    sim.tick(frame);
+    sim.advance(5);
+    expect(frame.moveX).toBe(0);
+    sim.rules.deactivate('mutator');
+    sim.teleport(-2, 6);
+    sim.advance(30);
+    expect([sim.player.x, sim.player.z]).toEqual([-2, 6]);
+  });
+});

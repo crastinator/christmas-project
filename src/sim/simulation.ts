@@ -91,10 +91,10 @@ export class Simulation {
   tick(input: InputFrame): void {
     this.scheduler.run();
     this.input = this.inputTransforms.apply(input, this.clock);
-    for (const fn of [...this.tickFns.pre]) fn();
+    this.runTick('pre');
     this.move(this.input);
     this.trackZones();
-    for (const fn of [...this.tickFns.post]) fn();
+    this.runTick('post');
     this.clock.tick++;
     this.events.flush();
   }
@@ -164,6 +164,12 @@ export class Simulation {
     p.pushX *= KNOCKBACK_DAMPING;
     p.pushZ *= KNOCKBACK_DAMPING;
     if (Math.hypot(p.pushX, p.pushZ) < KNOCKBACK_STOP) p.pushX = p.pushZ = 0;
+  }
+
+  /** A hook removed by an earlier one this tick (e.g. its rule was switched off) is skipped. */
+  private runTick(phase: TickPhase): void {
+    const set = this.tickFns[phase];
+    for (const fn of [...set]) if (set.has(fn)) fn();
   }
 
   private trackZones(): void {
