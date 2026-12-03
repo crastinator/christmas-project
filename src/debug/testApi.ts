@@ -1,3 +1,4 @@
+import type { ToyId, TreeMode } from '../room/toys';
 import type { Simulation } from '../sim/simulation';
 
 export interface TestApi {
@@ -10,6 +11,17 @@ export interface TestApi {
   globeScreenPos(index: number): { x: number; y: number } | null;
   /** Menu room camera position. */
   roomCamera(): { x: number; y: number; z: number };
+  /** Menu room toy state, null until the room has loaded. */
+  roomToys(): {
+    fireOn: boolean;
+    curtainsClosed: boolean;
+    candleLit: boolean;
+    tree: TreeMode;
+    eyesShown: number;
+    presentHops: number;
+  } | null;
+  /** Page coordinates where a click reaches a room toy. */
+  toyScreenPos(toy: ToyId): { x: number; y: number } | null;
 }
 
 declare global {

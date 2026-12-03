@@ -9,9 +9,14 @@ glTF export converts to three.js axes (x, z, -y).
 
 Named nodes the game relies on (see src/room/roomView.ts):
   Slot_1..Slot_4        empties on the sill where the snow globes stand
-  Fire                  flame mesh (flickers)
+  Fire, Fire_Embers     flame mesh (flickers, can be put out) and the glowing embers under it
   Clock_Hour/Minute     hands, origin at the clock centre, pointing to 12
-  Hit_Fireplace/Map/Clock  empties whose scale is the half-size of a click box
+  Toy_*                 empties at a pivot; their children move together (room toys, see
+                        src/room/toys.ts): Pendulum, Stocking_1/2, Straw, Quill, DeskFlame,
+                        Tie_1/2 (curtain tie-backs), Present_1/2/3,
+                        Tree (Tree_Bulbs_Warm/Red/Green + Tree_Star)
+  Curtain_1/2           curtains with a "Closed" shape key (morph target)
+  Hit_<Name>[_n]        empties whose scale is the half-size of a click box
   Light_Fire/Candle/Tree   empties marking point lights
   Shot_Wide             empty: menu camera position; Shot_Target: where it looks
 """
@@ -158,11 +163,28 @@ def empty(name, loc, scale=(1, 1, 1)):
     return e
 
 
+def group(name, pivot):
+    """An empty at a pivot point; adopt() parents meshes to it without moving them."""
+    e = empty(name, pivot)
+    bpy.context.view_layer.update()
+    return e
+
+
+def adopt(parent, *objs):
+    for o in objs:
+        o.parent = parent
+        o.matrix_parent_inverse = parent.matrix_world.inverted()
+    return parent
+
+
 # --------------------------------------------------------------------------- room
 
 W, D0, D1, H = 2.6, -2.6, 2.2, 3.0  # half width, front y, window wall y, height
 WIN_X, WIN_Z0, WIN_Z1 = 1.0, 1.0, 2.45  # window half width, bottom, top
 SILL_Z = WIN_Z0
+# The curtain rod stands out from the wall in front of the globes on the deep sill, so drawn
+# curtains hang in front of them instead of cutting through them.
+ROD_Y = D1 - 0.36
 
 
 def build_shell():
@@ -172,6 +194,8 @@ def build_shell():
     for i in range(n):
         x = -W + pw * (i + 0.5)
         box((x, (D0 + D1) / 2, -0.05), (pw - 0.012, D1 - D0, 0.1), random.choice(["Wood", "WoodLight", "Wood"]))
+    # dark subfloor: the gaps between planks show it instead of the night sky behind the room
+    box((0, (D0 + D1) / 2, -0.06), (2 * W, D1 - D0, 0.1), "WoodDark")
     # rug (two flat octagons)
     cyl((0.1, -0.2, 0.006), 1.25, 0.012, "RedDark", segs=10)
     cyl((0.1, -0.2, 0.013), 1.05, 0.012, "Red", segs=10)
@@ -214,7 +238,8 @@ def build_window():
     # outer frame
     box((0, y, WIN_Z1 + fw / 2), (2 * WIN_X + 2 * fw, 0.22, fw), "WoodLight")
     for s in (-1, 1):
-        box((s * (WIN_X + fw / 2), y, (WIN_Z0 + WIN_Z1) / 2), (fw, 0.22, WIN_Z1 - WIN_Z0), "WoodLight")
+        # 1 cm proud of the plaster reveal, so the two faces do not z-fight
+        box((s * (WIN_X + fw / 2 - 0.01), y, (WIN_Z0 + WIN_Z1) / 2), (fw, 0.22, WIN_Z1 - WIN_Z0), "WoodLight")
     # mullions (cross + extra transom)
     box((0, y + 0.06, (WIN_Z0 + WIN_Z1) / 2), (0.05, 0.06, WIN_Z1 - WIN_Z0), "WoodLight")
     for z in (WIN_Z0 + 0.62, WIN_Z0 + 1.1):
@@ -227,46 +252,99 @@ def build_window():
     bmesh.ops.translate(bm, vec=Vector((0, y + 0.1, (WIN_Z0 + WIN_Z1) / 2)), verts=bm.verts)
     finish(mesh_obj("Window_Glass", bm), "Glass", "Window_Glass")
     # deep sill
-    box((0, D1 - 0.12, SILL_Z - 0.03), (2 * WIN_X + 0.5, 0.56, 0.06), "WoodLight")
-    box((0, D1 - 0.38, SILL_Z - 0.1), (2 * WIN_X + 0.4, 0.05, 0.1), "Wood")
+    # the sill ends where the curtains begin, so their cloth never cuts through it
+    box((0, D1 - 0.12, SILL_Z - 0.03), (2 * WIN_X + 0.1, 0.56, 0.06), "WoodLight")
+    box((0, D1 - 0.38, SILL_Z - 0.1), (2 * WIN_X + 0.06, 0.05, 0.1), "Wood")
     for i, x in enumerate((-0.72, -0.24, 0.24, 0.72)):
         empty(f"Slot_{i + 1}", (x, D1 - 0.08, SILL_Z))
     # curtains: wavy strips, gathered by a tie-back
     for s in (-1, 1):
         curtain(s)
     # curtain rod
-    cyl((0, D1 - 0.12, WIN_Z1 + 0.22), 0.025, 2 * WIN_X + 1.2, "Brass", axis="X", segs=6)
+    cyl((0, ROD_Y, WIN_Z1 + 0.22), 0.025, 2 * WIN_X + 1.2, "Brass", axis="X", segs=6)
     for s in (-1, 1):
-        ico((s * (WIN_X + 0.6), D1 - 0.12, WIN_Z1 + 0.22), 0.05, "Brass")
+        ico((s * (WIN_X + 0.6), ROD_Y, WIN_Z1 + 0.22), 0.05, "Brass")
+        box((s * (WIN_X + 0.5), (D1 + ROD_Y) / 2, WIN_Z1 + 0.22), (0.03, D1 - ROD_Y, 0.03), "Brass")
+        empty(f"Hit_Curtain_{1 if s < 0 else 2}", (s * (WIN_X + 0.25), ROD_Y, 1.3), (0.32, 0.1, 1.0))
+    empty("Hit_Window", (0, y + 0.08, (WIN_Z0 + WIN_Z1) / 2), (WIN_X, 0.02, (WIN_Z1 - WIN_Z0) / 2))
 
 
-def curtain(side):
-    bm = bmesh.new()
-    cols, rows = 7, 6
+SILL_FRONT = D1 - 0.4  # front edge of the deep sill
+
+
+def curtain_shape(bm, side, closed):
+    """Curtain cloth; open = gathered at the tie-back, closed = drawn straight along the rod.
+
+    Closed, the cloth hangs straight along the rod in front of the globes, folds over the front
+    edge of the sill and drops to the floor.
+    """
+    cols, rows = 12, 12
     top, bottom = WIN_Z1 + 0.2, 0.15
-    x_in, x_out = side * (WIN_X - 0.05), side * (WIN_X + 0.55)
+    x_out = side * (WIN_X + 0.55)
+    # closed, the halves overlap a little past the middle (the right one hangs just behind)
+    x_in = side * (WIN_X - 0.05) if not closed else -side * 0.05
+    over = SILL_Z + 0.03  # just above the sill top
     verts = []
     for r in range(rows + 1):
         v = r / rows
-        z = top + (bottom - top) * v
-        # gathered at the tie-back (v ~ 0.55): narrower there
-        squeeze = 1 - 0.55 * math.exp(-((v - 0.55) ** 2) / 0.02)
         row = []
         for c in range(cols + 1):
             u = c / cols
-            x = x_out + (x_in - x_out) * u * squeeze
-            y = D1 - 0.14 + 0.05 * math.sin(u * math.pi * 3.0) * (1 - 0.4 * v)
+            if not closed:
+                # gathered at the tie-back (v ~ 0.55): narrower there
+                squeeze = 1 - 0.55 * math.exp(-((v - 0.55) ** 2) / 0.02)
+                x = x_out + (x_in - x_out) * u * squeeze
+                y = ROD_Y - 0.02 + 0.05 * math.sin(u * math.pi * 3.0) * (1 - 0.4 * v)
+                z = top + (bottom - top) * v
+            else:
+                x = x_out + (x_in - x_out) * u
+                fold = 0.04 * math.sin(u * math.pi * 7.0)
+                y_rod = ROD_Y - 0.04 + fold + max(side, 0) * 0.012
+                z_straight = top + (bottom - top) * v
+                # rows 0..7 hang to the sill, row 8 lies over its front edge, 9..12 drop to the floor
+                if r <= 7:
+                    # the last row stops a little higher, so the fold over the sill edge slopes
+                    y_d, z_d = y_rod, top + (over + 0.08 - top) * r / 7
+                elif r == 8:
+                    y_d, z_d = SILL_FRONT - 0.04 + fold * 0.5, over
+                else:
+                    y_d, z_d = SILL_FRONT - 0.04 + fold * 0.5, over - 0.08 + (bottom - over + 0.08) * (r - 9) / 3
+                # columns past the ends of the sill just hang straight
+                w = min(1.0, max(0.0, (WIN_X + 0.12 - abs(x)) / 0.1))
+                y = y_rod + (y_d - y_rod) * w
+                z = z_straight + (z_d - z_straight) * w
             row.append(bm.verts.new((x, y, z)))
         verts.append(row)
     for r in range(rows):
         for c in range(cols):
             bm.faces.new((verts[r][c], verts[r][c + 1], verts[r + 1][c + 1], verts[r + 1][c]))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.03)
-    finish(mesh_obj("Curtain", bm), "Red")
-    # tie-back
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.015)
+
+
+def curtain(side):
+    bm = bmesh.new()
+    curtain_shape(bm, side, False)
+    closed = bmesh.new()
+    curtain_shape(closed, side, True)
+    closed.verts.ensure_lookup_table()
+    name = f"Curtain_{1 if side < 0 else 2}"
+    obj = finish(mesh_obj(name, bm), "Red", name)
+    obj.shape_key_add(name="Open")
+    key = obj.shape_key_add(name="Closed")
+    for i, v in enumerate(closed.verts):
+        key.data[i].co = v.co
+    closed.free()
+    # tie-back: hidden in the game while the curtains are drawn
+    top, bottom = WIN_Z1 + 0.2, 0.15
     tz = top + (bottom - top) * 0.55
     xt = side * (WIN_X + 0.4)
-    cyl((xt, D1 - 0.14, tz), 0.06, 0.06, "Gold", axis="Z", segs=8)
+    # holdback: an arm from the wall with a gold knob, hidden in the game while the curtains are drawn
+    tie = group(f"Toy_Tie_{1 if side < 0 else 2}", (xt, ROD_Y, tz))
+    adopt(
+        tie,
+        cyl((xt, (D1 + ROD_Y) / 2, tz), 0.015, D1 - ROD_Y, "Brass", axis="Y", segs=6),
+        cyl((xt, ROD_Y - 0.04, tz), 0.06, 0.04, "Gold", axis="Y", segs=8),
+    )
 
 
 def build_fireplace():
@@ -317,7 +395,7 @@ def build_fireplace():
     for i, (dy, dz, rot) in enumerate(((-0.12, 0.08, 0.15), (0.12, 0.08, -0.12), (0.0, 0.18, 0.05))):
         cyl((x0 + 0.28, cy + dy, dz), 0.06, 0.5, "Wood", axis="Y", segs=6, rot=rot)
     # embers + flames
-    cyl((x0 + 0.28, cy, 0.06), 0.22, 0.03, "Ember", segs=7)
+    cyl((x0 + 0.28, cy, 0.06), 0.22, 0.03, "Ember", segs=7, name="Fire_Embers")
     bm = bmesh.new()
     for dy, h, r in ((-0.12, 0.36, 0.09), (0.02, 0.48, 0.11), (0.14, 0.32, 0.08)):
         geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=r, radius2=0.0, depth=h)
@@ -327,14 +405,19 @@ def build_fireplace():
         bmesh.ops.translate(bm, vec=Vector((x0 + 0.34, cy + dy, 0.2 + h / 2)), verts=geom["verts"])
     fire = finish(mesh_obj("Fire", bm), "Fire", "Fire")
     empty("Light_Fire", (x0 + 0.55, cy, 0.45))
-    empty("Hit_Fireplace", (x0 + fd / 2, cy, mantel_z / 2), (fd / 2 + 0.1, fw / 2, mantel_z / 2))
+    empty("Hit_Fireplace", (x0 + fd / 2 + 0.05, cy, opening_h / 2 + 0.05), (fd / 2 + 0.1, opening_w / 2 + 0.1, opening_h / 2 + 0.1))
 
     # stockings on the mantel
     for i, dy in enumerate((-0.45, 0.45)):
         sx = x0 + fd + 0.17
-        box((sx, cy + dy, mantel_z - 0.15), (0.05, 0.14, 0.26), "Red")
-        box((sx, cy + dy + 0.06, mantel_z - 0.3), (0.05, 0.24, 0.1), "Red")
-        box((sx + 0.005, cy + dy, mantel_z - 0.02), (0.06, 0.17, 0.07), "White")
+        stocking = group(f"Toy_Stocking_{i + 1}", (sx, cy + dy, mantel_z))
+        adopt(
+            stocking,
+            box((sx, cy + dy, mantel_z - 0.15), (0.05, 0.14, 0.26), "Red"),
+            box((sx, cy + dy + 0.06, mantel_z - 0.3), (0.05, 0.24, 0.1), "Red"),
+            box((sx + 0.005, cy + dy, mantel_z - 0.02), (0.06, 0.17, 0.07), "White"),
+        )
+        empty(f"Hit_Stocking_{i + 1}", (sx + 0.03, cy + dy + 0.04, mantel_z - 0.17), (0.08, 0.16, 0.2))
     # garland along the mantel front with berries
     gx = x0 + fd + 0.16
     for k in range(15):
@@ -348,7 +431,10 @@ def build_fireplace():
     for dy, h in ((-0.6, 0.22), (-0.5, 0.15), (0.6, 0.18)):
         cyl((x0 + fd / 2, cy + dy, mantel_z + 0.1 + h / 2), 0.03, h, "Candle", segs=6)
         cyl((x0 + fd / 2, cy + dy, mantel_z + 0.1 + h + 0.03), 0.015, 0.05, "Flame", segs=4, radius2=0.0)
-    straw_ornament((x0 + fd / 2, cy, mantel_z + 0.32), 0.16)
+    # stands on the front of the mantel shelf, clear of the chimney breast (which ends at x0 + 0.4)
+    centre = (x0 + fd - 0.02, cy, mantel_z + 0.1 + 0.13 * 1.2)
+    adopt(group("Toy_Straw", centre), straw_ornament(centre, 0.13))
+    empty("Hit_Straw", centre, (0.17, 0.17, 0.19))
 
 
 def straw_ornament(center, size):
@@ -362,7 +448,7 @@ def straw_ornament(center, size):
         pb = Vector((cx + b[0], cy + b[1], cz))
         for end in (Vector(top), Vector(bottom), pb):
             straw(bm, pa, end, size * 0.06)
-    finish(mesh_obj("Straw", bm), "Straw")
+    return finish(mesh_obj("Straw", bm), "Straw")
 
 
 def straw(bm, a, b, r):
@@ -385,25 +471,45 @@ def build_tree():
     geom = bmesh.ops.create_icosphere(bm, subdivisions=0, radius=0.09)
     bmesh.ops.scale(bm, vec=(1, 0.5, 1), verts=geom["verts"])
     bmesh.ops.translate(bm, vec=(tx, ty, 1.92), verts=geom["verts"])
-    finish(mesh_obj("TreeStar", bm), "Gold")
-    # bulbs around the tiers + straw ornaments
+    tree = group("Toy_Tree", (tx, ty, 0))
+    adopt(tree, finish(mesh_obj("Tree_Star", bm), "Gold", "Tree_Star"))
+    # bulbs around the tiers (one mesh per colour, so they can twinkle in turns) + straw ornaments
     mats = ["BulbWarm", "BulbRed", "BulbGreen"]
+    bulbs = {m: bmesh.new() for m in mats}
     k = 0
     for r, h, z in tiers:
         n = int(6 + r * 10)
         for i in range(n):
             a = i / n * math.tau + z * 2.1
             rr = r * 0.72
-            ico((tx + math.cos(a) * rr, ty + math.sin(a) * rr, z - h * 0.18), 0.025, mats[k % 3], subdiv=1)
+            geom = bmesh.ops.create_icosphere(bulbs[mats[k % 3]], subdivisions=1, radius=0.025)
+            centre = (tx + math.cos(a) * rr, ty + math.sin(a) * rr, z - h * 0.18)
+            bmesh.ops.translate(bulbs[mats[k % 3]], vec=centre, verts=geom["verts"])
             k += 1
+    for m in mats:
+        name = "Tree_Bulbs_" + m.removeprefix("Bulb")
+        adopt(tree, finish(mesh_obj(name, bulbs[m]), m, name))
+    empty("Hit_Tree", (tx, ty, 1.0), (0.62, 0.62, 1.0))
     for (a, z) in ((0.6, 0.62), (2.8, 0.98), (4.4, 1.25), (1.7, 1.35)):
         straw_ornament((tx + math.cos(a) * 0.38, ty + math.sin(a) * 0.38, z), 0.06)
     empty("Light_Tree", (tx + 0.3, ty - 0.4, 1.0))
     # presents
-    for (dx, dy, s, m) in ((0.45, -0.25, 0.22, "Red"), (0.2, -0.5, 0.16, "Gold"), (0.55, 0.15, 0.18, "Pine")):
-        box((tx + dx, ty + dy, s / 2), (s, s, s), m)
-        box((tx + dx, ty + dy, s / 2 + 0.001), (s + 0.01, 0.03, s + 0.01), "White")
-        box((tx + dx, ty + dy, s / 2 + 0.001), (0.03, s + 0.01, s + 0.01), "White")
+    # presents: outside the lowest tier (radius 0.62), off the hearth (ends at x -1.55) and in
+    # front of the drawn curtains (they hang down to y D1 - 0.44)
+    for (dx, dy, s, m, rot) in (
+        (0.78, -0.35, 0.22, "Red", 0.25),
+        (0.55, -0.7, 0.16, "Gold", -0.35),
+        (1.05, -0.1, 0.18, "Pine", 0.6),
+    ):
+        i = ("Red", "Gold", "Pine").index(m) + 1
+        present = group(f"Toy_Present_{i}", (tx + dx, ty + dy, 0))
+        adopt(
+            present,
+            box((tx + dx, ty + dy, s / 2), (s, s, s), m, rot_z=rot),
+            box((tx + dx, ty + dy, s / 2 + 0.003), (s + 0.01, 0.03, s + 0.01), "White", rot_z=rot),
+            box((tx + dx, ty + dy, s / 2 + 0.003), (0.03, s + 0.01, s + 0.01), "White", rot_z=rot),
+        )
+        empty(f"Hit_Present_{i}", (tx + dx, ty + dy, s / 2), (s / 2 + 0.04, s / 2 + 0.04, s / 2 + 0.04))
 
 
 def build_desk():
@@ -429,14 +535,18 @@ def build_desk():
         box((dx - 0.12 + mx, dy - 0.05 + my, h + 0.02), (0.035, 0.035, 0.004), "Pine", rot_z=0.6)
     box((dx + 0.33, dy + 0.12, h + 0.006), (0.16, 0.11, 0.004), "Parchment", rot_z=-0.4)
     box((dx + 0.33, dy + 0.12, h + 0.01), (0.1, 0.01, 0.002), "Pine", rot_z=-0.4)
-    empty("Hit_Map", (dx - 0.05, dy, h + 0.05), (0.45, 0.32, 0.12))
+    empty("Hit_Map", (dx - 0.1, dy - 0.04, h + 0.05), (0.3, 0.26, 0.08))
     # candle + inkpot + quill
     cyl((dx + 0.45, dy - 0.2, h + 0.02), 0.07, 0.03, "Brass", segs=8)
     cyl((dx + 0.45, dy - 0.2, h + 0.14), 0.03, 0.22, "Candle", segs=6)
-    cyl((dx + 0.45, dy - 0.2, h + 0.28), 0.016, 0.06, "Flame", segs=4, radius2=0.0)
+    flame = group("Toy_DeskFlame", (dx + 0.45, dy - 0.2, h + 0.25))
+    adopt(flame, cyl((dx + 0.45, dy - 0.2, h + 0.28), 0.016, 0.06, "Flame", segs=4, radius2=0.0))
     empty("Light_Candle", (dx + 0.45, dy - 0.2, h + 0.38))
+    empty("Hit_Candle", (dx + 0.45, dy - 0.2, h + 0.17), (0.09, 0.09, 0.18))
     cyl((dx - 0.48, dy + 0.18, h + 0.04), 0.045, 0.08, "Ink", segs=6)
-    box((dx - 0.44, dy + 0.2, h + 0.12), (0.01, 0.02, 0.22), "White", rot_z=0.3)
+    quill = group("Toy_Quill", (dx - 0.46, dy + 0.19, h + 0.06))
+    adopt(quill, box((dx - 0.44, dy + 0.2, h + 0.12), (0.01, 0.02, 0.22), "White", rot_z=0.3))
+    empty("Hit_Quill", (dx - 0.46, dy + 0.19, h + 0.12), (0.08, 0.08, 0.14))
     # stack of letters
     for i in range(4):
         box((dx - 0.42, dy - 0.2, h + 0.01 + i * 0.012), (0.2, 0.13, 0.01), "Parchment", rot_z=0.1 * i - 0.15)
@@ -453,8 +563,12 @@ def build_clock():
         box((cx + math.sin(a) * 0.23, y - 0.065, cz + math.cos(a) * 0.23), (s, 0.006, s), "Ink")
     # pendulum box below
     box((cx, y - 0.03, cz - 0.55), (0.22, 0.06, 0.5), "WoodDark")
-    box((cx, y - 0.07, cz - 0.62), (0.03, 0.01, 0.3), "Brass")
-    cyl((cx, y - 0.075, cz - 0.78), 0.06, 0.012, "Brass", axis="Y", segs=10)
+    pendulum = group("Toy_Pendulum", (cx, y - 0.07, cz - 0.47))
+    adopt(
+        pendulum,
+        box((cx, y - 0.07, cz - 0.62), (0.03, 0.01, 0.3), "Brass"),
+        cyl((cx, y - 0.075, cz - 0.78), 0.06, 0.012, "Brass", axis="Y", segs=10),
+    )
     # hands: origin at the centre, pointing up (12 o'clock)
     for name, length, width, dy in (("Clock_Hour", 0.14, 0.03, 0.075), ("Clock_Minute", 0.21, 0.018, 0.082)):
         bm = bmesh.new()
@@ -508,7 +622,7 @@ def build():
     empty("Shot_Target", (-0.4, 1.2, 1.0))
 
 
-KEEP = ("Fire", "Clock_Hour", "Clock_Minute", "Desk_Map", "Window_Glass")
+KEEP = ("Fire", "Fire_Embers", "Curtain_1", "Curtain_2", "Clock_Hour", "Clock_Minute", "Desk_Map", "Window_Glass")
 
 
 def merge_static():

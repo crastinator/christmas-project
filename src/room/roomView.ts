@@ -13,9 +13,11 @@ import {
   type FlyInPath,
 } from './flyIn';
 import { insetView } from './frame';
+import { RoomToysView } from './roomToysView';
+import type { ToyId } from './toys';
 
 export type RoomPick =
-  { kind: 'globe'; index: number } | { kind: 'map' } | { kind: 'fireplace' } | { kind: 'clock' };
+  { kind: 'globe'; index: number } | { kind: 'map' } | { kind: 'toy'; toy: ToyId };
 
 /** Globe diameter on the sill, metres. */
 const GLOBE_RADIUS = 0.2;
@@ -39,12 +41,14 @@ const FROST_FRAG = /* glsl */ `
     for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.1; a *= 0.5; }
     return v;
   }
+  uniform float uKnock;
   void main() {
     vec2 d = abs(vUv - 0.5) * 2.0;
     float edge = max(d.x, d.y);
     float n = fbm(vUv * vec2(9.0, 7.0));
     float frost = smoothstep(0.6, 1.05, edge * 0.85 + n * 0.35 + (1.0 - vUv.y) * 0.12);
-    gl_FragColor = vec4(mix(vec3(0.55, 0.65, 0.85), vec3(0.93, 0.96, 1.0), frost), 0.05 + frost * 0.75);
+    vec3 col = mix(vec3(0.55, 0.65, 0.85), vec3(0.93, 0.96, 1.0), frost);
+    gl_FragColor = vec4(col, 0.05 + frost * 0.75 + uKnock * 0.12 * (1.0 - frost));
   }
 `;
 const UV_VERT = /* glsl */ `
@@ -81,8 +85,11 @@ export class RoomView {
     target: new THREE.Vector3(-0.35, 1.05, -1.5),
     fov: BASE_FOV,
   };
-  private fire: THREE.Object3D | null = null;
-  private fireLight: THREE.PointLight | null = null;
+  private toys: RoomToysView | null = null;
+  private reducedMotion = false;
+  private readonly frostKnock = { value: 0 };
+  private hourAngle = 0;
+  private minuteAngle = 0;
   private outsideSnow: THREE.Points | null = null;
   private hourHand: THREE.Object3D | null = null;
   private minuteHand: THREE.Object3D | null = null;
@@ -131,7 +138,6 @@ export class RoomView {
       this.shot.target.copy(target);
     }
 
-    this.fire = node('Fire') ?? null;
     this.hourHand = node('Clock_Hour') ?? null;
     this.minuteHand = node('Clock_Minute') ?? null;
     this.setClock(CLOCK_START_HOUR);
@@ -142,28 +148,33 @@ export class RoomView {
       ['Light_Candle', 0xffb860, 0.8],
       ['Light_Tree', 0xffc874, 1.6],
     ];
+    const made = new Map<string, THREE.PointLight>();
     for (const [name, color, intensity] of lights) {
       const p = worldPos(name);
       if (!p) continue;
       const light = new THREE.PointLight(color, intensity, 0, 2);
       light.position.copy(p);
       this.scene.add(light);
-      if (name === 'Light_Fire') this.fireLight = light;
+      made.set(name, light);
     }
 
-    for (const [name, pick] of [
-      ['Hit_Fireplace', { kind: 'fireplace' }],
-      ['Hit_Map', { kind: 'map' }],
-      ['Hit_Clock', { kind: 'clock' }],
-    ] as const) {
-      const empty = node(name);
-      if (!empty) continue;
+    const map = node('Hit_Map');
+    if (map) {
       const box = new THREE.Mesh(
         new THREE.BoxGeometry(2, 2, 2),
         new THREE.MeshBasicMaterial({ visible: false }),
       );
-      empty.add(box);
-      this.hits.push({ object: box, pick });
+      map.add(box);
+      this.hits.push({ object: box, pick: { kind: 'map' } });
+    }
+    this.toys = new RoomToysView(this.scene, room, {
+      fire: made.get('Light_Fire') ?? null,
+      candle: made.get('Light_Candle') ?? null,
+      tree: made.get('Light_Tree') ?? null,
+    });
+    this.toys.setReducedMotion(this.reducedMotion);
+    for (const h of this.toys.hits) {
+      this.hits.push({ object: h.object, pick: { kind: 'toy', toy: h.toy } });
     }
 
     GLOBES.forEach((def, i) => {
@@ -182,8 +193,51 @@ export class RoomView {
 
   /** Hour on the clock, 20..24 (24 = Kūčių midnight). */
   setClock(hour: number): void {
-    if (this.hourHand) this.hourHand.rotation.z = -((hour % 12) / 12) * Math.PI * 2;
-    if (this.minuteHand) this.minuteHand.rotation.z = -(hour % 1) * Math.PI * 2;
+    this.hourAngle = -((hour % 12) / 12) * Math.PI * 2;
+    this.minuteAngle = -(hour % 1) * Math.PI * 2;
+    if (this.hourHand) this.hourHand.rotation.z = this.hourAngle;
+    if (this.minuteHand) this.minuteHand.rotation.z = this.minuteAngle;
+  }
+
+  /** Calmer toys, no sparks (prefers-reduced-motion). */
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+    this.toys?.setReducedMotion(on);
+  }
+
+  /** Plays with a room toy; ignored during the fly-in. */
+  pressToy(toy: ToyId): void {
+    if (!this.fly) this.toys?.press(toy);
+  }
+
+  /** Toy state, for tests and the debug API. */
+  toyState(): ReturnType<RoomToysView['toys']['snapshot']> | null {
+    return this.toys?.toys.snapshot() ?? null;
+  }
+
+  /** A screen point (CSS pixels) where a click reaches the toy, or null; for tests. */
+  toyScreenPos(toy: ToyId, width: number, height: number): { x: number; y: number } | null {
+    for (const h of this.toys?.hits ?? []) {
+      if (h.toy !== toy) continue;
+      const box = new THREE.Box3().setFromObject(h.object);
+      const c = box.getCenter(new THREE.Vector3());
+      const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.35);
+      for (const [dx, dy] of [
+        [0, 0],
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ] as const) {
+        const p = new THREE.Vector3(c.x + dx * half.x, c.y + dy * half.y, c.z).project(this.camera);
+        if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
+        const pick = this.pick(p.x, p.y);
+        if (pick?.kind === 'toy' && pick.toy === toy) {
+          return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+        }
+      }
+    }
+    return null;
   }
 
   pick(ndcX: number, ndcY: number): RoomPick | null {
@@ -194,13 +248,17 @@ export class RoomView {
       false,
     )[0];
     if (!found) return null;
-    return this.hits.find((h) => h.object === found.object)?.pick ?? null;
+    const pick = this.hits.find((h) => h.object === found.object)?.pick ?? null;
+    const behindCurtains =
+      pick?.kind === 'globe' || (pick?.kind === 'toy' && pick.toy === 'window');
+    return behindCurtains && this.toys?.curtainsDrawn ? { kind: 'toy', toy: 'curtains' } : pick;
   }
 
   highlight(pick: RoomPick | null): void {
     this.globes.forEach((g, i) => {
       g.setHighlighted(pick?.kind === 'globe' && pick.index === i);
     });
+    this.toys?.setHovered(pick?.kind === 'toy' ? pick.toy : null);
   }
 
   /** Screen position (CSS pixels) of a globe centre; used by tests and the hint arrow. */
@@ -214,6 +272,7 @@ export class RoomView {
   beginFlyIn(index: number, reducedMotion: boolean): void {
     const g = this.globes[index];
     this.highlight(null);
+    this.toys?.openCurtains();
     this.fly = {
       path: g && !reducedMotion ? createFlyInPath(this.currentShot(), g.center(), g.radius) : null,
       p: 0,
@@ -246,10 +305,14 @@ export class RoomView {
 
   render(frameDt: number): void {
     this.time += frameDt;
-    const t = this.time;
-    const flicker = 0.82 + 0.1 * Math.sin(t * 11.3) + 0.06 * Math.sin(t * 23.7 + 1.3);
-    if (this.fireLight) this.fireLight.intensity = 4 * flicker;
-    if (this.fire) this.fire.scale.set(1, 0.9 + 0.12 * Math.sin(t * 9.1), 1);
+    if (this.toys) {
+      this.toys.update(frameDt);
+      this.frostKnock.value = this.toys.knock;
+      if (this.hourHand) this.hourHand.rotation.z = this.hourAngle + this.toys.handJiggle(0);
+      if (this.minuteHand) {
+        this.minuteHand.rotation.z = this.minuteAngle + this.toys.handJiggle(1.3);
+      }
+    }
     for (const g of this.globes) g.update(frameDt);
     this.updateOutsideSnow(frameDt);
     this.applyInset(frameDt);
@@ -331,6 +394,7 @@ export class RoomView {
       new THREE.ShaderMaterial({
         vertexShader: UV_VERT,
         fragmentShader: FROST_FRAG,
+        uniforms: { uKnock: this.frostKnock },
         transparent: true,
         depthWrite: false,
       }),
@@ -437,11 +501,15 @@ export class RoomView {
   private updateOutsideSnow(dt: number): void {
     if (!this.outsideSnow) return;
     const attr = this.outsideSnow.geometry.getAttribute('position') as THREE.BufferAttribute;
+    // A knock on the glass shakes a gust of snow loose outside.
+    const gust = this.frostKnock.value * (this.reducedMotion ? 0.3 : 1);
     for (let i = 0; i < attr.count; i++) {
-      let y = attr.getY(i) - dt * (0.35 + (i % 7) * 0.05);
+      let y = attr.getY(i) - dt * (0.35 + (i % 7) * 0.05) * (1 + gust * 3);
       if (y < -1) y += 6;
       attr.setY(i, y);
-      attr.setX(i, attr.getX(i) + Math.sin(this.time * 0.7 + i) * dt * 0.08);
+      let x = attr.getX(i) + (Math.sin(this.time * 0.7 + i) * 0.08 + gust * 1.2) * dt;
+      if (x > 4) x -= 8;
+      attr.setX(i, x);
     }
     attr.needsUpdate = true;
   }

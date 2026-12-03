@@ -55,8 +55,23 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   lango tuščias dangus (vėliau – žalias Grinčo šešėlis), židinys, laikrodis, ant stalo Grinčo
   žemėlapis su rašteliu. Kiekvienas daiktas pasakoja istoriją.
 - **Interaktyvumas (K7, K12).** Užvedus pelę gaublys pakyla, švyti, rodo pavadinimą; paspaudus –
-  įskrendama. Grinčo žemėlapis – trukdžių katalogas, laikrodis – nustatymai, židinys – „Apie“ ir
-  kūrėjai. **Būtini ir aiškūs mygtukai**, nes ne visi supras, kad reikia spausti gaublį.
+  įskrendama. Grinčo žemėlapis – trukdžių katalogas. Kiti daiktai – žaislai (K28), ne meniu
+  punktai. **Būtini ir aiškūs mygtukai**, nes ne visi supras, kad reikia spausti gaublį.
+- **Gyvas kambarys (K28, 2026-12-03).** Kambarys turi atrodyti gyvas, todėl daiktai reaguoja į
+  paspaudimą ar bakstelėjimą telefone: židinys užgęsta iki žarijų ir vėl įsiliepsnoja, užuolaidos
+  užsitraukia per visą langą (karniziai atitraukti nuo sienos, todėl audinys kabo prieš gaublius ir
+  jų nekerta; užtrauktos jos uždengia gaublius, paspaudus atsitraukia, „Žaisti“ jas atitraukia
+  pats), tris kartus greitai pabeldus į langą už jo
+  sužimba Grinčo akys, laikrodžio švytuoklė visada siūbuoja ir stumtelėta siūbuoja smarkiau,
+  eglutės lemputės dega / mirksi / užgęsta, žvakė užpučiama su dūmeliu, kojinės supasi,
+  šiaudinukas sukasi, plunksna sukruta, dovanos po egle pašoka. Užvedus pelę – žymeklis ir švelnus švytėjimas, tekstų
+  nėra (išskyrus laikrodį, kuris pasako, kiek liko nakties). Tik pateikimas: nieko neišsaugo,
+  perkrovus viskas grįžta į pradžią, įskridimo metu neveikia; su `prefers-reduced-motion` judesiai
+  tylesni, kibirkščių nėra. Logika – `src/room/toys.ts`, modelyje – `Toy_*` ir `Hit_*` mazgai.
+  Vėliau: garsai (laikrodžio tiksėjimas ir mušimas, ugnies traškesys) ir vibracija telefone
+  (`navigator.vibrate`, veikia tik Android; trumpas tikstelėjimas paspaudus, ilga banga purtant
+  gaublį; telefone įjungta pagal nutylėjimą, nustatymuose išjungiama, kur API nėra – jungiklis
+  nerodomas) – atskiri PR kartu su garso moduliu ir nustatymais.
 - **Meniu mygtukai (K12b).** Kairėje kortelė: **Žaisti** (įskrenda į kitą neįveiktą gaublį, Enter),
   Tęsti, Grinčo trukdžiai, Nustatymai, Apie. Tas gaublys ant palangės pulsuoja, pirmą kartą –
   užuomina „…arba paspausk gaublį“. Abu keliai veda į tą patį įskridimą.

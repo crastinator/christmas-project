@@ -24,7 +24,6 @@ export const lt = {
   'room.globeLocked': '{name} – dar užburta',
   'room.clock': 'Kūčių naktis, {hour}:00. Iki vidurnakčio liko {left} val.',
   'room.map': 'Grinčo žemėlapis – jo trukdžiai',
-  'room.fireplace': 'Židinys – apie žaidimą',
   'menu.controls': 'WASD / rodyklės – judėti · Q / E – sukti kamerą',
   'menu.noWebgl': 'Tavo naršyklė nepalaiko WebGL, todėl žaidimo paleisti nepavyko.',
   'menu.startFailed': 'Žaidimo paleisti nepavyko. Pabandyk perkrauti puslapį arba kitą sėklą.',

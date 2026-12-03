@@ -63,6 +63,7 @@ function boot(app: HTMLElement): void {
   const curtain = new SnowCurtain(app);
   const states = new StateMachine();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  room.setReducedMotion(reducedMotion);
   const keyboard = new KeyboardInput(window);
   const canvas = view.renderer.domElement;
 
@@ -84,7 +85,7 @@ function boot(app: HTMLElement): void {
     },
   );
 
-  const tooltipFor = (pick: RoomPick): string => {
+  const tooltipFor = (pick: RoomPick): string | null => {
     switch (pick.kind) {
       case 'globe': {
         const name = t(GLOBES[pick.index]?.name ?? 'globe.forest');
@@ -94,10 +95,11 @@ function boot(app: HTMLElement): void {
       }
       case 'map':
         return t('room.map');
-      case 'fireplace':
-        return t('room.fireplace');
-      case 'clock':
-        return t('room.clock', { hour: CLOCK_START_HOUR, left: 24 - CLOCK_START_HOUR });
+      case 'toy':
+        // Toys speak for themselves; only the clock tells how much of the night is left.
+        return pick.toy === 'clock'
+          ? t('room.clock', { hour: CLOCK_START_HOUR, left: 24 - CLOCK_START_HOUR })
+          : null;
     }
   };
 
@@ -111,12 +113,10 @@ function boot(app: HTMLElement): void {
 
   canvas.addEventListener('pointermove', (e) => {
     const pick = pickAt(e);
-    room.highlight(pick?.kind === 'globe' && pick.index < PLAYABLE_GLOBES ? pick : null);
+    const lockedGlobe = pick?.kind === 'globe' && pick.index >= PLAYABLE_GLOBES;
+    room.highlight(lockedGlobe ? null : pick);
     menu.showTooltip(pick ? tooltipFor(pick) : null, e.clientX, e.clientY);
-    const clickable =
-      pick !== null &&
-      (pick.kind !== 'globe' || pick.index < PLAYABLE_GLOBES) &&
-      pick.kind !== 'clock';
+    const clickable = pick !== null && (pick.kind !== 'globe' || pick.index < PLAYABLE_GLOBES);
     canvas.style.cursor = clickable ? 'pointer' : '';
   });
   canvas.addEventListener('pointerleave', () => {
@@ -128,7 +128,7 @@ function boot(app: HTMLElement): void {
     if (!pick) return;
     if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
     else if (pick.kind === 'map') menu.openCatalog();
-    else if (pick.kind === 'fireplace') menu.openAbout();
+    else if (pick.kind === 'toy') room.pressToy(pick.toy);
   });
   const skip = (): void => {
     if (states.current === 'TransitionIn') room.skipFlyIn();
@@ -179,6 +179,12 @@ function boot(app: HTMLElement): void {
         return room.loaded;
       },
       roomCamera: () => room.cameraPosition(),
+      roomToys: () => room.toyState(),
+      toyScreenPos: (toy) => {
+        const rect = canvas.getBoundingClientRect();
+        const p = room.toyScreenPos(toy, rect.width, rect.height);
+        return p ? { x: p.x + rect.left, y: p.y + rect.top } : null;
+      },
       globeScreenPos: (index) => {
         const rect = canvas.getBoundingClientRect();
         const p = room.globeScreenPos(index, rect.width, rect.height);
