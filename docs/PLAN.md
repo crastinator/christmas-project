@@ -194,6 +194,10 @@ export interface Scheduler {
 }
 ```
 
+`Scheduler` įgyvendintas 12-03 (`src/sim/scheduler.ts`): laikas sveikais žingsniais (bent 1),
+tvarka – pagal žingsnį, po to pagal sukūrimą; taisyklės naudoja `ctx.scheduler`, laikmačiai
+atšaukiami išjungus taisyklę. Laikmačiai vykdomi žingsnio pradžioje.
+
 Žingsnio tvarka (fiksuota, `src/sim/simulation.ts`):
 `įvestis → taisyklių 'pre' → judėjimas (stat'ai + zonos) → physics.step → jutikliai → tikslai →
 shakeDirector → taisyklių 'post' → įvykių išsiuntimas`.

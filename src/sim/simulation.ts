@@ -8,6 +8,7 @@ import { Stats } from '../stats/stats';
 import { createFlatWorld, type WorldData } from '../world/flatWorld';
 import { ZoneSystem } from '../zones/zones';
 import { MutableClock } from './clock';
+import { TickScheduler } from './scheduler';
 
 export const PLAYER_ID = 1;
 export const PLAYER_RADIUS = 0.35;
@@ -55,6 +56,7 @@ export class Simulation {
   readonly player: PlayerState;
   readonly rules: RuleManager;
   readonly globeIndex: number;
+  readonly scheduler = new TickScheduler(this.clock);
   readonly events = new EventBus();
   readonly hooks = new HookBus();
   private readonly playerZones = new Map<string, readonly string[]>();
@@ -87,6 +89,7 @@ export class Simulation {
   }
 
   tick(input: InputFrame): void {
+    this.scheduler.run();
     for (const fn of [...this.tickFns.pre]) fn();
     this.move(input);
     this.trackZones();

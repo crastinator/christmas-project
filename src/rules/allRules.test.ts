@@ -39,5 +39,6 @@ describe('all rules together', () => {
     expect(sim.tickHookCount()).toBe(0);
     expect(sim.events.listenerCount()).toBe(0);
     expect(sim.hooks.tapCount()).toBe(0);
+    expect(sim.scheduler.count()).toBe(0);
   });
 });

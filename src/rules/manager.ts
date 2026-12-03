@@ -1,5 +1,6 @@
 import { Disposer } from '../core/disposer';
 import type { Simulation } from '../sim/simulation';
+import type { Scheduler } from '../sim/scheduler';
 import type { RuleContext, RuleDef, ViewHost } from './rule';
 
 export class RuleManager {
@@ -72,6 +73,7 @@ export class RuleManager {
     });
     return {
       ruleId: id,
+      scheduler: ownedScheduler(sim.scheduler, d),
       rng: sim.rng.fork(`rule:${id}`),
       clock: sim.clock,
       world: sim.world,
@@ -119,4 +121,34 @@ export class RuleManager {
       own: (fn) => d.add(fn),
     };
   }
+}
+
+/** Cancels the rule's pending timers on teardown without keeping fired one-shots around. */
+function ownedScheduler(base: Scheduler, d: Disposer): Scheduler {
+  const pending = new Set<() => void>();
+  d.add(() => {
+    for (const cancel of pending) cancel();
+    pending.clear();
+  });
+  return {
+    after: (seconds, fn) => {
+      const cancel = base.after(seconds, () => {
+        pending.delete(cancel);
+        fn();
+      });
+      pending.add(cancel);
+      return () => {
+        pending.delete(cancel);
+        cancel();
+      };
+    },
+    every: (seconds, fn) => {
+      const cancel = base.every(seconds, fn);
+      pending.add(cancel);
+      return () => {
+        pending.delete(cancel);
+        cancel();
+      };
+    },
+  };
 }

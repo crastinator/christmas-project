@@ -7,6 +7,7 @@ import type { StatModifier } from '../stats/stats';
 import type { Zone, ZoneQuery, ZoneSpec } from '../zones/zones';
 import type { WorldData } from '../world/flatWorld';
 import type { SimClock } from '../sim/clock';
+import type { Scheduler } from '../sim/scheduler';
 
 export type RuleKind = 'disruption' | 'blessing' | 'core';
 export type TickPhase = 'pre' | 'post';
@@ -70,6 +71,8 @@ export interface RuleContext {
     on<K extends EventKey>(key: K, fn: EventHandler<K>): void;
     emit<K extends EventKey>(key: K, payload: Events[K]): void;
   };
+  /** Sim-time timers, cancelled when the rule is deactivated. */
+  readonly scheduler: Scheduler;
   readonly hooks: { tap<K extends HookKey>(key: K, priority: number, fn: HookFn<K>): void };
   onTick(fn: () => void, phase?: TickPhase): void;
   /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */
