@@ -133,7 +133,10 @@ function boot(app: HTMLElement): void {
     const pick = pickAt(e);
     if (!pick) return;
     // Touch screens have no hover, so a tap on something that does nothing explains it instead.
-    if (pick.kind === 'clock' || (pick.kind === 'globe' && pick.index >= PLAYABLE_GLOBES)) {
+    if (
+      (pick.kind === 'toy' && pick.toy === 'clock') ||
+      (pick.kind === 'globe' && pick.index >= PLAYABLE_GLOBES)
+    ) {
       menu.showTooltip(tooltipFor(pick), e.clientX, e.clientY);
     }
     if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
