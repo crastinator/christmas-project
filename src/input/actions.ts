@@ -47,7 +47,9 @@ export class InputTransforms {
   apply(frame: InputFrame, clock: SimClock): InputFrame {
     // A copy, so a transform that edits its argument can't change the caller's (shared) frame.
     let f: InputFrame = { ...frame };
-    for (const t of this.list) f = t.apply(f, clock);
+    const list = this.list;
+    // A transform removed during this pass (its rule switched off by an earlier one) is skipped.
+    for (const t of list) if (this.list.includes(t)) f = t.apply(f, clock);
     return f;
   }
 

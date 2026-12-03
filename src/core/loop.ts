@@ -36,13 +36,14 @@ export class FixedLoop {
     this.last = performance.now();
     const loop = (now: number): void => {
       if (!this.running) return;
+      // Scheduled first: an exception in a tick or frame must not stop the game for good.
+      this.handle = requestAnimationFrame(loop);
       const frameDt = clampFrameDt((now - this.last) / 1000);
       this.last = now;
       const { steps, acc } = consumeFrame(this.acc, frameDt);
       this.acc = acc;
       for (let i = 0; i < steps; i++) this.tick();
       this.frame(this.acc / DT, frameDt);
-      this.handle = requestAnimationFrame(loop);
     };
     this.handle = requestAnimationFrame(loop);
   }

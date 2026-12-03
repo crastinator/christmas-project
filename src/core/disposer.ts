@@ -9,6 +9,15 @@ export class Disposer {
   dispose(): void {
     const fns = this.fns;
     this.fns = [];
-    for (let i = fns.length - 1; i >= 0; i--) fns[i]?.();
+    let failure: { err: unknown } | null = null;
+    // Every cleanup runs even if one throws, so nothing a rule registered is left attached.
+    for (let i = fns.length - 1; i >= 0; i--) {
+      try {
+        fns[i]?.();
+      } catch (err) {
+        failure ??= { err };
+      }
+    }
+    if (failure) throw failure.err;
   }
 }

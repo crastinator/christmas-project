@@ -57,7 +57,17 @@ export class EventBus {
   flush(): void {
     const batch = this.queue;
     this.queue = [];
-    for (const q of batch) this.emitter.emit(q.key, q.payload as never);
+    for (let i = 0; i < batch.length; i++) {
+      const q = batch[i];
+      if (!q) continue;
+      try {
+        this.emitter.emit(q.key, q.payload as never);
+      } catch (err) {
+        // The rest of the batch is delivered on the next flush, ahead of newer events.
+        this.queue = [...batch.slice(i + 1), ...this.queue];
+        throw err;
+      }
+    }
   }
 
   get pending(): number {

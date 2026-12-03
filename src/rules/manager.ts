@@ -51,15 +51,19 @@ export class RuleManager {
       d.dispose();
       throw err;
     }
-    this.sim.events.emit('rule:activated', { ruleId: id });
+    // Setup may have switched its own rule off again; then there is nothing to announce.
+    if (this.active.get(id) === d) this.sim.events.emit('rule:activated', { ruleId: id });
   }
 
   deactivate(id: string): void {
     const d = this.active.get(id);
     if (!d) return;
     this.active.delete(id);
-    d.dispose();
-    this.sim.events.emit('rule:deactivated', { ruleId: id });
+    try {
+      d.dispose();
+    } finally {
+      this.sim.events.emit('rule:deactivated', { ruleId: id });
+    }
   }
 
   private createContext(def: RuleDef, d: Disposer): RuleContext {
@@ -133,6 +137,7 @@ export class RuleManager {
           d.add(sim.events.on(key, fn));
         },
         emit: (key, payload) => {
+          live();
           sim.events.emit(key, payload);
         },
       },

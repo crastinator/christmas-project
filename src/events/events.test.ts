@@ -196,3 +196,63 @@ describe('teardown during dispatch', () => {
     expect(ticked).toBe(0);
   });
 });
+
+describe('failures during delivery', () => {
+  it('a throwing listener does not lose the rest of the batch', () => {
+    const bus = new EventBus();
+    const seen: string[] = [];
+    bus.on('rule:activated', (e) => {
+      if (e.ruleId === 'bad') throw new Error('listener failed');
+      seen.push(e.ruleId);
+    });
+    bus.emit('rule:activated', { ruleId: 'a' });
+    bus.emit('rule:activated', { ruleId: 'bad' });
+    bus.emit('rule:activated', { ruleId: 'c' });
+    expect(() => {
+      bus.flush();
+    }).toThrow('listener failed');
+    bus.emit('rule:activated', { ruleId: 'd' });
+    bus.flush();
+    expect(seen).toEqual(['a', 'c', 'd']);
+  });
+
+  it('a switched-off context cannot emit, and a rule that turns itself off in setup is not announced', () => {
+    let saved: Parameters<RuleDef['setup']>[0] | undefined;
+    const quitter = rule('quitter', (ctx) => {
+      saved = ctx;
+      sim.rules.deactivate('quitter');
+    });
+    const sim = new Simulation({ seed: 1, rules: [quitter], activeRules: [] });
+    const log: string[] = [];
+    sim.events.on('rule:activated', (e) => log.push(`on:${e.ruleId}`));
+    sim.events.on('rule:deactivated', (e) => log.push(`off:${e.ruleId}`));
+    sim.rules.activate('quitter');
+    sim.tick({ moveX: 0, moveZ: 0 });
+    expect(log).toEqual(['off:quitter']);
+    const ctx = saved;
+    if (!ctx) throw new Error('setup did not run');
+    expect(() => {
+      ctx.events.emit('player:respawn', { reason: 'manual', x: 0, z: 0 });
+    }).toThrow(/not active/);
+  });
+
+  it('a failing cleanup still detaches the rest and announces the deactivation', () => {
+    let heard = 0;
+    const r = rule('fragile', (ctx) => {
+      ctx.events.on('player:respawn', () => heard++);
+      ctx.own(() => {
+        throw new Error('cleanup failed');
+      });
+    });
+    const sim = new Simulation({ seed: 1, rules: [r], activeRules: ['fragile'] });
+    const log: string[] = [];
+    sim.events.on('rule:deactivated', (e) => log.push(e.ruleId));
+    expect(() => {
+      sim.rules.deactivate('fragile');
+    }).toThrow('cleanup failed');
+    sim.respawn('manual');
+    sim.tick({ moveX: 0, moveZ: 0 });
+    expect(heard).toBe(0);
+    expect(log).toEqual(['fragile']);
+  });
+});

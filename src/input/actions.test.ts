@@ -108,3 +108,45 @@ describe('shared input frames', () => {
     expect([sim.player.x, sim.player.z]).toEqual([-2, 6]);
   });
 });
+
+describe('transforms removed mid-pass', () => {
+  it('skip a transform whose rule an earlier transform switched off', () => {
+    const victim: RuleDef = {
+      id: 'victim',
+      kind: 'core',
+      name: 'game.title',
+      description: 'game.title',
+      setup(ctx) {
+        ctx.input.addTransform({
+          id: 'victim:push',
+          priority: 1,
+          apply: (f) => ({ ...f, moveX: 1 }),
+        });
+      },
+    };
+    const killer: RuleDef = {
+      id: 'killer',
+      kind: 'core',
+      name: 'game.title',
+      description: 'game.title',
+      setup(ctx) {
+        ctx.input.addTransform({
+          id: 'killer:off',
+          priority: 0,
+          apply: (f) => {
+            sim.rules.deactivate('victim');
+            return f;
+          },
+        });
+      },
+    };
+    const sim = new Simulation({
+      seed: 5,
+      rules: [killer, victim],
+      activeRules: ['killer', 'victim'],
+    });
+    sim.teleport(-2, 6);
+    sim.tick({ moveX: 0, moveZ: 0 });
+    expect([sim.player.x, sim.player.z]).toEqual([-2, 6]);
+  });
+});
