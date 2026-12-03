@@ -47,6 +47,8 @@ async function expectMenuToFit(page: Page): Promise<void> {
 test('phone: the menu fits, touch controls appear in play and the stick walks the elf', async ({
   page,
 }) => {
+  // The longest flow in the suite; with several workers sharing software WebGL it nears 30 s.
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (msg) => {
