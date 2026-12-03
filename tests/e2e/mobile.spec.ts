@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectFlyInSkip, openFlyInMenu } from './flyIn';
 
 /** A one-finger drag through CDP touch events (Playwright's touchscreen can only tap). */
 async function drag(page: Page, from: [number, number], to: [number, number], holdMs: number) {
@@ -81,14 +82,11 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
 });
 
 test('phone: the fly-in can be skipped with a tap', async ({ page }) => {
-  await page.goto('./?seed=12345&debug=1');
-  await page.waitForFunction(() => window.__game?.roomReady === true);
+  await openFlyInMenu(page);
   const globe = await page.evaluate(() => window.__game?.globeScreenPos(0) ?? null);
   expect(globe).not.toBeNull();
   await page.touchscreen.tap(globe?.x ?? 0, globe?.y ?? 0);
-  await page.waitForFunction(() => window.__game?.state === 'TransitionIn');
-  await page.touchscreen.tap(10, 10);
-  await page.waitForFunction(() => window.__game?.state === 'Playing', null, { timeout: 3000 });
+  await expectFlyInSkip(page, () => page.touchscreen.tap(10, 10));
 });
 
 test('phone: the fullscreen button enters and leaves fullscreen', async ({ page }) => {
