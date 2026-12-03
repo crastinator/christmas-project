@@ -33,6 +33,8 @@ Kitos komandos: `pnpm build` (versija `dist/` aplanke), `pnpm test` (testai), `p
 | WASD / ↑←↓→ | Judėti       |
 | Q / E       | Sukti kamerą |
 
+Telefone: vilk pirštu bet kur ekrane – elfas eina; ⟲ ⟳ mygtukai suka kamerą.
+
 ## Grinčo trukdžiai
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).

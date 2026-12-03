@@ -134,3 +134,8 @@ test('on a short window every menu button can be reached', async ({ page }) => {
   await page.getByRole('button', { name: 'Apie' }).click();
   await expect(page.getByRole('dialog', { name: 'Apie' })).toBeVisible();
 });
+
+test('desktop with a mouse has no fullscreen button (F11 exists)', async ({ page }) => {
+  await page.goto('./?seed=12345&debug=1');
+  await expect(page.locator('.fullscreen-toggle')).toBeHidden();
+});

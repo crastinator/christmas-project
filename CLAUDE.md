@@ -77,6 +77,25 @@ zones,events,rules,goals,physics,input}` ir trukdžių logika turi veikti Node: 
 - Įrankiai užrakinti: TypeScript 6.0.x (typescript-eslint kol kas nepalaiko TS 7). Po 12-20
   priklausomybių neatnaujinti, nebent taisant klaidą. Build be įspėjimų.
 
+## Platformos: kompiuteris ir telefonas
+
+Žaidimas turi veikti **ir kompiuteryje (klaviatūra + pelė), ir telefone (lietimas, portretas ir
+gulsčias)**. Tai galioja kiekvienam pakeitimui, trukdžiams ir UI – rašyk kodą abiem iš karto, o ne
+„telefoną vėliau“.
+
+- Įvestis – abstrakti: klaviatūra (`src/input/keyboard.ts`) ir lietimo valdikliai
+  (`src/ui/touchControls.ts`: plaukiojanti lazdelė + kameros mygtukai) duoda tas pačias ašis ir
+  veiksmus. Naujas veiksmas (pvz. sąveika) → klavišas **ir** lietimo mygtukas tame pačiame commit'e.
+  Trukdžio `InputTransform` veikia abiem, nes keičia `InputFrame`, ne klavišus.
+- Niekas nepriklauso tik nuo užvedimo pele (`hover`) ar klavišo: lietimo ekrane tą patį turi
+  pasiekti bakstelėjimas. Mygtukų lietimo plotas ≥ 44 px.
+- UI telpa į mažą ekraną: tikrink ~412×915 (portretas) ir ~915×412 (gulsčias); naudok
+  `dvh`, `env(safe-area-inset-*)`, esamas `@media` taisykles `src/style.css`. Valdymo tekstai –
+  atskiri raktai klaviatūrai ir lietimui (`menu.controls` / `menu.controlsTouch`).
+- Našumas: telefonas – silpniausias įrenginys; nauji efektai turi pigų variantą.
+- Testai: matomoms funkcijoms – e2e ir telefone (`tests/e2e/mobile.spec.ts`, Playwright projektas
+  `mobile`, Pixel 7 su lietimu). Ranka – `pnpm dev:tunnel` ir atidaryk adresą telefone.
+
 Modulių sutartys: `src/disruptions/CLAUDE.md`, `src/events/CLAUDE.md`, `src/physics/CLAUDE.md`,
 `src/world/CLAUDE.md`, `src/stats/CLAUDE.md`.
 

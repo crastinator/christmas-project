@@ -32,7 +32,8 @@ export class Menu {
     const hint = el('p', 'hint');
     hint.textContent = t('menu.globeHint');
     const controls = el('p', 'controls');
-    controls.textContent = t('menu.controls');
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    controls.textContent = t(coarse ? 'menu.controlsTouch' : 'menu.controls');
     const nav = el('nav', 'menu-buttons');
     nav.append(this.play, catalog, about);
     card.append(title, tagline, nav, hint, controls);
@@ -68,7 +69,10 @@ export class Menu {
     if (this.root.hidden) return 0;
     const card = this.root.firstElementChild;
     if (!card) return 0;
-    return Math.max(0, window.innerWidth - card.getBoundingClientRect().left);
+    const rect = card.getBoundingClientRect();
+    // Portrait phones stack the card under the room instead of beside it: nothing to shift.
+    if (rect.width > window.innerWidth * 0.6) return 0;
+    return Math.max(0, window.innerWidth - rect.left);
   }
 
   get panelOpen(): boolean {

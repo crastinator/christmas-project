@@ -6,6 +6,7 @@ import type { Hud } from '../ui/hud';
 import { TileFlag } from '../world/grid';
 import { isSoftwareRenderer, pixelRatioFor, rendererName } from './quality';
 import { PALETTE } from './palette';
+import { orthoViewHeight } from './viewSize';
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const CAMERA_DISTANCE = 40;
@@ -107,10 +108,11 @@ export class GameView implements ViewHost {
     const h = this.parent.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
     const aspect = w / h;
-    this.camera.top = VIEW_HEIGHT / 2;
-    this.camera.bottom = -VIEW_HEIGHT / 2;
-    this.camera.left = (-VIEW_HEIGHT * aspect) / 2;
-    this.camera.right = (VIEW_HEIGHT * aspect) / 2;
+    const viewHeight = orthoViewHeight(VIEW_HEIGHT, aspect);
+    this.camera.top = viewHeight / 2;
+    this.camera.bottom = -viewHeight / 2;
+    this.camera.left = (-viewHeight * aspect) / 2;
+    this.camera.right = (viewHeight * aspect) / 2;
     this.camera.updateProjectionMatrix();
   }
 

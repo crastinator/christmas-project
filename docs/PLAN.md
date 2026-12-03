@@ -26,6 +26,7 @@ Bibliotekų versijos ir API patikrinti npm / GitHub 2026-12-02.
 | Derinimo skydelis        | Veikia ir galutinėje versijoje su `?debug=1`                                                   |
 | Ištekliai                | Tinka ir DI sugeneruoti, ir laisvos licencijos (CC0 / CC-BY); muzika – iš interneto, CC0/CC-BY |
 | Silpniausias kompiuteris | Tipinis nešiojamasis (Ryzen 5 3500U / 3600 klasės CPU, integruota grafika)                     |
+| Platformos (12-03)       | **Kompiuteris ir telefonas** (lietimas, portretas ir gulsčias); kiekvienas pakeitimas – abiem  |
 | `.gitignore`             | Pakeistas į Node/Vite (padaryta)                                                               |
 | TypeScript               | 6.0.x (TS 7 kol kas nepalaiko typescript-eslint)                                               |
 | Kalba repozitorijoje     | Commit'ai, dokumentai, README, CLAUDE.md – lietuviškai; kodas ir kodo komentarai – angliškai   |
@@ -265,7 +266,14 @@ export interface InputTransform {
 
 Klavišai: WASD / rodyklės – judėti, Q/E – sukti kamerą (padaryta); sąveika bus Space, įrankis – F,
 Esc – pauzė, Tab – prakeiksmų sąrašas. Pelė – UI ir gaublio purtymas meniu. Žaidimų pultas
-(Gamepad API) – nebūtinas. Paspaudimai kaupiami iki kito žingsnio, todėl trumpas paspaudimas
+(Gamepad API) – nebūtinas.
+
+Telefone (padaryta 12-03, `src/ui/touchControls.ts`): plaukiojanti lazdelė – pirštas bet kur ekrane
+ir vilkti (analoginė, su negyvąja zona, `src/input/stick.ts`), ⟲ ⟳ mygtukai suka kamerą. Valdikliai
+atsiranda, kai ekranas lietimo (`pointer: coarse`) arba po pirmo prisilietimo. Kiekvienas naujas
+veiksmas gauna ir lietimo mygtuką (CLAUDE.md, „Platformos“).
+Mygtukas kairiame viršutiniame kampe įjungia visą ekraną (Fullscreen API: Android naršyklės; iPhone
+Safari jo nepalaiko, todėl ten mygtuko nėra). Paspaudimai kaupiami iki kito žingsnio, todėl trumpas paspaudimas
 niekada neprarandamas.
 
 ### 3.4 Izometrinė kamera ir CameraDirector (`src/camera/`)

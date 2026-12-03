@@ -9,7 +9,11 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/christmas-project/',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec/ },
+    // Phones: touch controls and the compact layout (CLAUDE.md: the game must work on both).
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec/ },
+  ],
   webServer: {
     command: 'pnpm preview',
     url: 'http://localhost:4173/christmas-project/',

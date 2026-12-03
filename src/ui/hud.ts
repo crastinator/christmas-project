@@ -13,6 +13,10 @@ export class Hud {
     const curses = el('section', 'hud-curses');
     const title = el('h2');
     title.textContent = t('hud.curses');
+    // Small screens show only the names; a tap on the box shows the descriptions too.
+    curses.addEventListener('click', () => {
+      curses.classList.toggle('open');
+    });
     this.curseList = el('ul');
     curses.append(title, this.curseList);
     this.root.append(this.indicatorBox, curses);

@@ -12,9 +12,11 @@ import { GameView } from './render/gameView';
 import { CLOCK_START_HOUR, RoomView, type RoomPick } from './room/roomView';
 import type { RuleDef } from './rules/rule';
 import { Simulation } from './sim/simulation';
+import { FullscreenButton } from './ui/fullscreenButton';
 import { Hud } from './ui/hud';
 import { Menu, showFatal } from './ui/menu';
 import { SnowCurtain } from './ui/snowCurtain';
+import { TouchControls } from './ui/touchControls';
 
 /** Seconds for the snow curtain to clear once the game is visible. */
 const CURTAIN_FADE = 0.8;
@@ -64,6 +66,8 @@ function boot(app: HTMLElement): void {
   const states = new StateMachine();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keyboard = new KeyboardInput(window);
+  const touch = new TouchControls(app);
+  new FullscreenButton(app);
   const canvas = view.renderer.domElement;
 
   const startGlobe = (index: number): void => {
@@ -126,6 +130,10 @@ function boot(app: HTMLElement): void {
   canvas.addEventListener('click', (e) => {
     const pick = pickAt(e);
     if (!pick) return;
+    // Touch screens have no hover, so a tap on something that does nothing explains it instead.
+    if (pick.kind === 'clock' || (pick.kind === 'globe' && pick.index >= PLAYABLE_GLOBES)) {
+      menu.showTooltip(tooltipFor(pick), e.clientX, e.clientY);
+    }
     if (pick.kind === 'globe' && pick.index < PLAYABLE_GLOBES) startGlobe(pick.index);
     else if (pick.kind === 'map') menu.openCatalog();
     else if (pick.kind === 'fireplace') menu.openAbout();
@@ -139,15 +147,20 @@ function boot(app: HTMLElement): void {
   states.onChange((next) => {
     if (next === 'Playing') {
       keyboard.drain();
+      touch.drain();
       hud.setVisible(true);
+      touch.setPlaying(true);
     }
   });
 
   const loop = new FixedLoop(
     () => {
       if (states.current !== 'Playing') return;
-      for (const a of keyboard.drain()) view.rotate(a === 'rotateLeft' ? -1 : 1);
-      const axes = keyboard.axes();
+      for (const a of [...keyboard.drain(), ...touch.drain()]) {
+        view.rotate(a === 'rotateLeft' ? -1 : 1);
+      }
+      const keys = keyboard.axes();
+      const axes = keys.x !== 0 || keys.y !== 0 ? keys : touch.axes();
       const dir = screenToWorld(axes.x, axes.y, view.azimuth);
       sim.tick({ moveX: dir.x, moveZ: dir.z });
     },
