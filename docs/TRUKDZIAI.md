@@ -98,8 +98,8 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Failai:** `src/disruptions/01-klampios-pusnys/index.ts`, `logic.ts`, `view.ts`,
   `klampios-pusnys.test.ts`; `tests/e2e/trukdis-01.spec.ts`; eilutės `src/i18n/lt.ts`.
 - **Commit:** [`041fe30`](https://github.com/crastinator/christmas-project/commit/041fe30) (2026-12-02,
-  plona versija); pėdsakų ir pūstelėjimo commit'o nuoroda bus įrašyta po PR #4 sujungimo
-  („squash“ keičia hash'ą, todėl dabar jo dar nėra)
+  plona versija); [`9bb372a`](https://github.com/crastinator/christmas-project/commit/9bb372a)
+  (2026-12-02, pėdsakai ir pūstelėjimas, PR #4)
 - **Būsena:** gilinama
 - **Gilinti vėliau:** pusnies gylis iš sniego lauko (gilesnė = didesnė, bet greitis vis tiek 0,5×);
   NPC ir rogės taip pat lėtėja; pusnys tirpsta prie laužo.
