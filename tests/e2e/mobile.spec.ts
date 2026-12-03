@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { isoAzimuth } from '../../src/input/iso';
 import { expectFlyInSkip, openFlyInMenu } from './flyIn';
 
 /** A one-finger drag through CDP touch events (Playwright's touchscreen can only tap). */
@@ -24,6 +25,25 @@ async function playerPos(page: Page): Promise<{ x: number; z: number }> {
   });
 }
 
+async function expectMenuToFit(page: Page): Promise<void> {
+  const viewport = page.viewportSize();
+  const card = page.locator('.menu-card');
+  await expect(card).toBeVisible();
+  const bounds = await card.boundingBox();
+  if (!viewport || !bounds) throw new Error('Missing viewport or menu bounds');
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+  expect(await card.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+
+  const heights = await card
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(0);
+  for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+}
+
 test('phone: the menu fits, touch controls appear in play and the stick walks the elf', async ({
   page,
 }) => {
@@ -35,9 +55,7 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   await page.goto('./?seed=12345&debug=1');
 
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-  const card = await page.locator('.menu-card').boundingBox();
-  expect(card).not.toBeNull();
-  expect((card?.y ?? 0) + (card?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+  await expectMenuToFit(page);
   await expect(page.getByText('Vilk pirštu bet kur')).toBeVisible();
   await expect(page.locator('.touch-controls')).toBeHidden();
 
@@ -61,8 +79,10 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   expect(Math.hypot(still.x - rest.x, still.z - rest.z)).toBeLessThan(0.05);
 
   // After a camera turn the same swipe walks a different world direction.
-  await page.getByRole('button', { name: 'Sukti kamerą į dešinę' }).tap();
-  await page.waitForTimeout(800);
+  const rotate = page.getByRole('button', { name: 'Sukti kamerą į dešinę' });
+  const azimuth = () => page.evaluate(() => window.__game?.cameraAzimuth ?? NaN);
+  await rotate.tap();
+  await expect.poll(azimuth).toBeCloseTo(isoAzimuth(1), 1);
   const before = await playerPos(page);
   await drag(page, [cx, cy], [cx + 80, cy], 500);
   const after = await playerPos(page);
@@ -71,14 +91,33 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
     (first.x * second.x + first.z * second.z) /
     (Math.hypot(first.x, first.z) * Math.hypot(second.x, second.z));
   expect(cos).toBeLessThan(0.5);
+  expect(await azimuth()).toBeCloseTo(isoAzimuth(1), 1);
 
-  // The curse box opens its descriptions on tap.
+  const rotateLeft = page.getByRole('button', { name: 'Sukti kamerą į kairę' });
+  await rotateLeft.press('Enter');
+  await expect.poll(azimuth).toBeCloseTo(isoAzimuth(0), 1);
+  await rotateLeft.press('Space');
+  await expect.poll(azimuth).toBeCloseTo(isoAzimuth(-1), 1);
+
+  // The curse box opens on a tap outside the title and closes from the keyboard.
+  const title = page.getByRole('button', { name: 'Grinčo prakeiksmai' });
   const desc = page.locator('.hud-curses li span').first();
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
   await expect(desc).toBeHidden();
-  await page.locator('.hud-curses').tap();
+  await page.locator('.hud-curses li strong').first().tap();
+  await expect(title).toHaveAttribute('aria-expanded', 'true');
   await expect(desc).toBeVisible();
+  await title.press('Space');
+  await expect(title).toHaveAttribute('aria-expanded', 'false');
+  await expect(desc).toBeHidden();
 
   expect(errors).toEqual([]);
+});
+
+test('phone in landscape: the whole menu fits without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 915, height: 412 });
+  await page.goto('./?seed=12345&debug=1');
+  await expectMenuToFit(page);
 });
 
 test('phone: the fly-in can be skipped with a tap', async ({ page }) => {

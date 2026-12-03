@@ -184,6 +184,9 @@ function boot(app: HTMLElement): void {
       get state() {
         return states.current;
       },
+      get cameraAzimuth() {
+        return view.azimuth;
+      },
       sim,
       teleport: (x, z) => {
         sim.teleport(x, z);

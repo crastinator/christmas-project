@@ -12,6 +12,7 @@ test('#1 Klampios pusnys: drift shows the indicator and halves speed', async ({ 
   await page.waitForFunction(() => window.__game?.state === 'Playing');
 
   await expect(page.locator('.hud-curses')).toContainText('Klampios pusnys');
+  await expect(page.locator('.hud-curses li span').first()).toBeVisible();
   await expect(page.getByText('Klampu! ×0,5')).toBeHidden();
 
   await page.evaluate(() => {

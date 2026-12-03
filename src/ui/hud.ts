@@ -12,10 +12,21 @@ export class Hud {
     this.indicatorBox = el('div', 'hud-indicators');
     const curses = el('section', 'hud-curses');
     const title = el('h2');
-    title.textContent = t('hud.curses');
-    // Small screens show only the names; a tap on the box shows the descriptions too.
+    const label = el('span');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'hud-curses-toggle';
+    const titleText = t('hud.curses');
+    label.textContent = titleText;
+    toggle.textContent = titleText;
+    toggle.setAttribute('aria-expanded', 'false');
+    title.append(label, toggle);
+
+    // Clicks from the title button or anywhere in the compact box toggle its descriptions.
     curses.addEventListener('click', () => {
-      curses.classList.toggle('open');
+      if (toggle.offsetWidth === 0) return;
+      const open = curses.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
     });
     this.curseList = el('ul');
     curses.append(title, this.curseList);

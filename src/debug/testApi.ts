@@ -3,6 +3,7 @@ import type { Simulation } from '../sim/simulation';
 export interface TestApi {
   readonly state: string;
   readonly sim: Simulation;
+  readonly cameraAzimuth: number;
   teleport(x: number, z: number): void;
   /** True once the menu room model has loaded. */
   readonly roomReady: boolean;

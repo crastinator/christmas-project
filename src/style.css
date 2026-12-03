@@ -132,6 +132,17 @@ canvas {
   font-size: 0.95rem;
 }
 
+.hud-curses-toggle {
+  display: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .hud-curses ul {
   margin: 0;
   padding: 0;
@@ -179,6 +190,7 @@ canvas {
 .card .menu-buttons button {
   margin: 0;
   width: 100%;
+  min-height: 2.75rem;
   background: transparent;
   color: var(--berry);
   border: 2px solid var(--berry);
@@ -377,12 +389,21 @@ canvas {
 @media (max-width: 700px), (max-height: 500px) {
   .hud-curses {
     max-width: min(14rem, 55vw);
+    min-height: 2.75rem;
     padding: 0.4rem 0.7rem;
     font-size: 0.75rem;
   }
 
   .hud-curses h2 {
     font-size: 0.8rem;
+  }
+
+  .hud-curses h2 span {
+    display: none;
+  }
+
+  .hud-curses-toggle {
+    display: block;
   }
 
   .hud-curses:not(.open) li span {

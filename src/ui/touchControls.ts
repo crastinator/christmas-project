@@ -93,6 +93,9 @@ export class TouchControls {
       e.preventDefault();
       this.pressed.push(action);
     });
+    b.addEventListener('click', (e) => {
+      if (e.detail === 0) this.pressed.push(action);
+    });
     return b;
   }
 
