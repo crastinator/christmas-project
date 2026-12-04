@@ -52,7 +52,10 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
+  // The animated entrance has dedicated coverage; this test is about touch controls.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./?seed=12345&debug=1');
+  await page.waitForFunction(() => window.__game?.roomReady === true);
 
   const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   await expectMenuToFit(page);

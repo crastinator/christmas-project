@@ -33,22 +33,45 @@ function started(page: Page, loopsOnly = false) {
   );
 }
 
-test('the room unlocks at low volume and the slider adjusts the live mix', async ({ page }) => {
+function waitForClips(page: Page, names: string[]) {
+  // MenuSound intentionally drops one-shot cues while their clips are still loading.
+  return page.waitForFunction((names) => {
+    const { _howls } = Howler as typeof Howler & { _howls: (Howl & { _src: string })[] };
+    return names.every((name) =>
+      _howls.some((clip) => clip.state() === 'loaded' && clip._src.endsWith(`/audio/${name}.mp3`)),
+    );
+  }, names);
+}
+
+async function openRoom(page: Page) {
   await page.goto('./?seed=12345&debug=1');
   await page.waitForFunction(() => window.__game?.roomReady === true);
+}
+
+function masterGain(page: Page) {
+  return page.evaluate(() => Howler.masterGain.gain.value);
+}
+
+test('the room unlocks at low volume and the slider adjusts the live mix', async ({ page }) => {
+  await openRoom(page);
   const sound = page.getByRole('slider', { name: 'Garsas' });
-  const gain = () => page.evaluate(() => Howler.masterGain.gain.value);
   await expect(sound).toHaveValue('25');
   expect(await started(page)).toBe(0);
   await page.mouse.click(10, 10);
   await expect.poll(() => started(page, true)).toBe(2);
-  await expect.poll(gain).toBeCloseTo(0.25);
-
+  await expect.poll(() => masterGain(page)).toBeCloseTo(0.25);
   await sound.press('ArrowLeft');
   await expect(sound).toHaveValue('24');
   await expect(sound).toHaveAttribute('aria-valuetext', '24 %');
-  await expect.poll(gain).toBeCloseTo(0.24);
+  await expect.poll(() => masterGain(page)).toBeCloseTo(0.24);
   expect(await started(page, true)).toBe(2);
+});
+
+test('room toys play their cues until the player mutes the mix', async ({ page }) => {
+  await openRoom(page);
+  await waitForClips(page, ['fire-embers', 'window-knock', 'grinch-sting', 'fire-ignite']);
+  await page.mouse.click(10, 10);
+  await expect.poll(() => started(page, true)).toBe(2);
 
   const fire = await page.evaluate(() => window.__game?.toyScreenPos('fire'));
   if (!fire) throw new Error('Fireplace is not on screen');
@@ -66,20 +89,21 @@ test('the room unlocks at low volume and the slider adjusts the live mix', async
 
   const glass = await page.evaluate(() => window.__game?.toyScreenPos('window'));
   if (!glass) throw new Error('Window is not on screen');
-  for (let i = 0; i < 3; i++) await page.mouse.click(glass.x, glass.y);
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          window.testSoundSources.filter(({ duration }) => Math.abs(duration - 0.34) < 0.015)
-            .length,
-      ),
-    )
-    .toBe(3);
+  const knocks = () =>
+    page.evaluate(
+      () =>
+        window.testSoundSources.filter(({ duration }) => Math.abs(duration - 0.34) < 0.015).length,
+    );
+  const initialKnocks = await knocks();
+  for (let i = 1; i <= 3; i++) {
+    await page.mouse.click(glass.x, glass.y);
+    await expect.poll(knocks).toBe(initialKnocks + i);
+  }
   await expect.poll(() => page.evaluate(() => window.__game?.roomToys()?.eyesShown)).toBe(1);
 
+  const sound = page.getByRole('slider', { name: 'Garsas' });
   await sound.press('Home');
-  await expect.poll(gain).toBe(0);
+  await expect.poll(() => masterGain(page)).toBe(0);
   const stopped = await started(page);
   await page.mouse.click(fire.x, fire.y);
   await expect.poll(() => page.evaluate(() => window.__game?.roomToys()?.fireOn)).toBe(true);
@@ -97,12 +121,7 @@ test('mute survives a reload and keeps the globe entrance silent', async ({ page
   await page.reload();
   await expect(sound).toHaveValue('0');
   // An unloaded chime would be skipped even if mute were broken.
-  await page.waitForFunction(() => {
-    const { _howls } = Howler as typeof Howler & { _howls: (Howl & { _src: string })[] };
-    return _howls.some(
-      (clip) => clip.state() === 'loaded' && clip._src.endsWith('/audio/globe-enter.mp3'),
-    );
-  });
+  await waitForClips(page, ['globe-enter']);
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   expect(await started(page)).toBe(0);
