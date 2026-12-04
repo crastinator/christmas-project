@@ -12,6 +12,8 @@ const state = (page: Page) => page.evaluate(() => window.__game?.state);
 test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back at the tree', async ({
   page,
 }) => {
+  // A long flow; with software WebGL on CI it nears the 30 s limit.
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (msg) => {
