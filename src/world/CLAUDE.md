@@ -13,6 +13,10 @@ validate`. Taisyklės įsiterpia etape `rules` (pagal taisyklės id) per `WorldG
   kartų) → ranka sukurtas `fallback.ts`. Generavimas niekada nemeta klaidos kvietėjui.
 - `WorldData.protectedTiles` – plytelės, kurių taisyklės niekada negali uždengti ar užblokuoti
   (pradžia, durys, tikslai).
+- `WorldData.rocks` – uolos (`x`, `z`, `r`, `h` – iškyšos aukštis), kurias taisyklės gali
+  „apkalti“ (trukdis #2). Kiekviena uola yra ir `obstacles` narys. Plokščiame pasaulyje jos stovi
+  ne ant kelių, ≥ 1,2 m nuo kelių ir kitų uolų, toliau nuo namelių, pradžios ir krašto; turi savo
+  `fork('rocks')`. Tikras generatorius uolomis pavers terasų skardžius su ta pačia forma.
 - Tinklelio pakeitimai žaidimo metu – per `setFlag` / lygio keitiklius (vėliau skleis `grid:changed`).
 
 ## Invariantai

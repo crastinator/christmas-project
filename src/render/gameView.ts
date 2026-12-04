@@ -129,7 +129,7 @@ export class GameView implements ViewHost {
   }
 
   private buildWorld(sim: Simulation): void {
-    const { grid, houses, tree } = sim.world;
+    const { grid, houses, rocks, tree } = sim.world;
     const tiles = grid.indices();
     const tileMesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 0.3, 1),
@@ -178,6 +178,12 @@ export class GameView implements ViewHost {
       house.rotation.y = h.rotY;
       this.worldRoot.add(house);
     }
+    for (const r of rocks) {
+      const rock = createRock(r.r, r.h);
+      rock.position.set(r.x, 0, r.z);
+      rock.rotation.y = r.rotY;
+      this.worldRoot.add(rock);
+    }
   }
 }
 
@@ -224,6 +230,26 @@ function createTree(): THREE.Group {
   const glow = new THREE.PointLight(PALETTE.warm, 6, 9);
   glow.position.y = 2.2;
   g.add(glow);
+  return g;
+}
+
+/** A stack of chunky stones that widens towards the top, so icicles can hang from the overhang. */
+function createRock(r: number, h: number): THREE.Group {
+  const g = new THREE.Group();
+  const lower = mesh(new THREE.DodecahedronGeometry(r * 0.85, 0), PALETTE.stone);
+  lower.scale.set(1, (h * 0.55) / (r * 0.85), 1);
+  lower.position.y = h * 0.3;
+  const upper = mesh(new THREE.DodecahedronGeometry(r, 0), PALETTE.stoneLight);
+  upper.scale.set(1.05, (h * 0.35) / r, 1.05);
+  upper.position.y = h * 0.72;
+  upper.rotation.y = 0.6;
+  const cap = mesh(
+    new THREE.SphereGeometry(r * 0.9, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+    PALETTE.snow,
+  );
+  cap.scale.y = 0.35;
+  cap.position.y = h * 0.95;
+  g.add(lower, upper, cap);
   return g;
 }
 

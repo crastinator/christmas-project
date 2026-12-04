@@ -10,5 +10,7 @@ export const PALETTE = {
   gold: 0xe9b949,
   wood: 0x8a5a3b,
   night: 0x1b2440,
+  stone: 0x5d6678,
+  stoneLight: 0x7a8396,
   grinch: 0x6b8f3a,
 } as const;

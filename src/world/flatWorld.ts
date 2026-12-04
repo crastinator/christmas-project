@@ -7,12 +7,23 @@ export interface Obstacle {
   r: number;
 }
 
+/** A snowy rock outcrop ("uola"); its footprint is also an obstacle. */
+export interface Rock {
+  x: number;
+  z: number;
+  r: number;
+  /** Height of the overhang in metres. */
+  h: number;
+  rotY: number;
+}
+
 export interface WorldData {
   seed: number;
   grid: TileGrid;
   spawn: { x: number; z: number };
   tree: { x: number; z: number };
   houses: { x: number; z: number; rotY: number }[];
+  rocks: Rock[];
   obstacles: Obstacle[];
   /** Tiles that rules must never cover or block (spawn, doorsteps). */
   protectedTiles: ReadonlySet<number>;
@@ -56,10 +67,62 @@ export function createFlatWorld(seed: number, radius = 11): WorldData {
   const spawnIdx = grid.worldToIndex(spawn.x, spawn.z);
   if (spawnIdx >= 0) protectedTiles.add(spawnIdx);
 
+  const rocks = placeRocks(seed, grid, houses, spawn, protectedTiles);
   const obstacles: Obstacle[] = [
     { x: 0, z: 0, r: 0.9 },
     ...houses.map((h) => ({ x: h.x, z: h.z, r: 1.2 })),
+    ...rocks.map((r) => ({ x: r.x, z: r.z, r: r.r })),
   ];
 
-  return { seed, grid, spawn, tree: { x: 0, z: 0 }, houses, obstacles, protectedTiles };
+  return { seed, grid, spawn, tree: { x: 0, z: 0 }, houses, rocks, obstacles, protectedTiles };
+}
+
+const ROCK_ATTEMPTS = 80;
+/** Clear ground kept between a rock and roads, houses and other rocks, so the elf can pass. */
+const ROCK_CLEARANCE = 1.2;
+/** Gap between a rock and the edge of the elf's walkable disc. */
+const ROCK_RIM_GAP = 1.1;
+
+/**
+ * Rocks sit off the roads near the rim. They use their own RNG fork so adding them kept every
+ * seed's houses and roads unchanged.
+ */
+function placeRocks(
+  seed: number,
+  grid: TileGrid,
+  houses: readonly { x: number; z: number }[],
+  spawn: { x: number; z: number },
+  protectedTiles: ReadonlySet<number>,
+): Rock[] {
+  const rng = createRng(seed).fork('rocks');
+  const want = rng.int(3, 4);
+  const roads = grid
+    .indices((i) => grid.has(i, TileFlag.Road))
+    .map((i) => {
+      const p = grid.pos(i);
+      return grid.tileCenter(p.x, p.z);
+    });
+  const keepClear = [...protectedTiles].map((i) => {
+    const p = grid.pos(i);
+    return grid.tileCenter(p.x, p.z);
+  });
+  const rocks: Rock[] = [];
+  for (let n = 0; n < ROCK_ATTEMPTS && rocks.length < want; n++) {
+    const angle = rng.range(0, Math.PI * 2);
+    const r = rng.range(0.8, 1.1);
+    const h = rng.range(1.3, 1.8);
+    const rotY = rng.range(0, Math.PI * 2);
+    const dist = rng.range(PLAZA_RADIUS + 3, grid.radius - ROCK_RIM_GAP - r);
+    const x = Math.cos(angle) * dist;
+    const z = Math.sin(angle) * dist;
+    const far = (p: { x: number; z: number }, gap: number): boolean =>
+      Math.hypot(p.x - x, p.z - z) >= r + gap;
+    if (!roads.every((p) => far(p, ROCK_CLEARANCE))) continue;
+    if (!keepClear.every((p) => far(p, ROCK_CLEARANCE + 0.5))) continue;
+    if (!houses.every((p) => far(p, ROCK_CLEARANCE + 1.2))) continue;
+    if (!rocks.every((o) => far(o, o.r + ROCK_CLEARANCE))) continue;
+    if (!far(spawn, 2)) continue;
+    rocks.push({ x, z, r, h, rotY });
+  }
+  return rocks;
 }
