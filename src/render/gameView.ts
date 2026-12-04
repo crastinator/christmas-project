@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { isoAzimuth } from '../input/iso';
 import type { HudIndicator, ViewHost } from '../rules/rule';
-import type { Simulation } from '../sim/simulation';
+import { PLAYER_ID, type Simulation } from '../sim/simulation';
 import type { Hud } from '../ui/hud';
 import { TileFlag } from '../world/grid';
 import { isSoftwareRenderer, pixelRatioFor, rendererName } from './quality';
 import { PALETTE } from './palette';
+import { screenDim } from './screenDim';
 import { orthoViewHeight } from './viewSize';
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
@@ -23,6 +24,9 @@ export class GameView implements ViewHost {
   private camStep = 0;
   private animTime = 0;
   private sim: Simulation | null = null;
+  /** Dark overlay driven by the `view.visibility` stat; under the HUD and touch controls. */
+  private readonly dim: HTMLElement;
+  private dimOpacity = 0;
   /** Current (eased) camera azimuth; input is mapped relative to it. */
   azimuth = isoAzimuth(0);
 
@@ -37,6 +41,10 @@ export class GameView implements ViewHost {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     parent.prepend(this.renderer.domElement);
+    this.dim = document.createElement('div');
+    this.dim.className = 'screen-dim';
+    this.dim.style.opacity = '0';
+    this.renderer.domElement.after(this.dim);
 
     this.scene.background = new THREE.Color(PALETTE.night);
     this.scene.add(this.worldRoot);
@@ -89,8 +97,17 @@ export class GameView implements ViewHost {
     this.azimuth += (goal - this.azimuth) * (1 - Math.exp(-12 * frameDt));
     this.placeCamera();
     for (const fn of this.frameFns) fn(alpha);
+    this.updateDim();
     this.hud.update();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateDim(): void {
+    const v = this.sim ? this.sim.stats.get('view.visibility', PLAYER_ID) : 1;
+    const opacity = Math.round(screenDim(v) * 1000) / 1000;
+    if (opacity === this.dimOpacity) return;
+    this.dimOpacity = opacity;
+    this.dim.style.opacity = String(opacity);
   }
 
   private placeCamera(): void {

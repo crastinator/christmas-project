@@ -10,6 +10,8 @@ kiekvieną žingsnį. Projektas: `docs/PLAN.md` §3.10.
   atšaukimo funkciją.
 - Skaičiavimo tvarka: `bazė → add → mul → cap (min/max) → final`. Fazės viduje – pagal
   `(order ?? 0, id)`. Modifikatoriaus `value` gali būti `StatContext` funkcija (`entity`).
+- `view.visibility` (1 = aišku) skaito pateikimas: ekrano aptemimas `1 − max(0,25, v)`
+  (`src/render/screenDim.ts`). Taisyklės jį tik daugina (`mul`), niekada ne `set` į 0.
 - `explain(stat, entity)` grąžina kiekvieną žingsnį (derinimo skydeliui).
 
 ## Invariantai

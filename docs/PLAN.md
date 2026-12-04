@@ -774,6 +774,12 @@ taisyklė automatiškai atsiranda žaidimo sąraše.
 - Pataikius: `player.moveSpeed` `final` ×0 30 žingsnių + `ctx.knockback` 6 m/s.
 - Vėliau: purtymas sudrebina visus varveklius, garsas.
 
+**Matomumas (bendras kabliukas, 12-04).** Stat'as `view.visibility` (bazė 1). `GameView` kiekvieną
+kadrą jį skaito ir rodo tamsų ekrano sluoksnį `.screen-dim` (virš drobės, po lietimo valdikliais ir
+HUD), kurio neskaidrumas = `1 − max(MIN_VISIBILITY, v)`, `MIN_VISIBILITY = 0,25`
+(`src/render/screenDim.ts`). Todėl joks taisyklių derinys ekrano visiškai neužtemdo, o HUD lieka
+įskaitomas. Taisyklės (dūmai, rūkas, naktis) keičia tik stat'ą – `mul` modifikatoriais.
+
 ### 3.16 Tikslai (`src/goals/`)
 
 ```ts
@@ -958,38 +964,38 @@ HUD / meta efektas), vis tiek kaip `Rule`, ir tai parašyti kortelėje.
 Tikėtini būsimų trukdžių tipai ir kuri sistema juos sugeria. Tai pagrindžia §3 sąsajas; jei
 trūksta kabliuko – jis pridedamas į branduolį.
 
-| #   | Tipas                  | Pavyzdys                          | Kas sugeria                                      | Reikalingas kabliukas                            |
-| --- | ---------------------- | --------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
-| 1   | Lėtos zonos            | Klampios pusnys (#1)              | Zonos + stat'o `final` daugiklis                 | `ZoneSystem`, `StatModifier.phase`               |
-| 2   | Slidus paviršius       | Ledas: inercija                   | Judėjimas naudoja pagreičio / trinties stat'us   | `player.accel`, `player.friction`, zona `ice`    |
-| 3   | Apversti valdymai      | Kairė tampa dešine                | Įvesties transformacijos                         | `InputTransform`                                 |
-| 4   | Įvesties vėlavimas     | 0,5 s vėlavimas                   | Transformacija su žingsnių buferiu               | `InputTransform` + `SimClock`                    |
-| 5   | Prastas matomumas      | Rūkas, pūga                       | Post-fx vieta + `world.visibility` + rūko laukas | `view.postFx.add`, `Field`                       |
-| 6   | Tamsa                  | Užgeso šviesos, nešk žibintą      | Apšvietimo valdiklis + `light` komponentas       | `view.lighting`, esybės                          |
-| 7   | Persekiojantys priešai | Grinčo sniego seniai              | Esybės + `ai` + kelio paieška                    | `EntityStore`, `NavQuery`, `respawn:before`      |
-| 8   | Sviediniai             | Sniego gniūžtės atstumia          | Laisvi fizikos kūnai + jutikliai                 | `addLoose`, `drainSensorEvents`, valdymo užrakas |
-| 9   | Laiko riba             | Spėk iki vidurnakčio              | Planuoklis + HUD laikmatis + nesėkmė             | `Scheduler`, `HudIndicator`                      |
-| 10  | Vėjas / jėgos          | Gūsiai stumia elfą                | Vektorinis laukas judėjime + impulsai            | `Field<Vector2>`, judėjimas skaito jėgas         |
-| 11  | Gravitacija            | Maža gravitacija                  | Fizikos gravitacijos stat'as                     | `physics.gravityScale`, `setGravity`             |
-| 12  | Daugiau purtymų        | Žemės drebėjimas kas 30 s         | Naujas purtymo trigeris                          | `registerTrigger`, `shake.cooldown`              |
-| 13  | Daiktų vagystė         | Grinčas vagia dovanas             | Inventorius + įvykiai + kabliukai                | `inventory`, `item:dropped`, planuoklis          |
-| 14  | Ekonomika              | Mokėk monetomis už vartus         | Skaitikliai + sąveikos kabliukai                 | `interact:before` atšaukimas, HUD indikatorius   |
-| 15  | Garsas                 | Muzika atbulai / netaisyklinga    | Garso kanalų greitis / garsumas                  | `view.audio.setRate`, `audio.musicRate`          |
-| 16  | UI sabotažas           | Paslėptas HUD, netikras matuoklis | HUD matomumo vėliavos + indikatorių API          | `Hud` vėliavos, `HudIndicator`                   |
-| 17  | Kameros sabotažas      | Užrakintas sukimas, apversta      | Kameros modifikatoriai                           | `CameraDirector.addModifier`                     |
-| 18  | Portalai               | Kaminai teleportuoja              | Zonos įėjimas + teleportas                       | `zone:enter`, `teleport`                         |
-| 19  | Netikri daiktai        | Užkeiktos dovanos                 | Žymės + sąveikos kabliukai + purtymo prašymas    | `interact:before`, `shake.request`               |
-| 20  | Griūvantis pasaulis    | Griūva tiltas, užgęsta šviesos    | Tinklelio keitimas + pakartotinė patikra         | `grid.setFlag`, `nav.reachable`, `grid:changed`  |
-| 21  | Oras                   | Pūga, atodrėkis                   | Dalelės + laukai + stat'ai                       | `world.snowRate`, `Field`, dalelės               |
-| 22  | Papildomas tikslas     | Surask Grinčo šunį                | Naujas tikslo tipas                              | `GoalRegistry.register`                          |
-| 23  | Istorija / dialogai    | Grinčas erzina                    | Grinčo frazės, burbulai per i18n                 | `grinch:line`, `ui:toast`                        |
-| 24  | Dydžio keitimas        | Elfas susitraukia                 | Mastelio stat'as → naujas kolaideris             | `player.scale`, fizikos perkūrimas               |
-| 25  | Atsitiktinis chaosas   | Efektas kas N s                   | Planuoklis + priverstinis įvykis                 | `Scheduler`, `ShakeDirector.force`               |
-| 26  | Spalvų vagystė         | Pasaulis papilkėja                | Post-fx (`HueSaturationEffect`)                  | `view.postFx.add`                                |
-| 27  | Diena / naktis         | Paros ciklas                      | Apšvietimas pagal simuliacijos laiką             | `view.lighting`, `SimClock`                      |
-| 28  | Mini žaidimas          | Rogių lenktynės gaublyje          | Režimas `Playing` viduje su savo tikslais        | `GoalRegistry`, taisyklės `setup`                |
-| 29  | Meta / išsaugojimas    | Grinčas „pavagia“ gaublį          | Išsaugojimo įvykiai                              | `SaveStore`, palangės vaizdas                    |
-| 30  | Kitas veikėjas         | Žaisk kaip elnias                 | Veikėjo konfigūracija iš stat'ų + modelis        | `view.model` komponentas, stat'ai                |
+| #   | Tipas                  | Pavyzdys                          | Kas sugeria                                    | Reikalingas kabliukas                            |
+| --- | ---------------------- | --------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| 1   | Lėtos zonos            | Klampios pusnys (#1)              | Zonos + stat'o `final` daugiklis               | `ZoneSystem`, `StatModifier.phase`               |
+| 2   | Slidus paviršius       | Ledas: inercija                   | Judėjimas naudoja pagreičio / trinties stat'us | `player.accel`, `player.friction`, zona `ice`    |
+| 3   | Apversti valdymai      | Kairė tampa dešine                | Įvesties transformacijos                       | `InputTransform`                                 |
+| 4   | Įvesties vėlavimas     | 0,5 s vėlavimas                   | Transformacija su žingsnių buferiu             | `InputTransform` + `SimClock`                    |
+| 5   | Prastas matomumas      | Rūkas, pūga, anglių dūmai (#3)    | Stat'as `view.visibility` → ekrano aptemimas   | `view.visibility` (yra), `view.postFx.add`       |
+| 6   | Tamsa                  | Užgeso šviesos, nešk žibintą      | Apšvietimo valdiklis + `light` komponentas     | `view.lighting`, esybės                          |
+| 7   | Persekiojantys priešai | Grinčo sniego seniai              | Esybės + `ai` + kelio paieška                  | `EntityStore`, `NavQuery`, `respawn:before`      |
+| 8   | Sviediniai             | Sniego gniūžtės atstumia          | Laisvi fizikos kūnai + jutikliai               | `addLoose`, `drainSensorEvents`, valdymo užrakas |
+| 9   | Laiko riba             | Spėk iki vidurnakčio              | Planuoklis + HUD laikmatis + nesėkmė           | `Scheduler`, `HudIndicator`                      |
+| 10  | Vėjas / jėgos          | Gūsiai stumia elfą                | Vektorinis laukas judėjime + impulsai          | `Field<Vector2>`, judėjimas skaito jėgas         |
+| 11  | Gravitacija            | Maža gravitacija                  | Fizikos gravitacijos stat'as                   | `physics.gravityScale`, `setGravity`             |
+| 12  | Daugiau purtymų        | Žemės drebėjimas kas 30 s         | Naujas purtymo trigeris                        | `registerTrigger`, `shake.cooldown`              |
+| 13  | Daiktų vagystė         | Grinčas vagia dovanas             | Inventorius + įvykiai + kabliukai              | `inventory`, `item:dropped`, planuoklis          |
+| 14  | Ekonomika              | Mokėk monetomis už vartus         | Skaitikliai + sąveikos kabliukai               | `interact:before` atšaukimas, HUD indikatorius   |
+| 15  | Garsas                 | Muzika atbulai / netaisyklinga    | Garso kanalų greitis / garsumas                | `view.audio.setRate`, `audio.musicRate`          |
+| 16  | UI sabotažas           | Paslėptas HUD, netikras matuoklis | HUD matomumo vėliavos + indikatorių API        | `Hud` vėliavos, `HudIndicator`                   |
+| 17  | Kameros sabotažas      | Užrakintas sukimas, apversta      | Kameros modifikatoriai                         | `CameraDirector.addModifier`                     |
+| 18  | Portalai               | Kaminai teleportuoja              | Zonos įėjimas + teleportas                     | `zone:enter`, `teleport`                         |
+| 19  | Netikri daiktai        | Užkeiktos dovanos                 | Žymės + sąveikos kabliukai + purtymo prašymas  | `interact:before`, `shake.request`               |
+| 20  | Griūvantis pasaulis    | Griūva tiltas, užgęsta šviesos    | Tinklelio keitimas + pakartotinė patikra       | `grid.setFlag`, `nav.reachable`, `grid:changed`  |
+| 21  | Oras                   | Pūga, atodrėkis                   | Dalelės + laukai + stat'ai                     | `world.snowRate`, `Field`, dalelės               |
+| 22  | Papildomas tikslas     | Surask Grinčo šunį                | Naujas tikslo tipas                            | `GoalRegistry.register`                          |
+| 23  | Istorija / dialogai    | Grinčas erzina                    | Grinčo frazės, burbulai per i18n               | `grinch:line`, `ui:toast`                        |
+| 24  | Dydžio keitimas        | Elfas susitraukia                 | Mastelio stat'as → naujas kolaideris           | `player.scale`, fizikos perkūrimas               |
+| 25  | Atsitiktinis chaosas   | Efektas kas N s                   | Planuoklis + priverstinis įvykis               | `Scheduler`, `ShakeDirector.force`               |
+| 26  | Spalvų vagystė         | Pasaulis papilkėja                | Post-fx (`HueSaturationEffect`)                | `view.postFx.add`                                |
+| 27  | Diena / naktis         | Paros ciklas                      | Apšvietimas pagal simuliacijos laiką           | `view.lighting`, `SimClock`                      |
+| 28  | Mini žaidimas          | Rogių lenktynės gaublyje          | Režimas `Playing` viduje su savo tikslais      | `GoalRegistry`, taisyklės `setup`                |
+| 29  | Meta / išsaugojimas    | Grinčas „pavagia“ gaublį          | Išsaugojimo įvykiai                            | `SaveStore`, palangės vaizdas                    |
+| 30  | Kitas veikėjas         | Žaisk kaip elnias                 | Veikėjo konfigūracija iš stat'ų + modelis      | `view.model` komponentas, stat'ai                |
 
 Išvados §3: judėjimas visus greičius / pagreičius / trintį ima iš stat'ų ir sumuoja išorines jėgas;
 kiekviena taisyklės registracija atšaukiama; yra tvarkingi atšaukiami kabliukai sąveikai,
