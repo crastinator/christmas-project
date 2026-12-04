@@ -126,8 +126,9 @@ Kiekvienas atliktas tikslas atveria vieną žvaigždės šukę: 4 gaubliai × 3 
   „Išbandyti“ – trumpas gaublys tik su tuo prakeiksmu, kad vertintojai galėtų greitai pamatyti
   kiekvieną.
 
-Dabartinė (12-02) versija: tik 1 gaublys, #1 aktyvus nuo pradžios (`activation.fromGlobe = 1`).
-Atrakinimą per purtymus atliks `CurseDirector` kartu su `ShakeDirector` (planas – 12-07).
+Dabartinė (12-04) versija: tik 1 gaublys, #1–#3 aktyvūs nuo pradžios (`activation.fromGlobe = 1`).
+Atrakinimą per purtymus atliks `CurseDirector` kartu su `ShakeDirector` (planas – 12-06); tada
+1 gaublys prasidės tik su #1.
 
 ### Laimėjimas ir nesėkmės
 
@@ -1122,26 +1123,31 @@ Kokybės lygis parenkamas pagal 2 s FPS bandymą meniu, keičiamas nustatymuose.
 
 ## 11. Etapai ir tvarkaraštis (Europe/Vilnius)
 
-| Data          | Etapas / dėmesys                                                                                        | Trukdis     |
-| ------------- | ------------------------------------------------------------------------------------------------------- | ----------- |
-| Tr 12-02      | **Padaryta:** planas, CLAUDE.md, karkasas, CI, izometrinis gaublys, elfas, stat'ai, zonos, Rule API     | #1 plonas ✔ |
-| Kt 12-03      | Įvesties veiksmai, būsenų mašina, įvykių magistralė, `Scheduler`                                        | #2          |
-| Pn 12-04      | Pasaulio generatorius v1 (aukščiai → terasos → keliai → patikra)                                        | #3          |
-| Š 12-05       | Rapier apvalkalas, veikėjo valdiklis, laisvi daiktai, kupolo žiedas                                     | #4          |
-| S 12-06       | Gaublio vaizdas, stiklas, GlobeShaker, sniego dalelės                                                   | #5          |
-| Pr 12-07      | ShakeDirector + bendri įvykiai, CurseDirector, Grinčo matuoklis ir frazės, tikslai v1; #1 gilinimas     | #6          |
-| A 12-08       | HUD, prakeiksmų kortelės, katalogas, išsaugojimas                                                       | #7          |
-| **Tr 12-09**  | **Branduolys baigtas**: meniu kambarys + įskridimas v1; vienas gaublys žaidžiamas nuo pradžios iki galo | #8          |
-| 12-10 – 12-16 | Keli gaubliai, palaiminimai, palangė, garsas, meno etapas 1, #2–#5 gilinimas                            | #9–#15      |
-| 12-17 – 12-22 | Grinčo gaublys, pabaiga, titrai, `playthrough` e2e, #6–#12 gilinimas                                    | #16–#21     |
-| 12-23 – 01-01 | Istorijos tekstai, šlifavimas, likusių trukdžių gilinimas, našumas silpname nešiojamajame               | pasivijimas |
-| **Š 01-02**   | **Funkcijų užšaldymas**: tik klaidų taisymai, dokumentai, ekrano nuotraukos                             | –           |
-| S 01-03       | Pilna regresija (visi 21 prakeiksmai kataloge, 2 pilni ėjimai, 3 naršyklės), README                     | –           |
-| **Pr 01-04**  | Galutinė versija: žymė `v1.0.0` iki 20:00, po to tik rašybos taisymai; riba 23:59                       | –           |
+| Data          | Etapas / dėmesys                                                                                             | Trukdis     |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ----------- |
+| Tr 12-02      | **Padaryta:** planas, CLAUDE.md, karkasas, CI, izometrinis gaublys, elfas, stat'ai, zonos, Rule API          | #1 plonas ✔ |
+| Kt 12-03      | Įvesties veiksmai, būsenų mašina, įvykių magistralė, `Scheduler`, pauzė (PR #9)                              | #2 plonas ✔ |
+| Pn 12-04      | PR #9 sujungimas, **tikslai v1** (dovanos prie eglutės, namų žiburiai), tikslų HUD                           | #3 plonas ✔ |
+| Š 12-05       | Grinčo matuoklis, GlobeShaker, ShakeDirector + bendri įvykiai; #1 gilinimas (pusnys po purtymo)              | #4          |
+| S 12-06       | CurseDirector (atrakinimas dienų tvarka, riba gaubliui), prakeiksmo kortelė, Grinčo frazės                   | #5          |
+| Pr 12-07      | Gaublio pabaiga → palaiminimas (1 iš 3; Sniego kastuvas) → gaublys grįžta ant palangės                       | #6          |
+| A 12-08       | Išsaugojimas, „Tęsti“, katalogas su „Išbandyti“                                                              | #7          |
+| **Tr 12-09**  | **Branduolys baigtas**: vienas gaublys žaidžiamas nuo pradžios iki galo, `playthrough` e2e v1                | #8          |
+| 12-10 – 12-13 | Pasaulio generatorius v1 → 2–3 gaubliai; Rapier apvalkalas, veikėjo valdiklis, laisvi daiktai, kupolo žiedas | #9–#12      |
+| 12-14 – 12-16 | Gaublio stiklas ir pjedestalas, meno etapas 1, #2–#5 gilinimas                                               | #13–#15     |
+| 12-17 – 12-22 | Grinčo gaublys, pabaiga, titrai, pilnas `playthrough` e2e, #6–#12 gilinimas                                  | #16–#21     |
+| 12-23 – 01-01 | Istorijos tekstai, šlifavimas, likusių trukdžių gilinimas, našumas silpname nešiojamajame                    | pasivijimas |
+| **Š 01-02**   | **Funkcijų užšaldymas**: tik klaidų taisymai, dokumentai, ekrano nuotraukos                                  | –           |
+| S 01-03       | Pilna regresija (visi 21 prakeiksmai kataloge, 2 pilni ėjimai, 3 naršyklės), README                          | –           |
+| **Pr 01-04**  | Galutinė versija: žymė `v1.0.0` iki 20:00, po to tik rašybos taisymai; riba 23:59                            | –           |
 
 Kasdienis ritmas 12-02 – 12-22: rytą trukdis (laiko riba, §5) → commit + push → likusi diena –
 etapui. Ankstyvieji trukdžiai gali būti ploni ir pagilinti, kai atsiras branduolys; kiekvienas
 gilinimas – atskiras commit'as (`feat(trukdis-NN): <pavadinimas> – pagilinta: …`).
+
+**Pakeitimas 2026-12-04:** pirma žaidžiamas ciklas (tikslai → purtymas → prakeiksmai → palaiminimas
+→ palangė), o pasaulio generatorius ir Rapier – po jo (12-10 – 12-13). Iki tol gaublys lieka
+plokščias (`src/world/flatWorld.ts`), o simuliacija – be Rapier. Rapier lieka apimtyje.
 
 ---
 
