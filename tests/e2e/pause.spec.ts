@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const tick = (page: Page) => page.evaluate(() => window.__game?.sim.clock.tick ?? -1);
+const playerPos = (page: Page) =>
+  page.evaluate(() => {
+    const p = window.__game?.sim.player;
+    if (!p) throw new Error('no test api');
+    return { x: p.x, z: p.z };
+  });
 const state = (page: Page) => page.evaluate(() => window.__game?.state);
 
 test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back at the tree', async ({
@@ -28,9 +34,16 @@ test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back 
   await page.waitForTimeout(300);
   expect(await tick(page)).toBe(frozen);
 
+  // A movement key pressed during the pause and still held after resuming must not walk the elf.
+  const before = await playerPos(page);
+  await page.keyboard.down('KeyD');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await expect(dialog).toBeHidden();
+  await page.waitForTimeout(300);
+  const after = await playerPos(page);
+  await page.keyboard.up('KeyD');
+  expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(1e-9);
 
   await page.getByRole('button', { name: 'Pauzė' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Paused');

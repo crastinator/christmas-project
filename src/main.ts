@@ -230,7 +230,7 @@ function boot(app: HTMLElement): void {
     if (next === 'Playing') {
       roomSound.finishFlyIn();
       // Presses made in the menu or the pause card must not leak into play.
-      keyboard.drain();
+      keyboard.release();
       touch.drain();
       hud.setVisible(true);
       touch.setPlaying(true);
