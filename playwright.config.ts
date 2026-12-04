@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
+  // Every worker renders WebGL in software; more than 4 starve the real-time waits on big CPUs.
+  workers: 4,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173/christmas-project/',
