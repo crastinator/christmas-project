@@ -1,4 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Steps the sim until the screen is dark or clear again; returns the ticks taken, or -1. */
+function advanceUntil(page: Page, want: 'dark' | 'clear', maxTicks: number): Promise<number> {
+  return page.evaluate(
+    ([w, max]) => {
+      const sim = window.__game?.sim;
+      if (!sim) return -1;
+      for (let i = 1; i <= max; i++) {
+        sim.advance(1);
+        const v = sim.stats.get('view.visibility');
+        if (w === 'dark' ? v < 1 : v === 1) return i;
+      }
+      return -1;
+    },
+    [want, maxTicks] as const,
+  );
+}
 
 test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never fully', async ({
   page,
@@ -17,11 +34,9 @@ test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never full
   await expect(dim).toHaveCSS('opacity', '0');
 
   // The first volley comes 6 s in and its first lump lands near the standing elf 1.5 s later.
-  await page.waitForFunction(
-    () => (window.__game?.sim.stats.get('view.visibility') ?? 1) < 1,
-    null,
-    { timeout: 15_000 },
-  );
+  // Stepping the sim directly keeps this independent of how fast software WebGL renders on CI.
+  const darkAfter = await advanceUntil(page, 'dark', 600);
+  expect(darkAfter).toBeGreaterThan(0);
   await expect(page.getByText('Anglių dūmai!')).toBeVisible();
   await expect
     .poll(async () => Number(await dim.evaluate((el) => getComputedStyle(el).opacity)))
@@ -36,9 +51,8 @@ test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never full
   expect(z.hud).toBeGreaterThan(z.dim);
 
   // About 3 s after the hit the screen is clear again.
-  await page.waitForFunction(() => window.__game?.sim.stats.get('view.visibility') === 1, null, {
-    timeout: 6_000,
-  });
+  const clearAfter = await advanceUntil(page, 'clear', 240);
+  expect(clearAfter).toBeGreaterThan(0);
   await expect(page.getByText('Anglių dūmai!')).toBeHidden();
 
   await page.evaluate(() => {
