@@ -50,10 +50,16 @@ export const lt = {
   'hud.curses': 'Grinčo prakeiksmai',
   'hud.noCurses': 'Kol kas jokių',
   'hud.drift': 'Klampu! ×0,5',
+  'hud.icicleHit': 'Bum! Varveklis',
   'rules.trukdis01.name': 'Klampios pusnys',
   'rules.trukdis01.description': 'Ant kelių supustytos pusnys: jose elfas juda perpus lėčiau.',
   'rules.trukdis01.task':
     'Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas, kuriose veikėjas juda dvigubai lėčiau.',
+  'rules.trukdis02.name': 'Varvekliai',
+  'rules.trukdis02.description':
+    'Po uolų iškyšomis kabo varvekliai: priėjus jie sudreba ir po sekundės nukrenta. Pataikę trumpam apsvaigina ir atmeta.',
+  'rules.trukdis02.task':
+    'Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.',
 } as const;
 
 export type StringKey = keyof typeof lt;

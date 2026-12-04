@@ -240,7 +240,7 @@ function createRock(r: number, h: number): THREE.Group {
   lower.scale.set(1, (h * 0.55) / (r * 0.85), 1);
   lower.position.y = h * 0.3;
   const upper = mesh(new THREE.DodecahedronGeometry(r, 0), PALETTE.stoneLight);
-  upper.scale.set(1.05, (h * 0.35) / r, 1.05);
+  upper.scale.set(1.25, (h * 0.35) / r, 1.25);
   upper.position.y = h * 0.72;
   upper.rotation.y = 0.6;
   const cap = mesh(

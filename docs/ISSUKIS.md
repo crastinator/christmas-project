@@ -156,6 +156,13 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 > 1 Grinčo trukdis: Klampios pusnys. Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas,
 > kuriose veikėjas juda dvigubai lėčiau.
 
+### 2026-12-03 – 2 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> Varvekliai. Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis
+> sudreba ir po sekundės nukrenta.
+
+(Tekstas perduotas užduotyje; tikslus žinutės laikas ir pradžia nežinomi.)
+
 ---
 
 ## Ką tai reiškia projektui

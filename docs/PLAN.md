@@ -765,6 +765,15 @@ taisyklė automatiškai atsiranda žaidimo sąraše.
   įėjus; HUD „Klampu! ×0,5“.
 - Vėliau: naujos pusnys po purtymo (purtymo įvykis `drifts-settle`), Sniego kastuvo palaiminimas.
 
+**Trukdis #2 (Varvekliai)** – `src/disruptions/02-varvekliai/`.
+
+- Varvekliai kabo po uolų (`WorldData.rocks`) iškyšomis. Priartėjimo trigeris – `circle` zona
+  (1,6 m, žymė `icicle`): taisyklė kas žingsnį (`post`) klausia `zones.at(player)`. Tai bendras
+  būdas daryti priartėjimo trigerius be naujo kabliuko.
+- Būsenos `hanging → trembling (60 žingsnių) → falling (12) → shattered (1200) → hanging`.
+- Pataikius: `player.moveSpeed` `final` ×0 30 žingsnių + `ctx.knockback` 6 m/s.
+- Vėliau: purtymas sudrebina visus varveklius, garsas.
+
 ### 3.16 Tikslai (`src/goals/`)
 
 ```ts

@@ -46,9 +46,10 @@ tiek reaguoja garsu ir judesiu.
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).
 
-| #   | Data       | Pavadinimas     | Kas žaidime                                                   | Būsena   |
-| --- | ---------- | --------------- | ------------------------------------------------------------- | -------- |
-| 1   | 2026-12-02 | Klampios pusnys | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau | gilinama |
+| #   | Data       | Pavadinimas     | Kas žaidime                                                                       | Būsena          |
+| --- | ---------- | --------------- | --------------------------------------------------------------------------------- | --------------- |
+| 1   | 2026-12-02 | Klampios pusnys | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau                     | gilinama        |
+| 2   | 2026-12-03 | Varvekliai      | Priėjus prie uolos varveklis sudreba ir po sekundės nukrenta; pataikęs apsvaigina | atlikta (plona) |
 
 ## Technologijos
 
