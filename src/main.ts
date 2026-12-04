@@ -246,6 +246,10 @@ function boot(app: HTMLElement): void {
     if (e.code === 'Tab' && states.current === 'Playing') e.preventDefault();
     if (e.code === 'Escape' && states.current === 'Paused' && !e.repeat) states.go('Playing');
   });
+  // Right-click does nothing in a globe, and the browser menu would swallow the keyup of a held key.
+  window.addEventListener('contextmenu', (e) => {
+    if (states.current !== 'Menu') e.preventDefault();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && states.current === 'Playing') states.go('Paused');
   });

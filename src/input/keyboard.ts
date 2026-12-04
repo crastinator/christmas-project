@@ -30,13 +30,10 @@ export class KeyboardInput {
       this.down.delete(e.code);
       this.stale.delete(e.code);
     });
-    const forgetAll = (): void => {
+    target.addEventListener('blur', () => {
       this.down.clear();
       this.stale.clear();
-    };
-    target.addEventListener('blur', forgetAll);
-    // An open context menu takes the keyboard, so the keyup of a held key never arrives.
-    target.addEventListener('contextmenu', forgetAll);
+    });
   }
 
   axes(): { x: number; y: number } {

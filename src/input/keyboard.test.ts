@@ -7,7 +7,7 @@ function setup() {
   const key = (type: 'keydown' | 'keyup', code: string, repeat = false) => {
     target.dispatchEvent(Object.assign(new Event(type), { code, repeat }));
   };
-  return { kb, key, target };
+  return { kb, key };
 }
 
 describe('KeyboardInput.release', () => {
@@ -39,17 +39,5 @@ describe('KeyboardInput.release', () => {
     kb.release();
     key('keydown', 'KeyW');
     expect(kb.axes()).toEqual({ x: 0, y: 1 });
-  });
-});
-
-describe('KeyboardInput context menu', () => {
-  it('forgets held keys when a context menu opens; a new press works at once', () => {
-    const { kb, key, target } = setup();
-    key('keydown', 'KeyD');
-    target.dispatchEvent(new Event('contextmenu'));
-    expect(kb.axes()).toEqual({ x: 0, y: 0 });
-
-    key('keydown', 'KeyD');
-    expect(kb.axes()).toEqual({ x: 1, y: 0 });
   });
 });

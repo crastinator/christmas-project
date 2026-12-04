@@ -68,19 +68,32 @@ test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back 
   expect(errors).toEqual([]);
 });
 
-test('a right-click context menu while walking does not leave the elf walking', async ({
+test('right-click in a globe opens no browser menu, so a held key is released normally', async ({
   page,
 }) => {
   await page.goto('./?seed=12345&debug=1');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
+  await page.evaluate(() => {
+    const log: boolean[] = [];
+    (window as unknown as { menuBlocked: boolean[] }).menuBlocked = log;
+    window.addEventListener('contextmenu', (e) => log.push(e.defaultPrevented));
+  });
 
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(300);
   await page.mouse.click(400, 300, { button: 'right' });
+  const walking = await playerPos(page);
+  await page.waitForTimeout(300);
+  const further = await playerPos(page);
+  // Still holding D: the elf keeps walking.
+  expect(Math.hypot(further.x - walking.x, further.z - walking.z)).toBeGreaterThan(0.2);
+
+  await page.keyboard.up('KeyD');
   const stopped = await playerPos(page);
   await page.waitForTimeout(300);
   const later = await playerPos(page);
-  await page.keyboard.up('KeyD');
   expect(Math.hypot(later.x - stopped.x, later.z - stopped.z)).toBeLessThan(0.05);
+  expect(
+    await page.evaluate(() => (window as unknown as { menuBlocked: boolean[] }).menuBlocked),
+  ).toEqual([true]);
 });
