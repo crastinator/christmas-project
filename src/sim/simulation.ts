@@ -9,6 +9,9 @@ import { MutableClock } from './clock';
 
 export const PLAYER_ID = 1;
 export const PLAYER_RADIUS = 0.35;
+/** Knockback velocity kept per tick; a push of v m/s carries the elf about v × 0.11 m. */
+export const KNOCKBACK_DAMPING = 0.85;
+const KNOCKBACK_STOP = 0.05;
 
 export interface InputFrame {
   /** World-space movement direction (x, z), length <= 1. */
@@ -26,6 +29,9 @@ export interface PlayerState {
   facing: number;
   /** Distance moved in the last tick divided by DT. */
   speed: number;
+  /** Knockback velocity (m/s), independent of walking speed; decays every tick. */
+  pushX: number;
+  pushZ: number;
 }
 
 export interface SimOptions {
@@ -58,7 +64,7 @@ export class Simulation {
     this.world = createFlatWorld(opts.seed);
     this.zones = new ZoneSystem(this.world.grid);
     const { x, z } = this.world.spawn;
-    this.player = { x, z, prevX: x, prevZ: z, facing: 0, speed: 0 };
+    this.player = { x, z, prevX: x, prevZ: z, facing: 0, speed: 0, pushX: 0, pushZ: 0 };
     this.rules = new RuleManager(this, opts.rules ?? [], opts.view);
     for (const id of opts.activeRules ?? this.rules.unlockedFor(this.globeIndex)) {
       this.rules.activate(id);
@@ -91,17 +97,26 @@ export class Simulation {
     p.x = p.prevX = x;
     p.z = p.prevZ = z;
     p.speed = 0;
+    p.pushX = p.pushZ = 0;
+  }
+
+  /** Adds a knockback velocity (m/s). It moves the elf even while walking speed is 0 (stun). */
+  knockback(vx: number, vz: number): void {
+    if (!Number.isFinite(vx) || !Number.isFinite(vz)) return;
+    this.player.pushX += vx;
+    this.player.pushZ += vz;
   }
 
   stateHash(): number {
     const p = this.player;
-    return hash32(this.clock.tick, p.x, p.z, p.facing, this.zones.version);
+    return hash32(this.clock.tick, p.x, p.z, p.facing, p.pushX, p.pushZ, this.zones.version);
   }
 
   private move(input: InputFrame): void {
     const p = this.player;
     p.prevX = p.x;
     p.prevZ = p.z;
+    this.applyKnockback();
     let dx = input.moveX;
     let dz = input.moveZ;
     const len = Math.hypot(dx, dz);
@@ -110,7 +125,7 @@ export class Simulation {
       dz /= len;
     }
     if (len === 0) {
-      p.speed = 0;
+      p.speed = Math.hypot(p.x - p.prevX, p.z - p.prevZ) / DT;
       return;
     }
     const speed = this.stats.get('player.moveSpeed', PLAYER_ID);
@@ -119,6 +134,17 @@ export class Simulation {
     p.facing = Math.atan2(dx, dz);
     this.resolveCollisions();
     p.speed = Math.hypot(p.x - p.prevX, p.z - p.prevZ) / DT;
+  }
+
+  private applyKnockback(): void {
+    const p = this.player;
+    if (p.pushX === 0 && p.pushZ === 0) return;
+    p.x += p.pushX * DT;
+    p.z += p.pushZ * DT;
+    this.resolveCollisions();
+    p.pushX *= KNOCKBACK_DAMPING;
+    p.pushZ *= KNOCKBACK_DAMPING;
+    if (Math.hypot(p.pushX, p.pushZ) < KNOCKBACK_STOP) p.pushX = p.pushZ = 0;
   }
 
   private resolveCollisions(): void {

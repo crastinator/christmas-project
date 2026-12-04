@@ -104,6 +104,9 @@ export class RuleManager {
         },
       },
       onTick: (fn, phase = 'pre') => d.add(sim.onTick(fn, phase)),
+      knockback: (vx, vz) => {
+        sim.knockback(vx, vz);
+      },
       own: (fn) => d.add(fn),
     };
   }

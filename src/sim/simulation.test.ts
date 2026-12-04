@@ -25,6 +25,43 @@ describe('Simulation', () => {
     expect(Math.hypot(sim.player.x, sim.player.z)).toBeGreaterThanOrEqual(0.9);
   });
 
+  it('knocks the player back, decays the push and still respects obstacles and the rim', () => {
+    const sim = new Simulation({ seed: 5 });
+    sim.teleport(-2, 6);
+    sim.knockback(6, 0);
+    sim.advance(1);
+    expect(sim.player.x).toBeCloseTo(-2 + 6 * DT, 9);
+    sim.advance(60);
+    expect(sim.player.pushX).toBe(0);
+    const travelled = sim.player.x + 2;
+    expect(travelled).toBeGreaterThan(0.5);
+    expect(travelled).toBeLessThan(0.8);
+    const still = sim.player.x;
+    sim.advance(30);
+    expect(sim.player.x).toBe(still);
+
+    sim.teleport(0, 2);
+    sim.knockback(0, -40);
+    sim.advance(60);
+    expect(Math.hypot(sim.player.x, sim.player.z)).toBeGreaterThanOrEqual(0.9 + 0.35 - 1e-9);
+    sim.teleport(0, 9);
+    sim.knockback(0, 500);
+    sim.advance(60);
+    expect(Math.hypot(sim.player.x, sim.player.z)).toBeLessThanOrEqual(sim.world.grid.radius);
+    sim.knockback(Number.NaN, 1);
+    sim.advance(1);
+    expect(Number.isFinite(sim.player.x)).toBe(true);
+  });
+
+  it('clears the push on teleport', () => {
+    const sim = new Simulation({ seed: 5 });
+    sim.knockback(3, 3);
+    sim.teleport(1, 1);
+    sim.advance(5);
+    expect(sim.player.x).toBe(1);
+    expect(sim.player.z).toBe(1);
+  });
+
   it('is deterministic for the same seed and input', () => {
     const run = (): number => {
       const sim = new Simulation({ seed: 77 });

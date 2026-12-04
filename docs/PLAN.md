@@ -731,6 +731,7 @@ export interface RuleContext {
   };
   readonly view: RuleViewContext | undefined; // undefined headless
   onTick(fn: () => void, phase?: 'pre' | 'post'): void;
+  knockback(vx: number, vz: number): void; // m/s push, decays ×0.85 per tick, stops at walls
   own(dispose: () => void): void;
   // later: bus, hooks, fields, entities, nav, physics, shake, input, scheduler, goals
 }

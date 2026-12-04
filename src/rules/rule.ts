@@ -64,5 +64,7 @@ export interface RuleContext {
   };
   readonly view: RuleViewContext | undefined;
   onTick(fn: () => void, phase?: TickPhase): void;
+  /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */
+  knockback(vx: number, vz: number): void;
   own(dispose: () => void): void;
 }
