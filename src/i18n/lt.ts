@@ -51,6 +51,7 @@ export const lt = {
   'hud.noCurses': 'Kol kas jokių',
   'hud.drift': 'Klampu! ×0,5',
   'hud.icicleHit': 'Bum! Varveklis',
+  'hud.smoke': 'Anglių dūmai!',
   'rules.trukdis01.name': 'Klampios pusnys',
   'rules.trukdis01.description': 'Ant kelių supustytos pusnys: jose elfas juda perpus lėčiau.',
   'rules.trukdis01.task':
@@ -60,6 +61,11 @@ export const lt = {
     'Po uolų iškyšomis kabo varvekliai: priėjus jie sudreba ir po sekundės nukrenta. Pataikę trumpam apsvaigina ir atmeta.',
   'rules.trukdis02.task':
     'Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.',
+  'rules.trukdis03.name': 'Anglių lietus',
+  'rules.trukdis03.description':
+    'Grinčas per kupolą mėto anglis. Netoli sudužusi anglis pakelia juodus dūmus, ir ekranas trims sekundėms aptemsta.',
+  'rules.trukdis03.task':
+    'Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias sekundes ekranas aptemsta.',
 } as const;
 
 export type StringKey = keyof typeof lt;

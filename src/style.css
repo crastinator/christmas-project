@@ -471,6 +471,21 @@ canvas {
 
 /* Small screens (phones): compact HUD; curse descriptions open on tap. */
 @media (max-width: 700px), (max-height: 500px) {
+  /* The curse box takes the top right; indicators go under the fullscreen button, left. */
+  .hud-indicators {
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
+    left: max(0.75rem, env(safe-area-inset-left));
+    transform: none;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 42vw;
+  }
+
+  .hud-indicator {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
   .hud-curses {
     max-width: min(14rem, 55vw);
     min-height: 2.75rem;

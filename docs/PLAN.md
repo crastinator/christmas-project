@@ -780,6 +780,14 @@ HUD), kurio neskaidrumas = `1 − max(MIN_VISIBILITY, v)`, `MIN_VISIBILITY = 0,2
 (`src/render/screenDim.ts`). Todėl joks taisyklių derinys ekrano visiškai neužtemdo, o HUD lieka
 įskaitomas. Taisyklės (dūmai, rūkas, naktis) keičia tik stat'ą – `mul` modifikatoriais.
 
+**Trukdis #3 (Anglių lietus)** – `src/disruptions/03-angliu-lietus/`.
+
+- `CoalRain` (be grafikos): sviediniai (pirmas po 6 s, toliau 12–18 s), skrydis 90 žingsnių,
+  smūgis; ≤ 6 m nuo elfo → tamsos laikrodis (180 žingsnių; `refreshDark` – pratęsia, nesumuoja).
+- `view.visibility` `mul` 1 − 0,65 × tamsa. Vaizdas: anglis su žarijų švytėjimu, šešėlis,
+  skeveldros, dūmų debesis.
+- Vėliau: purtymo įvykis, Grinčas už stiklo, garsas.
+
 ### 3.16 Tikslai (`src/goals/`)
 
 ```ts

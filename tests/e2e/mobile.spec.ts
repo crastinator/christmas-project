@@ -202,3 +202,28 @@ test('phone: the fullscreen button enters and leaves fullscreen', async ({ page 
   // The tap on the button must not start the game behind it.
   expect(await page.evaluate(() => window.__game?.state)).toBe('Menu');
 });
+
+test('phone: coal smoke darkens the screen but the stick still walks the elf', async ({ page }) => {
+  await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Žaisti' }).tap();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  await page.waitForFunction(
+    () => (window.__game?.sim.stats.get('view.visibility') ?? 1) < 0.6,
+    null,
+    { timeout: 15_000 },
+  );
+  await expect(page.getByText('Anglių dūmai!')).toBeVisible();
+
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  const top = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.className ?? '',
+    [cx, cy],
+  );
+  expect(top).not.toContain('screen-dim');
+  const start = await playerPos(page);
+  await drag(page, [cx, cy], [cx - 80, cy], 400);
+  const end = await playerPos(page);
+  expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(0.3);
+});

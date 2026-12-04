@@ -163,6 +163,13 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 
 (Tekstas perduotas užduotyje; tikslus žinutės laikas ir pradžia nežinomi.)
 
+### 2026-12-04 – 3 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> Anglių lietus. Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias
+> sekundes ekranas aptemsta.
+
+(Tekstas perduotas užduotyje; tikslus žinutės laikas ir pradžia nežinomi.)
+
 ---
 
 ## Ką tai reiškia projektui
