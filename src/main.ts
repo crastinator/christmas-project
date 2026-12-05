@@ -229,6 +229,7 @@ function boot(app: HTMLElement): void {
       loadedModels = m;
       view.attach(sim, m, GLOBES[0]?.name ?? 'globe.forest');
       viewReady = true;
+      if (states.current === 'TransitionIn') view.precompile();
     })
     .catch((err: unknown) => {
       console.error(err);
@@ -278,6 +279,10 @@ function boot(app: HTMLElement): void {
   const touch = new TouchControls(app);
   new FullscreenButton(app);
   const canvas = renderer.domElement;
+  // Phones drop the context when the app is backgrounded (which pauses): redraw the pause frame.
+  canvas.addEventListener('webglcontextrestored', () => {
+    pausedDrawn = false;
+  });
 
   /** Only the catalogue („Išbandyti“) passes a trial; every other way in is a normal run. */
   const startGlobe = (index: number, trialId: string | null = pinnedTrial): void => {
@@ -449,6 +454,8 @@ function boot(app: HTMLElement): void {
   states.onChange((next, prev) => {
     if (next === 'TransitionOut') flightAge = 0;
     if (next === 'TransitionIn') {
+      // Not at attach: on a first run that is the menu, where compiling would skew the FPS probe.
+      if (viewReady) view.precompile();
       roomSound.enterGlobe();
       vibration.play('globe');
       for (const gesture of soundGestures) window.removeEventListener(gesture, activateSound, true);

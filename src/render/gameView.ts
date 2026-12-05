@@ -53,6 +53,7 @@ export class GameView implements ViewHost {
   /** 0 = gameplay framing on the elf, 1 = the whole globe in view. */
   private zoomOut = 0;
   private shadowHalf = SHADOW_MAX_HALF;
+  private readonly shadowOrigin = new THREE.Vector3();
   private landingZoom = 0;
   /** The player's own zoom (wheel, pinch, - / =): 0 = on the elf, 1 = the whole globe. */
   private userZoomGoal = 0;
@@ -157,7 +158,11 @@ export class GameView implements ViewHost {
       }),
     );
     this.camTarget.set(sim.player.x, 0, sim.player.z);
-    this.postFx.compile(this.scene, this.camera);
+  }
+
+  /** Compiles the attached globe's shaders in the background, during the fly-in. */
+  precompile(): void {
+    if (this.globe) this.postFx.compile(this.scene, this.camera);
   }
 
   /** Removes the previous run's globe and level (replay, another globe). */
@@ -394,7 +399,9 @@ export class GameView implements ViewHost {
     const half = shadowHalfSize(c.right - c.left, c.top - c.bottom, ISO_ELEVATION);
     if (half !== this.shadowHalf) this.setShadowHalf(half);
     const texel = (half * 2) / this.moon.shadow.mapSize.x;
-    snapToTexel(this.camTarget, MOON_DIR, texel, this.moon.target.position);
+    // At the cap the box is the old whole-globe box: centred on the globe, not on the elf.
+    const centre = half >= SHADOW_MAX_HALF ? this.shadowOrigin : this.camTarget;
+    snapToTexel(centre, MOON_DIR, texel, this.moon.target.position);
     this.moon.position.copy(this.moon.target.position).add(MOON_OFFSET);
   }
 
