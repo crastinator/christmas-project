@@ -1,5 +1,5 @@
 import type { Rng } from '../../core/rng';
-import { PLAYER_RADIUS } from '../../sim/simulation';
+import { EDGE_MARGIN, PLAYER_RADIUS } from '../../sim/simulation';
 import type { WorldData } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
 
@@ -34,6 +34,7 @@ export function placeSigns(world: WorldData, rng: Rng, count = SIGN_COUNT): Sign
     const p = grid.pos(i);
     const c = grid.tileCenter(p.x, p.z);
     if (Math.hypot(c.x - world.spawn.x, c.z - world.spawn.z) < SPAWN_CLEARANCE) return false;
+    if (!reachable(c.x, c.z, grid.radius - EDGE_MARGIN)) return false;
     return !world.obstacles.some((o) => Math.hypot(c.x - o.x, c.z - o.z) < o.r + PLAYER_RADIUS);
   };
   const signs: Sign[] = [];
@@ -57,6 +58,15 @@ export function placeSigns(world: WorldData, rng: Rng, count = SIGN_COUNT): Sign
     signs.push({ x: c.x, z: c.z, tile });
   }
   return signs;
+}
+
+/**
+ * Whether some point of the tile centred at (cx, cz) lies inside the elf's movement limit. A tile
+ * covers [c - 0.5, c + 0.5) per axis, so its nearest edge only counts when strictly inside.
+ */
+export function reachable(cx: number, cz: number, limit: number): boolean {
+  const near = (c: number): number => Math.max(0, Math.abs(c) - 0.5);
+  return Math.hypot(near(cx), near(cz)) < limit;
 }
 
 /**

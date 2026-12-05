@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { isoAzimuth, screenToWorld } from '../../input/iso';
-import { Simulation } from '../../sim/simulation';
+import { EDGE_MARGIN, Simulation } from '../../sim/simulation';
 import { createFlatWorld } from '../../world/flatWorld';
 import rule from '.';
 import {
@@ -11,6 +11,7 @@ import {
   SPAWN_CLEARANCE,
   SignSwap,
   placeSigns,
+  reachable,
 } from './logic';
 
 /** Puts the elf on a sign and runs one still tick so the rule sees it step on. */
@@ -110,6 +111,28 @@ describe('trukdis-04 Apversti ženklai', () => {
         );
       }
       expect(new Set(signs.map((s) => s.tile)).size).toBe(signs.length);
+    }
+  });
+
+  it('rejects edge tiles the elf can never stand on', () => {
+    const limit = 11 - EDGE_MARGIN;
+    expect(reachable(0, -11, limit)).toBe(false);
+    expect(reachable(0, 11, limit)).toBe(false);
+    expect(reachable(0, -10, limit)).toBe(true);
+    expect(reachable(7, -7, limit)).toBe(true);
+  });
+
+  it('every sign tile has a point inside the movement limit for 500 seeds', () => {
+    for (let seed = 0; seed < 500; seed++) {
+      const world = createFlatWorld(seed);
+      const limit = world.grid.radius - EDGE_MARGIN;
+      for (const s of placeSigns(world, createRng(seed))) {
+        const toward = (c: number): number => Math.sign(c) * Math.max(0, Math.abs(c) - 0.499);
+        const px = toward(s.x);
+        const pz = toward(s.z);
+        expect(Math.hypot(px, pz)).toBeLessThan(limit);
+        expect(world.grid.worldToIndex(px, pz)).toBe(s.tile);
+      }
     }
   });
 

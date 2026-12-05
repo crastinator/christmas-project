@@ -13,6 +13,8 @@ import { TickScheduler } from './scheduler';
 
 export const PLAYER_ID = 1;
 export const PLAYER_RADIUS = 0.35;
+/** The elf stays this far inside the globe's tile radius. */
+export const EDGE_MARGIN = 0.5;
 /** Knockback velocity kept per tick; a push of v m/s carries the elf about v × 0.11 m. */
 export const KNOCKBACK_DAMPING = 0.85;
 const KNOCKBACK_STOP = 0.05;
@@ -201,7 +203,7 @@ export class Simulation {
         p.z = o.z + (dz / d) * min;
       }
     }
-    const limit = this.world.grid.radius - 0.5;
+    const limit = this.world.grid.radius - EDGE_MARGIN;
     const r = Math.hypot(p.x, p.z);
     if (r > limit) {
       p.x *= limit / r;
