@@ -79,9 +79,16 @@ function boot(app: HTMLElement): void {
   hud.setVisible(false);
   const goalHud = new GoalHud(app);
   goalHud.setVisible(false);
+  const savedQuality = readQuality();
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // The composer renders off-screen and smooths edges with SMAA, so a multisampled canvas would
+    // only be resolved for nothing. The flag is fixed at creation: a run that steps down to Low
+    // gets MSAA from the next load on.
+    renderer = new THREE.WebGLRenderer({
+      antialias: savedQuality !== null && !QUALITY[savedQuality].postFx,
+      powerPreference: 'high-performance',
+    });
   } catch {
     showFatal(app, t('menu.noWebgl'));
     return;
@@ -99,7 +106,6 @@ function boot(app: HTMLElement): void {
     renderer.setSize(w, h);
     postFx.setSize(w, h);
   };
-  const savedQuality = readQuality();
   let quality: QualityLevel = savedQuality ?? initialQuality(software);
   const applyQuality = (level: QualityLevel): void => {
     quality = level;
