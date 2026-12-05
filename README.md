@@ -49,11 +49,12 @@ tiek reaguoja garsu ir judesiu.
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).
 
-| #   | Data       | Pavadinimas     | Kas žaidime                                                                       | Būsena          |
-| --- | ---------- | --------------- | --------------------------------------------------------------------------------- | --------------- |
-| 1   | 2026-12-02 | Klampios pusnys | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau                     | gilinama        |
-| 2   | 2026-12-03 | Varvekliai      | Priėjus prie uolos varveklis sudreba ir po sekundės nukrenta; pataikęs apsvaigina | atlikta (plona) |
-| 3   | 2026-12-04 | Anglių lietus   | Grinčas mėto anglis; šalia sudužusi anglis pakelia dūmus ir ekranas 3 s aptemsta  | atlikta (plona) |
+| #   | Data       | Pavadinimas      | Kas žaidime                                                                       | Būsena          |
+| --- | ---------- | ---------------- | --------------------------------------------------------------------------------- | --------------- |
+| 1   | 2026-12-02 | Klampios pusnys  | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau                     | gilinama        |
+| 2   | 2026-12-03 | Varvekliai       | Priėjus prie uolos varveklis sudreba ir po sekundės nukrenta; pataikęs apsvaigina | atlikta (plona) |
+| 3   | 2026-12-04 | Anglių lietus    | Grinčas mėto anglis; šalia sudužusi anglis pakelia dūmus ir ekranas 3 s aptemsta  | atlikta (plona) |
+| 4   | 2026-12-05 | Apversti ženklai | Užlipus ant apversto kelio ženklo kairė ir dešinė 5 s susikeičia                  | atlikta (plona) |
 
 ## Technologijos
 

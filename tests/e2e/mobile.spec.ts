@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { isoAzimuth } from '../../src/input/iso';
+import { isoAzimuth, screenToWorld } from '../../src/input/iso';
 import { expectFlyInSkip, openFlyInMenu } from './flyIn';
 
 /** A one-finger drag through CDP touch events (Playwright's touchscreen can only tap). */
@@ -231,6 +231,33 @@ test('phone: coal smoke darkens the screen but the stick still walks the elf', a
   await drag(page, [cx, cy], [cx - 80, cy], 400);
   const end = await playerPos(page);
   expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(0.3);
+});
+
+test('phone: a reversed sign turns a stick drag right into a walk left', async ({ page }) => {
+  await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Žaisti' }).tap();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  await page.evaluate(() => {
+    const game = window.__game;
+    if (!game) throw new Error('no test api');
+    const zone = game.sim.zones.all('reversed-sign')[0];
+    if (zone?.shape.kind !== 'tiles') throw new Error('no sign');
+    const p = game.sim.world.grid.pos(zone.shape.tiles[0] ?? -1);
+    const c = game.sim.world.grid.tileCenter(p.x, p.z);
+    game.teleport(c.x, c.z);
+    game.sim.advance(1);
+  });
+  await expect(page.getByText(/Kairė ↔ dešinė!/)).toBeVisible();
+
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  const a = await page.evaluate(() => window.__game?.cameraAzimuth ?? 0);
+  const start = await playerPos(page);
+  await drag(page, [cx, cy], [cx + 80, cy], 300);
+  const end = await playerPos(page);
+  const r = screenToWorld(1, 0, a);
+  expect((end.x - start.x) * r.x + (end.z - start.z) * r.z).toBeLessThan(-0.2);
 });
 
 test('phone: the pause button pauses, sits beside fullscreen and resumes without moving', async ({

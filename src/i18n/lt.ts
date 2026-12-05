@@ -58,6 +58,7 @@ export const lt = {
   'hud.drift': 'Klampu! ×0,5',
   'hud.icicleHit': 'Bum! Varveklis',
   'hud.smoke': 'Anglių dūmai!',
+  'hud.reversed': 'Kairė ↔ dešinė! {s} s',
   'rules.trukdis01.name': 'Klampios pusnys',
   'rules.trukdis01.description': 'Ant kelių supustytos pusnys: jose elfas juda perpus lėčiau.',
   'rules.trukdis01.task':
@@ -72,6 +73,11 @@ export const lt = {
     'Grinčas per kupolą mėto anglis. Netoli sudužusi anglis pakelia juodus dūmus, ir ekranas trims sekundėms aptemsta.',
   'rules.trukdis03.task':
     'Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias sekundes ekranas aptemsta.',
+  'rules.trukdis04.name': 'Apversti ženklai',
+  'rules.trukdis04.description':
+    'Grinčas apsuko kelio rodykles. Užlipus ant apversto ženklo, penkias sekundes kairė tampa dešine, o dešinė – kaire.',
+  'rules.trukdis04.task':
+    'Grinčas apsuko kelio rodykles į priešingą pusę. Užduotis: veikėjui palietus apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.',
 } as const;
 
 export type StringKey = keyof typeof lt;
