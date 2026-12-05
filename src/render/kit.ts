@@ -242,14 +242,16 @@ function toColoredGeometry(
   const colors = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) colors.set([color.r, color.g, color.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return g.index ? g.toNonIndexed() : g;
+  return g;
 }
 
 function mergeOrEmpty(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   if (list.length === 0) return new THREE.BufferGeometry();
   if (list.length === 1) return list[0] as THREE.BufferGeometry;
-  const merged = mergeGeometries(list, false);
-  return merged;
+  // Flat shading needs no split vertices, so indices stay (about 5× fewer vertices per fir);
+  // mergeGeometries only refuses a mix of indexed and non-indexed parts.
+  const mixed = list.some((g) => g.index) && list.some((g) => !g.index);
+  return mergeGeometries(mixed ? list.map((g) => (g.index ? g.toNonIndexed() : g)) : list, false);
 }
 
 export interface ElfRig {
@@ -358,7 +360,7 @@ function mergeSkinnedParts(scene: THREE.Object3D): void {
       const colors = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) colors.set([color.r, color.g, color.b], i * 3);
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      return g.index ? g.toNonIndexed() : g;
+      return g;
     });
     const mesh = new THREE.SkinnedMesh(
       mergeOrEmpty(geos),
