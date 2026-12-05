@@ -59,7 +59,7 @@ export const QUALITY: Record<QualityLevel, QualityProfile> = {
     bloom: true,
     vignette: true,
     shadows: true,
-    shadowMapSize: 2048,
+    shadowMapSize: 1024,
     snow: 4000,
   },
   high: {

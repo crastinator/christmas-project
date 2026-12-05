@@ -13,6 +13,7 @@ import { PALETTE } from './palette';
 import type { PostFx } from './postFx';
 import type { QualityProfile } from './quality';
 import { screenDim } from './screenDim';
+import { SHADOW_MAX_HALF, shadowHalfSize, snapToTexel } from './shadowFrame';
 import { SnowPuff } from './snowPuff';
 import { disposeTree } from './dispose';
 import { orthoViewHeight } from './viewSize';
@@ -20,6 +21,8 @@ import { orthoViewHeight } from './viewSize';
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const CAMERA_DISTANCE = 60;
 const VIEW_HEIGHT = 9.5;
+const MOON_OFFSET = new THREE.Vector3(-12, 22, 8);
+const MOON_DIR = MOON_OFFSET.clone().normalize();
 /** Knocked over: seconds to hit the snow, seconds to get back up, how far he leans (rad). */
 const TUMBLE_FALL = 0.22;
 const TUMBLE_RISE = 0.35;
@@ -49,6 +52,7 @@ export class GameView implements ViewHost {
   private reducedMotion = false;
   /** 0 = gameplay framing on the elf, 1 = the whole globe in view. */
   private zoomOut = 0;
+  private shadowHalf = SHADOW_MAX_HALF;
   private landingZoom = 0;
   /** The player's own zoom (wheel, pinch, - / =): 0 = on the elf, 1 = the whole globe. */
   private userZoomGoal = 0;
@@ -90,12 +94,10 @@ export class GameView implements ViewHost {
     this.dim.style.opacity = '0';
     this.renderer.domElement.after(this.dim);
     this.scene.add(this.hemi);
-    this.moon.position.set(-12, 22, 8);
+    this.moon.position.copy(MOON_OFFSET);
     this.moon.castShadow = true;
-    const s = this.moon.shadow.camera;
-    s.left = s.bottom = -16;
-    s.right = s.top = 16;
-    s.far = 60;
+    this.moon.shadow.camera.far = 60;
+    this.setShadowHalf(SHADOW_MAX_HALF);
     this.scene.add(this.moon, this.moon.target);
     this.resize();
     window.addEventListener('resize', () => {
@@ -262,6 +264,7 @@ export class GameView implements ViewHost {
     this.azimuth += (goal - this.azimuth) * (1 - Math.exp(-12 * frameDt));
     this.updateProjection();
     this.placeCamera();
+    this.updateShadowFrame();
     this.globe?.setGlare(this.zoomOut);
     const shaker = sim?.shake.shaker;
     this.globe?.update(
@@ -381,6 +384,25 @@ export class GameView implements ViewHost {
     this.camera.left = (-h * this.aspect) / 2;
     this.camera.right = (h * this.aspect) / 2;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** The shadow box follows what the camera sees, so its texels are not spent on the far side. */
+  private updateShadowFrame(): void {
+    if (!this.moon.castShadow) return;
+    const c = this.camera;
+    const half = shadowHalfSize(c.right - c.left, c.top - c.bottom, ISO_ELEVATION);
+    if (half !== this.shadowHalf) this.setShadowHalf(half);
+    const texel = (half * 2) / this.moon.shadow.mapSize.x;
+    snapToTexel(this.camTarget, MOON_DIR, texel, this.moon.target.position);
+    this.moon.position.copy(this.moon.target.position).add(MOON_OFFSET);
+  }
+
+  private setShadowHalf(half: number): void {
+    this.shadowHalf = half;
+    const s = this.moon.shadow.camera;
+    s.left = s.bottom = -half;
+    s.right = s.top = half;
+    s.updateProjectionMatrix();
   }
 
   private placeCamera(): void {
