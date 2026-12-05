@@ -461,6 +461,8 @@ function boot(app: HTMLElement): void {
       for (const gesture of soundGestures) window.removeEventListener(gesture, activateSound, true);
     }
     const inGlobe = next === 'Playing' || next === 'Paused';
+    // The dim layer covers the room too; it is only updated while the globe renders.
+    if (!inGlobe) view.clearDim();
     gameSound.setPlaying(next === 'Playing');
     hud.setVisible(inGlobe);
     goalHud.setVisible(inGlobe);

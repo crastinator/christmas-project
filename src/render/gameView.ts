@@ -167,6 +167,7 @@ export class GameView implements ViewHost {
 
   /** Removes the previous run's globe and level (replay, another globe). */
   detach(): void {
+    this.clearDim();
     for (const off of this.offs.splice(0)) off();
     this.goals?.dispose();
     this.goals = null;
@@ -366,6 +367,12 @@ export class GameView implements ViewHost {
     to.reset().play();
     from.crossFadeTo(to, ELF_FADE, false);
     this.clip = clip;
+  }
+
+  /** Removes the smoke dimming; outside the globe nothing else would update it. */
+  clearDim(): void {
+    this.dimOpacity = 0;
+    this.dim.style.opacity = '0';
   }
 
   private updateDim(): void {

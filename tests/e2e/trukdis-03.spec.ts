@@ -62,3 +62,26 @@ test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never full
   await expect(dim).toHaveCSS('opacity', '0');
   expect(errors).toEqual([]);
 });
+
+test('#3 Anglių lietus: leaving the globe in the smoke does not keep the menu dark', async ({
+  page,
+}) => {
+  await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Žaisti' }).click();
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  const dim = page.locator('.screen-dim');
+  expect(await advanceUntil(page, 'dark', 600)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await dim.evaluate((el) => getComputedStyle(el).opacity)))
+    .toBeGreaterThan(0.3);
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__game?.state === 'Paused');
+  await page
+    .getByRole('dialog', { name: 'Pauzė' })
+    .getByRole('button', { name: 'Į meniu' })
+    .click();
+  await expect(dim).toHaveCSS('opacity', '0');
+  await page.waitForFunction(() => window.__game?.state === 'Menu', undefined, { timeout: 30_000 });
+  await expect(dim).toHaveCSS('opacity', '0');
+});
