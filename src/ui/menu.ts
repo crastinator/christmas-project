@@ -39,6 +39,8 @@ export class Menu {
   private readonly play: HTMLButtonElement;
   private readonly stackedMenu = window.matchMedia(STACKED_ROOM_MENU);
   private lastFocus: HTMLElement | null = null;
+  /** cardInset() is read every frame: a layout read only after the card or window changed. */
+  private inset: number | null = null;
   private quality: QualityLevel;
 
   constructor(
@@ -90,6 +92,12 @@ export class Menu {
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-modal', 'true');
     parent.append(this.root, this.panel, this.tooltip);
+    const remeasure = (): void => {
+      this.inset = null;
+    };
+    new ResizeObserver(remeasure).observe(card);
+    window.addEventListener('resize', remeasure);
+    this.stackedMenu.addEventListener('change', remeasure);
 
     this.play.addEventListener('click', () => {
       this.handlers.onPlay();
@@ -112,6 +120,11 @@ export class Menu {
   /** Pixels from the card's left edge to the right edge of the screen; 0 when hidden. */
   cardInset(): number {
     if (this.root.hidden) return 0;
+    this.inset ??= this.measureInset();
+    return this.inset;
+  }
+
+  private measureInset(): number {
     const card = this.root.firstElementChild;
     if (!card) return 0;
     const rect = card.getBoundingClientRect();
@@ -126,6 +139,7 @@ export class Menu {
 
   show(): void {
     this.root.hidden = false;
+    this.inset = null;
     this.play.focus();
   }
 

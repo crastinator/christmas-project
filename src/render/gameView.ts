@@ -180,6 +180,10 @@ export class GameView implements ViewHost {
     if (this.elf) {
       this.elf.mixer.stopAllAction();
       this.elf.mixer.uncacheRoot(this.elf.mixer.getRoot());
+      // The bone texture is per rig; disposeTree only frees geometry and materials.
+      this.elf.root.traverse((o) => {
+        if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+      });
     }
     if (this.globe) {
       this.worldRoot.removeFromParent();

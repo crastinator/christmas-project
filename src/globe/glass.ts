@@ -26,6 +26,7 @@ const FRAG = /* glsl */ `
   uniform float uOpacity;
   uniform float uGrinch;
   uniform float uSpec;
+  uniform float uFade;
   varying vec3 vNormal;
   varying vec3 vView;
 
@@ -69,7 +70,7 @@ const FRAG = /* glsl */ `
     float a = 0.035 + fres * 0.6 + spec * 0.4 + edge * 0.35 + max(max(refl.r, refl.g), refl.b) * 0.12 * (0.4 + fres);
     a *= mix(1.0, 0.45, back);
     col = mix(col, uTint * 0.2, uDim);
-    a = clamp(a + uDim * 0.45, 0.0, 0.92) * uOpacity;
+    a = clamp(a + uDim * 0.45, 0.0, 0.92) * uOpacity * uFade;
     gl_FragColor = vec4(col, a);
   }
 `;
@@ -82,6 +83,8 @@ export interface GlassUniforms {
   uGrinch: { value: number };
   /** Highlight strength: low while the camera is close, so it never hides the elf. */
   uSpec: { value: number };
+  /** Per shell, unlike the rest: eases the far shell in as the camera pulls back. */
+  uFade: { value: number };
 }
 
 export function createGlassMaterial(tint: number, side: THREE.Side): THREE.ShaderMaterial {
@@ -92,6 +95,7 @@ export function createGlassMaterial(tint: number, side: THREE.Side): THREE.Shade
     uOpacity: { value: 1 },
     uGrinch: { value: 0 },
     uSpec: { value: 1 },
+    uFade: { value: 1 },
   };
   return new THREE.ShaderMaterial({
     vertexShader: VERT,
@@ -109,7 +113,12 @@ export function createGlassDome(
   tint: number,
   segments = 48,
   thetaLength = Math.PI,
-): { group: THREE.Group; outer: THREE.Mesh; uniforms: GlassUniforms } {
+): {
+  group: THREE.Group;
+  inner: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  outer: THREE.Mesh;
+  uniforms: GlassUniforms;
+} {
   const geo = new THREE.SphereGeometry(
     radius,
     segments,
@@ -121,7 +130,7 @@ export function createGlassDome(
   );
   const inner = new THREE.Mesh(geo, createGlassMaterial(tint, THREE.BackSide));
   const outerMat = createGlassMaterial(tint, THREE.FrontSide);
-  outerMat.uniforms = inner.material.uniforms;
+  outerMat.uniforms = { ...inner.material.uniforms, uFade: { value: 1 } };
   const outer = new THREE.Mesh(geo, outerMat);
   inner.renderOrder = 8;
   outer.renderOrder = 9;
@@ -129,6 +138,7 @@ export function createGlassDome(
   group.add(inner, outer);
   return {
     group,
+    inner,
     outer,
     uniforms: inner.material.uniforms as unknown as GlassUniforms,
   };

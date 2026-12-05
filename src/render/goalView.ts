@@ -40,6 +40,8 @@ const BEAM_HEIGHT = 9;
 /** Shows the goals' state on the level: lamps, the star, presents, bells, the reindeer, shards. */
 export class GoalView {
   readonly root = new THREE.Group();
+  private readonly scratch = new THREE.Vector3();
+  private readonly beaconMatrix = new THREE.Matrix4();
   private readonly lampGlass: THREE.MeshStandardMaterial[] = [];
   private readonly treeGlow: THREE.MeshStandardMaterial[] = [];
   private readonly presents: THREE.Group[] = [];
@@ -268,7 +270,7 @@ export class GoalView {
       if (s.gone >= 0) {
         s.gone += dt;
         const k = Math.min(1, s.gone / 0.5);
-        s.obj.position.lerpVectors(s.to, this.elf.position.clone().setY(1.2), k);
+        s.obj.position.lerpVectors(s.to, this.scratch.copy(this.elf.position).setY(1.2), k);
         s.obj.scale.setScalar(1.3 * (1 - k * 0.8));
         if (k >= 1) s.obj.visible = false;
         s.beam.material.opacity *= 1 - k;
@@ -289,7 +291,7 @@ export class GoalView {
 
   /** A small warm diamond floats over everything the elf can still use for an active goal. */
   private updateBeacons(): void {
-    const m = new THREE.Matrix4();
+    const m = this.beaconMatrix;
     let n = 0;
     const bob = Math.sin(this.time * 3) * 0.12;
     for (const it of this.sim.interactions.all()) {
@@ -359,6 +361,8 @@ function paintStone(face: THREE.Mesh, order: readonly number[]): void {
   // glTF UVs start at the top left (v down), like the canvas: no flip, or the text is upside down.
   tex.flipY = false;
   const mat = face.material as THREE.MeshStandardMaterial;
+  // Repainted on every bells swap: free the previous carving (the kit's own maps are not canvases).
+  if (mat.map instanceof THREE.CanvasTexture) mat.map.dispose();
   mat.map = tex;
   mat.color.set(0xffffff);
   mat.needsUpdate = true;

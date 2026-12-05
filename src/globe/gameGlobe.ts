@@ -56,6 +56,10 @@ interface Flake {
   phase: number;
 }
 
+/** Zoom-out (0 = on the elf, 1 = whole globe) over which the dome's far shell fades in. */
+const GLASS_INNER_FROM = 0.2;
+const GLASS_INNER_TO = 0.3;
+
 /**
  * The in-game snow globe around the level (PLAN §3.13): glass dome, the wooden pedestal with the
  * brass name plate, the snow inside, the dark room behind the glass, and the Grinch's hands that
@@ -67,6 +71,7 @@ export class GameGlobe {
   readonly content = new THREE.Group();
   readonly shape: GlobeShape;
   private readonly glass: GlassUniforms;
+  private readonly glassInner: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly snow: THREE.Points;
   private readonly flakes: Flake[] = [];
   private readonly rng: Rng;
@@ -128,6 +133,7 @@ export class GameGlobe {
     const dome = createGlassDome(domeRadius, 0xdbe8f7, 64, Math.acos(COLLAR_COS));
     dome.group.position.y = domeY;
     this.glass = dome.uniforms;
+    this.glassInner = dome.inner;
     this.tilt.add(dome.group);
 
     for (let i = 0; i < 2; i++) {
@@ -180,6 +186,11 @@ export class GameGlobe {
   /** 0 = camera on the elf (faint glare), 1 = the whole globe in view. */
   setGlare(k: number): void {
     this.glass.uSpec.value = 0.12 + 0.88 * k;
+    // Close up the far shell is faint and mostly behind the ground, yet it would be blended over
+    // the whole screen a second time: it only shows once the camera pulls back.
+    const fade = THREE.MathUtils.smoothstep(k, GLASS_INNER_FROM, GLASS_INNER_TO);
+    this.glassInner.visible = fade > 0;
+    (this.glassInner.material.uniforms as unknown as GlassUniforms).uFade.value = fade;
   }
 
   setReducedMotion(on: boolean): void {
@@ -208,7 +219,6 @@ export class GameGlobe {
     else this.swirl = Math.max(0, this.swirl - dt * 0.5);
     this.updateHands(dt, grinch, azimuth);
     this.stepSnow(dt, shake);
-    this.writeFlakes();
   }
 
   private updateHands(dt: number, grinch: number, azimuth: number): void {
@@ -257,7 +267,10 @@ export class GameGlobe {
     const { domeRadius, domeY } = this.shape;
     const swirl = this.swirl;
     const lift = shake * 26;
-    for (const f of this.flakes) {
+    const attr = this.snow.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const out = attr.array as Float32Array;
+    for (let i = 0; i < this.flakes.length; i++) {
+      const f = this.flakes[i] as Flake;
       if (swirl > 0.01) {
         // A vortex around the globe's axis that lifts the snow off the ground.
         const r = Math.hypot(f.x, f.z) + 0.5;
@@ -291,7 +304,12 @@ export class GameGlobe {
           f.vy = Math.abs(f.vy) * 0.5;
         } else this.respawn(f, false);
       }
+      // Written here rather than in a second pass over all flakes.
+      out[i * 3] = f.x;
+      out[i * 3 + 1] = f.y;
+      out[i * 3 + 2] = f.z;
     }
+    attr.needsUpdate = true;
   }
 
   /** Quality change on a globe already built: more or fewer flakes, the rest keep falling. */

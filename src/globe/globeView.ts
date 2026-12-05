@@ -48,6 +48,7 @@ export class GlobeView {
     pedestal.scale.setScalar(r);
     const plate = pedestal.getObjectByName('Pedestal_Plate');
     if (plate && isMesh(plate)) paintNamePlate(plate, name);
+    kit.bake(pedestal);
     this.lift.add(pedestal);
 
     this.shard = kit.clone('Shard');
@@ -64,6 +65,8 @@ export class GlobeView {
     ground.position.y = r * 0.03;
     inner.add(ground);
     buildDiorama(inner, theme, r, kit);
+    // The menu shows four of these: one draw call per diorama instead of one per kit part.
+    kit.bake(inner);
 
     const dome = createGlassDome(r, theme === 'cave' ? 0x9fc28a : 0xdbe8f7, 40);
     dome.group.position.y = baseH + r * 0.5;

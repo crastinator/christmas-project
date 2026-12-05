@@ -567,25 +567,34 @@ function placeRocks(d: WorldDraft, rng: Rng): Rock[] {
   const { grid } = d;
   const want = rng.int(3, 4);
   // Near a cliff, but with open floor all around: an icicle under any side can be walked to.
-  /** Tiles a rock at (x, z) needs as open floor, or null when the disc leaves the globe. */
-  const floorTiles = (x: number, z: number, r: number): number[] | null => {
+  /**
+   * Visits the tiles a rock at (x, z) needs as open floor; false when the disc leaves the globe or
+   * `visit` stops the scan. Runs for every candidate tile, so it allocates nothing.
+   */
+  const scanFloor = (x: number, z: number, r: number, visit: (i: number) => boolean): boolean => {
     const t = grid.worldToTile(x, z);
-    if (!t) return null;
-    const out: number[] = [];
+    if (!t) return false;
+    const reach = (r + ROCK_FLOOR) * (r + ROCK_FLOOR);
     for (let dz = -4; dz <= 4; dz++) {
       for (let dx = -4; dx <= 4; dx++) {
-        const c = grid.tileCenter(t.x + dx, t.z + dz);
-        const nx = Math.max(c.x - 0.5, Math.min(x, c.x + 0.5));
-        const nz = Math.max(c.z - 0.5, Math.min(z, c.z + 0.5));
-        if (Math.hypot(nx - x, nz - z) >= r + ROCK_FLOOR) continue;
-        if (!grid.inGlobe(t.x + dx, t.z + dz)) return null;
-        out.push(grid.idx(t.x + dx, t.z + dz));
+        const cx = t.x + dx - grid.radius;
+        const cz = t.z + dz - grid.radius;
+        const nx = Math.max(cx - 0.5, Math.min(x, cx + 0.5)) - x;
+        const nz = Math.max(cz - 0.5, Math.min(z, cz + 0.5)) - z;
+        if (nx * nx + nz * nz >= reach) continue;
+        if (!grid.inGlobe(t.x + dx, t.z + dz)) return false;
+        if (!visit(grid.idx(t.x + dx, t.z + dz))) return false;
       }
     }
-    return out;
+    return true;
+  };
+  /** Tiles a rock at (x, z) needs as open floor, or null when the disc leaves the globe. */
+  const floorTiles = (x: number, z: number, r: number): number[] | null => {
+    const out: number[] = [];
+    return scanFloor(x, z, r, (i) => out.push(i) > 0) ? out : null;
   };
   const floorAround = (x: number, z: number, r: number): boolean =>
-    floorTiles(x, z, r)?.every((i) => grid.has(i, TileFlag.Walkable)) ?? false;
+    scanFloor(x, z, r, (i) => grid.has(i, TileFlag.Walkable));
   const foot = grid.indices((i) => {
     if (!grid.has(i, TileFlag.Walkable) || grid.has(i, TileFlag.Road)) return false;
     const p = grid.pos(i);

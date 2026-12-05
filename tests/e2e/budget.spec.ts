@@ -3,6 +3,8 @@ import { test, type Page } from '@playwright/test';
 /** PLAN §9: at most 150 draw calls and 300k triangles per frame inside the globe. */
 const MAX_CALLS = 150;
 const MAX_TRIANGLES = 300_000;
+/** The menu room with its four sill globes (baked per shadow setting, glossy ice apart; unbaked it was ~167). */
+const MENU_MAX_CALLS = 130;
 
 async function peak(page: Page, ms: number): Promise<{ calls: number; triangles: number }> {
   return page.evaluate(async (ms) => {
@@ -42,4 +44,15 @@ test('high quality: globe 1 stays within the draw call and triangle budget, also
   const shake = await peak(page, 2000);
   test.expect(shake.calls).toBeLessThanOrEqual(MAX_CALLS);
   test.expect(shake.triangles).toBeLessThanOrEqual(MAX_TRIANGLES);
+});
+
+test('medium quality: the menu room stays within its draw call budget', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('kaledos.menu.quality', 'medium');
+  });
+  await page.goto('./?seed=12345&debug=1');
+  await page.waitForFunction(() => window.__game?.roomReady === true);
+  const menu = await peak(page, 1000);
+  test.expect(menu.calls).toBeGreaterThan(20);
+  test.expect(menu.calls).toBeLessThanOrEqual(MENU_MAX_CALLS);
 });

@@ -25,6 +25,7 @@ import {
   isSoftwareRenderer,
   pixelRatioFor,
   QUALITY,
+  ResolutionGovernor,
   qualityAfterProbe,
   rendererName,
   type QualityLevel,
@@ -112,10 +113,16 @@ function boot(app: HTMLElement): void {
     postFx.setSize(w, h);
   };
   let quality: QualityLevel = savedQuality ?? initialQuality(software);
+  const governor = new ResolutionGovernor();
+  const applyPixelRatio = (): void => {
+    const full = pixelRatioFor(window.devicePixelRatio, software, QUALITY[quality].maxPixelRatio);
+    renderer.setPixelRatio(full * governor.scale);
+  };
   const applyQuality = (level: QualityLevel): void => {
     quality = level;
     const profile = QUALITY[level];
-    renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, software, profile.maxPixelRatio));
+    governor.reset();
+    applyPixelRatio();
     renderer.shadowMap.enabled = profile.shadows;
     postFx.configure(profile);
     view.setQuality(profile);
@@ -453,6 +460,16 @@ function boot(app: HTMLElement): void {
 
   states.onChange((next, prev) => {
     if (next === 'TransitionOut') flightAge = 0;
+    if (next === 'TransitionIn' || next === 'TransitionOut') {
+      // Every run starts sharp and the room is drawn sharp again; a slow globe steps down again
+      // within a couple of seconds.
+      const scale = governor.scale;
+      governor.reset();
+      if (scale !== 1) {
+        applyPixelRatio();
+        resize();
+      }
+    }
     if (next === 'TransitionIn') {
       // Not at attach: on a first run that is the menu, where compiling would skew the FPS probe.
       if (viewReady) view.precompile();
@@ -557,6 +574,11 @@ function boot(app: HTMLElement): void {
       if (states.current === 'Playing') {
         view.zoomBy(touch.drainZoom());
         view.render(alpha, frameDt);
+        // Software rasterisers already run at half resolution (and CI must stay deterministic).
+        if (!software && governor.frame(frameDt) !== null) {
+          applyPixelRatio();
+          resize();
+        }
         goalHud.update();
         const p = sim.player;
         gameSound.walk(Math.hypot(p.x - stepFrom.x, p.z - stepFrom.z));

@@ -17,6 +17,7 @@ export interface TilePos {
 export class TileGrid {
   readonly size: number;
   readonly flags: Uint8Array;
+  private inside: readonly number[] | null = null;
 
   constructor(readonly radius: number) {
     this.size = radius * 2 + 1;
@@ -62,15 +63,15 @@ export class TileGrid {
     this.flags[idx] = on ? cur | flag : cur & ~flag;
   }
 
-  indices(pred: (idx: number) => boolean = () => true): number[] {
-    const out: number[] = [];
-    for (let z = 0; z < this.size; z++) {
-      for (let x = 0; x < this.size; x++) {
-        if (!this.inGlobe(x, z)) continue;
-        const i = this.idx(x, z);
-        if (pred(i)) out.push(i);
+  /** Tiles inside the globe in row order; the shape never changes, so the list is built once. */
+  indices(pred?: (idx: number) => boolean): readonly number[] {
+    if (!this.inside) {
+      const out: number[] = [];
+      for (let z = 0; z < this.size; z++) {
+        for (let x = 0; x < this.size; x++) if (this.inGlobe(x, z)) out.push(this.idx(x, z));
       }
+      this.inside = out;
     }
-    return out;
+    return pred ? this.inside.filter(pred) : this.inside;
   }
 }

@@ -97,11 +97,15 @@ export function setupCoalView(
   let nextPuff = 0;
   let lastImpact = rain.impacts.at(-1)?.id ?? 0;
 
+  // Between volleys nothing flies: upload only while coal is in the air, and once after.
+  let wasFlying = true;
   view.onFrame((alpha) => {
     const now = clock.time + alpha * DT;
 
+    let flying = false;
     for (let i = 0; i < MAX_LUMPS; i++) {
       const c = rain.lumps[i];
+      if (c) flying = true;
       if (!c || c.wait > 0) {
         lumps.setMatrixAt(i, hidden);
         markers.setMatrixAt(i, hidden);
@@ -116,8 +120,11 @@ export function setupCoalView(
       q.identity();
       markers.setMatrixAt(i, m.compose(p.set(c.x, 0.025, c.z), q, s.set(r, 1, r)));
     }
-    lumps.instanceMatrix.needsUpdate = true;
-    markers.instanceMatrix.needsUpdate = true;
+    if (flying || wasFlying) {
+      lumps.instanceMatrix.needsUpdate = true;
+      markers.instanceMatrix.needsUpdate = true;
+    }
+    wasFlying = flying;
 
     for (const hit of rain.impacts) {
       if (hit.id <= lastImpact) continue;

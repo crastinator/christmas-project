@@ -108,9 +108,12 @@ export function setupIcicleView(
   const prevState = icicles.map((c) => c.state);
   const regrown = icicles.map(() => false);
 
+  // Idle icicles stand still: upload only while one moves, and once more when it settles.
+  let wasMoving = true;
   view.onFrame((alpha) => {
     const now = src.clock.time + alpha * DT;
-    icicles.forEach((c, i) => {
+    let moving = false;
+    for (const [i, c] of icicles.entries()) {
       // Ticks into the current state, interpolated between sim steps.
       const ticks = c.t + alpha;
       let ox = 0;
@@ -129,6 +132,13 @@ export function setupIcicleView(
       } else if (regrown[i] && c.t * DT < REGROW_SHOW) {
         grow = Math.min(1, (c.t * DT) / REGROW_SHOW);
       }
+      if (
+        c.state !== prevState[i] ||
+        c.state === 'trembling' ||
+        c.state === 'falling' ||
+        (grow > 0 && grow < 1)
+      )
+        moving = true;
 
       CLUSTER.forEach((part, j) => {
         const n = i * CLUSTER.length + j;
@@ -161,9 +171,12 @@ export function setupIcicleView(
         regrown[i] = true;
       }
       prevState[i] = c.state;
-    });
-    spikes.instanceMatrix.needsUpdate = true;
-    markers.instanceMatrix.needsUpdate = true;
+    }
+    if (moving || wasMoving) {
+      spikes.instanceMatrix.needsUpdate = true;
+      markers.instanceMatrix.needsUpdate = true;
+    }
+    wasMoving = moving;
 
     let dirty = false;
     for (let i = 0; i < SHARD_POOL; i++) {
