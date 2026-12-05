@@ -268,7 +268,13 @@ function boot(app: HTMLElement): void {
       const keys = keyboard.axes();
       const axes = keys.x !== 0 || keys.y !== 0 ? keys : touch.axes();
       const dir = screenToWorld(axes.x, axes.y, view.azimuth);
-      sim.tick({ moveX: dir.x, moveZ: dir.z, pressed, held: keyboard.held() });
+      sim.tick({
+        moveX: dir.x,
+        moveZ: dir.z,
+        pressed,
+        held: keyboard.held(),
+        camAzimuth: view.azimuth,
+      });
     },
     (alpha, frameDt) => {
       if (states.current === 'Playing') {

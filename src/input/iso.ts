@@ -18,3 +18,15 @@ export function screenToWorld(ax: number, ay: number, azimuth: number): { x: num
   }
   return { x, z };
 }
+
+/** Swaps screen left and right of a world-space move; screen up/down stays as it was. */
+export function mirrorScreenX(
+  moveX: number,
+  moveZ: number,
+  azimuth: number,
+): { x: number; z: number } {
+  const rx = Math.cos(azimuth);
+  const rz = -Math.sin(azimuth);
+  const d = moveX * rx + moveZ * rz;
+  return { x: moveX - 2 * d * rx, z: moveZ - 2 * d * rz };
+}

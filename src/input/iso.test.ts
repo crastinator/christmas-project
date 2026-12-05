@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoAzimuth, screenToWorld } from './iso';
+import { isoAzimuth, mirrorScreenX, screenToWorld } from './iso';
 
 describe('screenToWorld', () => {
   it('maps "up" to the direction the camera looks', () => {
@@ -20,5 +20,26 @@ describe('screenToWorld', () => {
     const up = screenToWorld(0, 1, a);
     const right = screenToWorld(1, 0, a);
     expect(up.x * right.x + up.z * right.z).toBeCloseTo(0, 9);
+  });
+});
+
+describe('mirrorScreenX', () => {
+  it('swaps screen left and right and keeps up/down for every camera step', () => {
+    for (let step = 0; step < 4; step++) {
+      const a = isoAzimuth(step);
+      for (const [ax, ay] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [0.6, 0.8],
+      ] as const) {
+        const d = screenToWorld(ax, ay, a);
+        const want = screenToWorld(-ax, ay, a);
+        const got = mirrorScreenX(d.x, d.z, a);
+        expect(got.x).toBeCloseTo(want.x, 9);
+        expect(got.z).toBeCloseTo(want.z, 9);
+      }
+    }
   });
 });

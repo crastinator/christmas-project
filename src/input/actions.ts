@@ -19,6 +19,8 @@ export interface InputFrame {
   /** Edge-triggered since the previous tick. */
   pressed?: ReadonlySet<Action>;
   held?: ReadonlySet<Action>;
+  /** Camera azimuth the move was read under, so rules can tell screen left from right. */
+  camAzimuth?: number;
 }
 
 export const IDLE: Readonly<InputFrame> = Object.freeze({ moveX: 0, moveZ: 0 });
