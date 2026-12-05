@@ -90,9 +90,15 @@ export class PostFx {
   compile(scene: THREE.Scene, camera: THREE.Camera): void {
     const previous = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.composer?.inputBuffer ?? null);
-    // The programs are created synchronously; the promise only reports when linking is done.
-    this.renderer.compileAsync(scene, camera).catch(() => undefined);
-    this.renderer.setRenderTarget(previous);
+    // Only a warm-up: a failure must not stop the fly-in, the first frame compiles anyway.
+    try {
+      // The programs are created synchronously; the promise only reports when linking is done.
+      this.renderer.compileAsync(scene, camera).catch(() => undefined);
+    } catch {
+      // Ignored on purpose, see above.
+    } finally {
+      this.renderer.setRenderTarget(previous);
+    }
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera, dt: number): void {
