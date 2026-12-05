@@ -75,10 +75,19 @@ describe('trukdis-03 Anglių lietus', () => {
   });
 
   it('calms down when the globe is complete', () => {
-    const sim = new Simulation({ seed: 5, rules: [rule] });
-    sim.events.emit('globe:complete', {});
-    sim.advance(FIRST_VOLLEY_TICKS + FLIGHT_TICKS * 3);
-    expect(visibility(sim)).toBe(1);
+    const darkest = (complete: boolean): number => {
+      const sim = new Simulation({ seed: 5, rules: [rule] });
+      if (complete) sim.events.emit('globe:complete', {});
+      let min = 1;
+      for (let t = 0; t < FIRST_VOLLEY_TICKS + FLIGHT_TICKS * 3; t++) {
+        sim.advance(1);
+        min = Math.min(min, visibility(sim));
+      }
+      return min;
+    };
+    // Seed 5 darkens the screen in this window when the globe is still going.
+    expect(darkest(false)).toBeLessThan(1);
+    expect(darkest(true)).toBe(1);
   });
 
   it('does not darken for coal shattering farther than 6 m away', () => {

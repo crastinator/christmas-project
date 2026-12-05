@@ -77,6 +77,8 @@ test('#3 Anglių lietus: leaving the globe in the smoke does not keep the menu d
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__game?.state === 'Paused');
+  // Still in the smoke when leaving, or the check below would pass on its own.
+  expect(Number(await dim.evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0.3);
   await page
     .getByRole('dialog', { name: 'Pauzė' })
     .getByRole('button', { name: 'Į meniu' })
