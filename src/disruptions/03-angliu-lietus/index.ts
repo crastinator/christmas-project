@@ -16,6 +16,9 @@ const angliuLietus: RuleDef = {
     ctx.onTick(() => {
       rain.step(ctx.player.x, ctx.player.z, ctx.clock.tick);
     }, 'post');
+    ctx.events.on('globe:complete', () => {
+      rain.calm();
+    });
 
     ctx.stats.addModifier({
       id: 'trukdis-03:smoke',

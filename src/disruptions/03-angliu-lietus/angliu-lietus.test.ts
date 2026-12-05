@@ -59,6 +59,28 @@ describe('trukdis-03 Anglių lietus', () => {
     expect(dark).toBe(DARK_TICKS);
   });
 
+  it('after calm() a lump landing next to the elf shatters without smoke', () => {
+    const rain = rainWithLump(2, 0);
+    rain.calm();
+    expect(rain.step(0, 0, 100)).toEqual([{ id: 1, x: 2, z: 0, tick: 100, near: false }]);
+    expect(rain.level).toBe(0);
+  });
+
+  it('after calm() the Grinch throws no more volleys', () => {
+    const rain = new CoalRain(createFlatWorld(3), createRng(3));
+    rain.calm();
+    for (let t = 0; t < FIRST_VOLLEY_TICKS * 4; t++) rain.step(0, 0, t);
+    expect(rain.lumps).toHaveLength(0);
+    expect(rain.impacts).toHaveLength(0);
+  });
+
+  it('calms down when the globe is complete', () => {
+    const sim = new Simulation({ seed: 5, rules: [rule] });
+    sim.events.emit('globe:complete', {});
+    sim.advance(FIRST_VOLLEY_TICKS + FLIGHT_TICKS * 3);
+    expect(visibility(sim)).toBe(1);
+  });
+
   it('does not darken for coal shattering farther than 6 m away', () => {
     const rain = rainWithLump(DARK_RADIUS + 0.01, 0);
     expect(rain.step(0, 0, 1)[0]?.near).toBe(false);

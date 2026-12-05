@@ -73,6 +73,7 @@ export class CoalRain {
   darkT = -1;
   private nextVolley = FIRST_VOLLEY_TICKS;
   private ids = 0;
+  private calmed = false;
 
   constructor(
     private readonly world: WorldData,
@@ -87,7 +88,7 @@ export class CoalRain {
   step(px: number, pz: number, tick: number): CoalImpact[] {
     if (this.darkT >= 0 && ++this.darkT >= DARK_TICKS) this.darkT = -1;
 
-    if (--this.nextVolley <= 0) {
+    if (!this.calmed && --this.nextVolley <= 0) {
       this.volley(px, pz);
       this.nextVolley = this.rng.int(VOLLEY_MIN_TICKS, VOLLEY_MAX_TICKS);
     }
@@ -102,7 +103,7 @@ export class CoalRain {
       }
       if (++c.t < FLIGHT_TICKS) continue;
       this.lumps.splice(i, 1);
-      const near = Math.hypot(c.x - px, c.z - pz) <= DARK_RADIUS;
+      const near = !this.calmed && Math.hypot(c.x - px, c.z - pz) <= DARK_RADIUS;
       landed.push({ id: c.id, x: c.x, z: c.z, tick, near });
     }
     landed.sort((a, b) => a.id - b.id);
@@ -112,6 +113,14 @@ export class CoalRain {
     }
     if (this.impacts.length > 32) this.impacts.splice(0, this.impacts.length - 32);
     return landed;
+  }
+
+  /**
+   * The globe is solved: no more volleys, and coal still in the air lands without smoke, so the
+   * win moment and the flight home are not darkened. Smoke already on screen fades as usual.
+   */
+  calm(): void {
+    this.calmed = true;
   }
 
   /** Throws a volley right now (tests, debug). */
