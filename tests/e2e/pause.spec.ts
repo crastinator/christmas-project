@@ -35,6 +35,12 @@ test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back 
   const frozen = await tick(page);
   await page.waitForTimeout(300);
   expect(await tick(page)).toBe(frozen);
+  // The frozen frame is drawn once and then the GPU idles.
+  const pausedCalls = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    return window.__game?.renderInfo().calls;
+  });
+  expect(pausedCalls).toBe(0);
 
   // A movement key pressed during the pause and still held after resuming must not walk the elf.
   const before = await playerPos(page);

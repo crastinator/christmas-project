@@ -64,6 +64,8 @@ const CURTAIN_FADE = 0.8;
 const COMPLETE_DELAY = 2.2;
 /** Seconds into the fly-out before a press may skip it. */
 const SKIP_GRACE = 0.6;
+/** Seconds between room frames while the memory card covers it. */
+const MEMORY_ROOM_FRAME = 0.1;
 /** Only the first globe is playable until globe progression exists (PLAN §11). */
 const PLAYABLE_GLOBES = 1;
 
@@ -100,7 +102,10 @@ function boot(app: HTMLElement): void {
   const software = isSoftwareRenderer(rendererName(renderer.getContext()));
   const postFx = new PostFx(renderer);
   const view = new GameView(renderer, postFx, app, hud);
+  /** The frozen pause frame is on the canvas; a resize or quality change clears it. */
+  let pausedDrawn = false;
   const resize = (): void => {
+    pausedDrawn = false;
     const w = app.clientWidth || window.innerWidth;
     const h = app.clientHeight || window.innerHeight;
     renderer.setSize(w, h);
@@ -141,6 +146,7 @@ function boot(app: HTMLElement): void {
   let completeFor = -1;
   /** Seconds since the fly-out began. */
   let flightAge = 0;
+  let roomDt = 0;
 
   const gameSound = new GameSound(import.meta.env.BASE_URL);
   gameSound.setVisible(!document.hidden);
@@ -453,6 +459,7 @@ function boot(app: HTMLElement): void {
     goalHud.setVisible(inGlobe);
     touch.setPlaying(next === 'Playing');
     pause.setButtonVisible(next === 'Playing');
+    pausedDrawn = false;
     if (next === 'Paused') pause.show(sim.seed);
     else pause.hide();
     if (next === 'Playing') {
@@ -548,12 +555,20 @@ function boot(app: HTMLElement): void {
         touch.setAction(sim.focus ? t(sim.focus.verb) : null);
         curtain.set(curtain.value - frameDt / CURTAIN_FADE);
       } else if (states.current === 'Paused') {
-        // Frozen: the last simulated pose, no animation time.
-        view.render(1, 0);
+        // Frozen: the last simulated pose, drawn once; the canvas keeps showing it.
+        if (!pausedDrawn) {
+          view.render(1, 0);
+          pausedDrawn = true;
+        }
         goalHud.update();
       } else {
-        room.setRightInset(menu.cardInset());
-        room.render(frameDt);
+        roomDt += frameDt;
+        // Behind the near-opaque memory card a few room frames a second are enough.
+        if (states.current !== 'Memory' || roomDt >= MEMORY_ROOM_FRAME) {
+          room.setRightInset(menu.cardInset());
+          room.render(roomDt);
+          roomDt = 0;
+        }
         if (states.current === 'Menu' && room.loaded) probe?.frame(frameDt);
         if (states.current === 'Menu') roomSound.clock(room.clockHalf);
         curtain.set(room.curtain);
