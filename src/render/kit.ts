@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { markShared } from './dispose';
 
 /** Emissive materials end with this suffix in the Blender scripts (art/blender/lowpoly.py). */
 const GLOW = '_glow';
@@ -54,17 +55,21 @@ export class Kit {
   private readonly assets = new Map<string, THREE.Object3D>();
   private readonly merged = new Map<string, InstancedAsset>();
   /** Shared material for all instanced, vertex-coloured props. */
-  readonly vertexColorMaterial = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    flatShading: true,
-    roughness: 0.85,
-  });
+  readonly vertexColorMaterial = markShared(
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.85,
+    }),
+  );
 
   constructor(gltf: GLTF) {
     for (const node of [...gltf.scene.children]) {
       node.updateMatrixWorld(true);
       node.traverse((o) => {
         if (isMesh(o)) {
+          // Clones and kept nodes share the source geometry with the room and every run.
+          markShared(o.geometry);
           o.material = Array.isArray(o.material)
             ? o.material.map(styleMaterial)
             : styleMaterial(o.material);
@@ -156,8 +161,8 @@ export class Kit {
       } else body.push(g);
     });
     const out: InstancedAsset = {
-      body: mergeOrEmpty(body),
-      glow: glow.length ? mergeOrEmpty(glow) : null,
+      body: markShared(mergeOrEmpty(body)),
+      glow: glow.length ? markShared(mergeOrEmpty(glow)) : null,
       glowColor,
     };
     this.merged.set(name, out);
@@ -268,6 +273,10 @@ const CLIPS: readonly ElfClip[] = ['idle', 'walk', 'interact', 'land', 'carry', 
 export class ElfModel {
   constructor(private readonly gltf: GLTF) {
     mergeSkinnedParts(gltf.scene);
+    // cloneSkinned shares geometry: every run's elf uses these buffers.
+    gltf.scene.traverse((o) => {
+      if (isMesh(o)) markShared(o.geometry);
+    });
   }
 
   create(): ElfRig {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markShared } from './dispose';
 
 let cached: THREE.DataTexture | null = null;
 
@@ -14,7 +15,7 @@ export function softDotTexture(): THREE.DataTexture {
       data.set([255, 255, 255, Math.round(a * 255)], (y * size + x) * 4);
     }
   }
-  cached = new THREE.DataTexture(data, size, size);
+  cached = markShared(new THREE.DataTexture(data, size, size));
   cached.needsUpdate = true;
   return cached;
 }

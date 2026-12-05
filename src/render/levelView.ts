@@ -5,6 +5,7 @@ import { TileFlag } from '../world/grid';
 import { TERRACE_STEP } from '../world/generate';
 import { BELL_GROVE, place } from '../world/templates';
 import type { PropKind, WorldData } from '../world/types';
+import { markShared } from './dispose';
 import type { Kit } from './kit';
 import { PALETTE } from './palette';
 
@@ -298,8 +299,10 @@ function createRock(r: number, h: number): THREE.Group {
   return g;
 }
 
-const ROCK_MATERIAL = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  flatShading: true,
-  roughness: 0.9,
-});
+const ROCK_MATERIAL = markShared(
+  new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    roughness: 0.9,
+  }),
+);

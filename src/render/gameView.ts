@@ -157,6 +157,7 @@ export class GameView implements ViewHost {
       }),
     );
     this.camTarget.set(sim.player.x, 0, sim.player.z);
+    this.postFx.compile(this.scene, this.camera);
   }
 
   /** Removes the previous run's globe and level (replay, another globe). */

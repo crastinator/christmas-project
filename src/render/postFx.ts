@@ -83,6 +83,18 @@ export class PostFx {
     if (this.bloom) this.bloom.intensity = 1.15 * k;
   }
 
+  /**
+   * Starts compiling the scene's shaders in the background (KHR_parallel_shader_compile), so its
+   * first frame does not stall. Programs depend on the target (colour space), hence the composer's.
+   */
+  compile(scene: THREE.Scene, camera: THREE.Camera): void {
+    const previous = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.composer?.inputBuffer ?? null);
+    // The programs are created synchronously; the promise only reports when linking is done.
+    this.renderer.compileAsync(scene, camera).catch(() => undefined);
+    this.renderer.setRenderTarget(previous);
+  }
+
   render(scene: THREE.Scene, camera: THREE.Camera, dt: number): void {
     const composer = this.composer;
     const pass = this.renderPass;
