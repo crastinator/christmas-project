@@ -48,7 +48,10 @@ export class GoalHud {
     this.card.setAttribute('aria-live', 'assertive');
     this.bells.hidden = true;
     this.bells.setAttribute('aria-live', 'polite');
-    this.root.append(goals, this.prompt, this.toasts, this.card, this.bells);
+    // One bottom column, so the card, the bell order and a wrapped prompt stack instead of overlapping.
+    const bottom = el('div', 'hud-bottom');
+    bottom.append(this.card, this.bells, this.prompt);
+    this.root.append(goals, this.toasts, bottom);
     this.prompt.hidden = true;
     parent.append(this.root);
   }

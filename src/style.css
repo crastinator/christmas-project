@@ -118,7 +118,12 @@ canvas {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
+  width: max-content;
+  /* Between the goal box (left) and the curse box (right). */
+  max-width: max(10rem, calc(100vw - 42rem));
 }
 
 .hud-indicator {
@@ -127,6 +132,8 @@ canvas {
   background: rgb(244 247 251 / 92%);
   color: var(--night);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .hud-curses {
@@ -134,6 +141,10 @@ canvas {
   top: max(1rem, env(safe-area-inset-top));
   right: max(1rem, env(safe-area-inset-right));
   max-width: 18rem;
+  max-height: calc(100dvh - 2 * max(1rem, env(safe-area-inset-top)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   padding: 0.6rem 0.9rem;
   border-radius: 0.6rem;
   border-left: 0.3rem solid #6b8f3a;
@@ -231,14 +242,32 @@ canvas {
   background: #c8323c;
 }
 
-/* The curse card: shown at a shake as a compact strip at the top, fades out by itself; never
-   over the middle of the screen, where the elf is. */
-.curse-card {
+/* Bottom centre, stacked upwards: curse card, bell order, interact prompt. */
+.hud-bottom {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 3;
-  width: min(24rem, 56vw);
+  right: 0;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: auto;
+  width: min(30rem, calc(100vw - 1.5rem));
+}
+
+/* Phones: above the touch stick and the action button. */
+@media (max-width: 600px) and (pointer: coarse) {
+  .hud-bottom {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 9.75rem);
+  }
+}
+
+/* The curse card: shown at a shake as a compact strip, fades out by itself; never over the
+   middle of the screen, where the elf is. */
+.curse-card {
+  box-sizing: border-box;
+  width: min(24rem, 100%);
   padding: 0.45rem 0.9rem 0.5rem;
   border-left: 0.3rem solid #4a6a24;
   border-radius: 0.6rem;
@@ -246,7 +275,6 @@ canvas {
   box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
   font-size: 0.8rem;
   line-height: 1.3;
-  transform: translateX(-50%);
   opacity: 0;
   pointer-events: none;
 }
@@ -279,26 +307,17 @@ canvas {
 @keyframes curse-card {
   0% {
     opacity: 0;
-    transform: translate(-50%, -0.6rem);
+    transform: translateY(0.6rem);
   }
 
   8%,
   85% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: none;
   }
 
   100% {
     opacity: 0;
-    transform: translate(-50%, 0);
-  }
-}
-
-@media (max-width: 600px) {
-  /* Phones: under the top HUD row, still clear of the middle. */
-  .curse-card {
-    top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
-    width: min(22rem, 88vw);
   }
 }
 
@@ -363,6 +382,11 @@ canvas {
   }
 }
 
+/* No visible goal yet: no heading over an empty list. */
+.hud-goal-box:not(:has(.hud-goals li:not([hidden]))) h2 {
+  display: none;
+}
+
 .hud-goals li[data-status='done'] {
   opacity: 0.55;
 }
@@ -380,10 +404,6 @@ canvas {
 
 /* The stone's bell order as pictures: bottom centre above the prompt, out of the elf's way. */
 .hud-bells {
-  position: absolute;
-  left: 50%;
-  bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 3rem);
-  transform: translateX(-50%);
   padding: 0.45rem 0.9rem 0.55rem;
   border-radius: 0.7rem;
   border-top: 0.25rem solid var(--gold);
@@ -442,18 +462,7 @@ canvas {
   opacity: 1;
 }
 
-@media (max-width: 600px) {
-  /* Phones: above the touch stick area's top edge, still bottom centre. */
-  .hud-bells {
-    bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 3.4rem);
-  }
-}
-
 .hud-prompt {
-  position: absolute;
-  left: 50%;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
   padding: 0.45rem 1rem;
   border-radius: 999px;
   background: rgb(27 36 64 / 80%);
@@ -1078,13 +1087,17 @@ canvas {
     font-size: 0.85rem;
   }
 
-  /* The curse box takes the top right; indicators go under the fullscreen button, left. */
-  /* Under the goal box would clash with its height: the indicators sit centred above the elf. */
+  /* Only the newest toast shows; the older ones keep running out of sight, so they still end. */
+  .hud-toast:not(:last-child) {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  /* Under the goal and curse boxes and the toast, still above the elf. */
   .hud-indicators {
-    top: 20%;
-    flex-direction: column;
-    align-items: center;
-    max-width: 60vw;
+    top: 37%;
+    gap: 0.35rem;
+    max-width: 90vw;
   }
 
   .hud-indicator {
@@ -1093,7 +1106,9 @@ canvas {
   }
 
   .hud-curses {
-    max-width: min(14rem, 55vw);
+    /* Never under the goal box: what it leaves of the width, minus the edges and a gap. */
+    max-width: min(14rem, 55vw, calc(100vw - min(13rem, 42vw) - 2.25rem));
+    max-height: 30dvh;
     min-height: 2.75rem;
     padding: 0.4rem 0.7rem;
     font-size: 0.75rem;
@@ -1118,6 +1133,21 @@ canvas {
 
 /* Short screens (phones in landscape): leave space for the room and its clock. */
 @media (max-height: 500px) {
+  /* In one row at the top, between the goal box and the curse box. */
+  .hud-indicators {
+    top: max(0.75rem, env(safe-area-inset-top));
+    max-width: 46vw;
+  }
+
+  .hud-curses {
+    max-height: 45dvh;
+  }
+
+  /* Only the name: with the bell order under it, the full card would reach the elf. */
+  .curse-card p:not(.curse-card-kicker) {
+    display: none;
+  }
+
   /* Short landscape phones: the slider position says it, the row stays on one line. */
   .menu-volume span {
     display: none;
