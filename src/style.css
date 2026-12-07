@@ -5,6 +5,8 @@
   --gold: #e9b949;
   --card: #fbf6ec;
   --ink: #2a2a35;
+  /* Floating HUD surfaces (curse card, bell order, toasts). */
+  --shadow-hud: 0 4px 16px rgb(0 0 0 / 28%);
   font-family: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   color: var(--ink);
 }
@@ -272,7 +274,7 @@ canvas {
   border-left: 0.3rem solid #4a6a24;
   border-radius: 0.6rem;
   background: rgb(251 246 236 / 94%);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  box-shadow: var(--shadow-hud);
   font-size: 0.8rem;
   line-height: 1.3;
   opacity: 0;
@@ -405,10 +407,10 @@ canvas {
 /* The stone's bell order as pictures: bottom centre above the prompt, out of the elf's way. */
 .hud-bells {
   padding: 0.45rem 0.9rem 0.55rem;
-  border-radius: 0.7rem;
-  border-top: 0.25rem solid var(--gold);
+  border-radius: 0.6rem;
+  border-top: 0.3rem solid var(--gold);
   background: rgb(251 246 236 / 94%);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 28%);
+  box-shadow: var(--shadow-hud);
   text-align: center;
 }
 
@@ -498,12 +500,14 @@ canvas {
 
 .hud-toast {
   padding: 0.5rem 1.1rem;
+  /* Forced-colors mode drops the shadow; this border still draws the edge there. */
+  border: 1px solid transparent;
   border-radius: 0.6rem;
   background: rgb(251 246 236 / 94%);
   color: var(--ink);
   font-weight: 700;
   text-align: center;
-  box-shadow: 0 3px 14px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-hud);
   animation: toast linear forwards;
 }
 
@@ -560,9 +564,9 @@ canvas {
   border: 2px solid rgb(244 247 251 / 70%);
   border-radius: 0.6rem;
   background: rgb(27 36 64 / 55%);
+  display: grid;
+  place-items: center;
   color: var(--snow);
-  font-size: 0.9rem;
-  letter-spacing: -0.1em;
   cursor: pointer;
 }
 
@@ -1046,14 +1050,21 @@ canvas {
   cursor: pointer;
 }
 
-.fullscreen-toggle svg {
+.fullscreen-toggle svg,
+.pause-toggle svg {
   width: 1.4rem;
   height: 1.4rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2.5px;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* 2.5 px on screen whatever the icon's size (a 24-unit grid drawn at 22.4 px thins the stroke). */
+.fullscreen-toggle svg path,
+.pause-toggle svg path {
+  vector-effect: non-scaling-stroke;
 }
 
 /* Small screens (phones): compact HUD; curse descriptions open on tap. */

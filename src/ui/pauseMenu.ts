@@ -1,5 +1,7 @@
 import { t, type StringKey } from '../i18n';
 
+const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
+
 export interface PauseHandlers {
   /** The pause button: opening is a game state change, so the game does it. */
   onOpen(): void;
@@ -24,7 +26,7 @@ export class PauseMenu {
     const label = t('pause.open');
     this.button.setAttribute('aria-label', label);
     this.button.title = label;
-    this.button.textContent = '❚❚';
+    this.button.innerHTML = PAUSE_ICON;
     this.button.hidden = true;
     this.button.addEventListener('pointerdown', (e) => {
       // Not a stick drag, and no focus left on it (Space must stay the interact key).
