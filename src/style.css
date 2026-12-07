@@ -206,7 +206,7 @@ canvas {
 
 .hud-shards {
   margin-bottom: 0.35rem;
-  color: #9a6b10;
+  color: #845a05;
   font-size: 1.05rem;
   font-weight: 800;
 }
@@ -355,7 +355,7 @@ canvas {
 }
 
 .hud-goals li[data-status='solved'] .hud-goal-count {
-  color: #9a6b10;
+  color: #845a05;
   animation: shard-call 1.2s ease-in-out infinite alternate;
 }
 
@@ -363,7 +363,7 @@ canvas {
 .goal-hud .hud-prompt.hud-prompt-shard {
   max-width: min(26rem, 90vw);
   border: 2px solid var(--gold);
-  color: var(--gold);
+  color: #f6c557;
   text-align: center;
   white-space: normal;
   animation: shard-call 1.2s ease-in-out infinite alternate;
@@ -388,7 +388,7 @@ canvas {
 }
 
 .hud-goals li[data-status='done'] {
-  opacity: 0.55;
+  opacity: 0.69;
 }
 
 .hud-goals .hud-goal-hint-compact,
@@ -445,16 +445,21 @@ canvas {
 .hud-bells li::before {
   content: counter(bell);
   font-size: 0.8rem;
-  opacity: 0.6;
 }
 
+/* Not by colour alone: the bell to ring next is also underlined. */
 .hud-bells li[data-next='true'] {
-  color: #c8323c;
+  color: #c42d39;
+}
+
+.hud-bells li[data-next='true'] span {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
 }
 
 .hud-bells li[data-done='true'] {
   color: #4a6a24;
-  opacity: 0.6;
+  opacity: 0.95;
 }
 
 .hud-bells li[data-done='true']::before {
