@@ -1,5 +1,6 @@
 import { t, type StringKey } from '../i18n';
 import type { Simulation } from '../sim/simulation';
+import { el } from './dom';
 
 /** Seconds a toast stays on screen. */
 const TOAST_TIME = 3.2;
@@ -309,10 +310,4 @@ function bellIcon(size: number): SVGSVGElement {
   path.setAttribute('fill', 'currentColor');
   svg.append(path);
   return svg;
-}
-
-function el(tag: string, className?: string): HTMLElement {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  return node;
 }

@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import type { HudIndicator, RuleDef } from '../rules/rule';
+import { el } from './dom';
 
 export class Hud {
   private readonly root: HTMLElement;
@@ -93,10 +94,4 @@ export class Hud {
       }
     }
   }
-}
-
-function el(tag: string, className?: string): HTMLElement {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  return node;
 }

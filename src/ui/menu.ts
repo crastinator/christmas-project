@@ -3,6 +3,7 @@ import { STACKED_ROOM_MENU } from '../room/frame';
 import { QUALITY_LEVELS, type QualityLevel } from '../render/quality';
 import type { RuleDef } from '../rules/rule';
 import type { VibrationResult, VibrationSupport } from './menuVibration';
+import { el } from './dom';
 
 const vibrationMessages: Record<VibrationResult, StringKey> = {
   requested: 'menu.vibrationRequested',
@@ -309,15 +310,6 @@ export function showFatal(parent: HTMLElement, message: string): void {
   card.textContent = message;
   box.append(card);
   parent.append(box);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  return node;
 }
 
 function volumeSlider(percent: number, onChange: (percent: number) => void): HTMLElement {

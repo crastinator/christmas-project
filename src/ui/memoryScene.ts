@@ -1,5 +1,6 @@
 import { createRng } from '../core/rng';
 import { t, type StringKey } from '../i18n';
+import { el } from './dom';
 
 export interface MemoryDef {
   title: StringKey;
@@ -443,10 +444,4 @@ function star(
   }
   g.closePath();
   g.fill();
-}
-
-function el(tag: string, className?: string): HTMLElement {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  return node;
 }

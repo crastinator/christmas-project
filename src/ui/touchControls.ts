@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import type { Action } from '../input/actions';
 import { pinchZoomDelta } from '../input/pinch';
 import { clampToRadius, stickAxes } from '../input/stick';
+import { el } from './dom';
 
 /** Stick radius in CSS pixels. */
 const RADIUS = 56;
@@ -193,10 +194,4 @@ export class TouchControls {
   private sync(): void {
     this.root.hidden = !(this.enabled && this.playing);
   }
-}
-
-function el(tag: string, className: string): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
 }
