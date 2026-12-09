@@ -59,3 +59,26 @@ export const PALETTE = {
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;
+
+/** Sky and ground light inside a globe; hemisphere intensity before the Grinch darkens it. */
+export interface GlobeLighting {
+  sky: number;
+  ground: number;
+  moon: number;
+  hemi: number;
+}
+
+export const LIGHTING: GlobeLighting = {
+  sky: PALETTE.shadowBlue,
+  ground: PALETTE.night,
+  moon: 0xdfe8ff,
+  hemi: 1.6,
+};
+
+/** Globe 3: colder and dimmer over the abyss. */
+export const BRIDGES_LIGHTING: GlobeLighting = {
+  sky: 0x9bc7df,
+  ground: 0x322755,
+  moon: 0xb9edf8,
+  hemi: 1.25,
+};
