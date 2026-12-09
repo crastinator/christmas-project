@@ -157,6 +157,13 @@ function boot(app: HTMLElement): void {
 
   const gameSound = new GameSound(import.meta.env.BASE_URL);
   gameSound.setVisible(!document.hidden);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vibrationMode = vibrationSupport(navigator);
+  const vibration = new MenuVibration(
+    vibrationMode === 'available' ? navigator.vibrate.bind(navigator) : undefined,
+    readMenuPreference('vibration', !reducedMotion),
+    () => canRequestVibration(document, navigator),
+  );
   let stepFrom = { x: 0, z: 0 };
   /**
    * A catalogue trial: globe 1 with only this curse („Išbandyti“, or `?debug=1&curse=trukdis-02`
@@ -197,30 +204,7 @@ function boot(app: HTMLElement): void {
     goalHud.attach(next);
     gameSound.attach(next, GLOBES[globe]?.id ?? 'forest');
     stepFrom = { x: next.player.x, z: next.player.z };
-    next.events.on('shake:start', () => {
-      vibration.play('shake');
-    });
-    next.events.on('shard:collected', () => {
-      vibration.play('shard');
-    });
-    next.events.on('lamp:lit', () => {
-      vibration.play('lamp');
-    });
-    next.events.on('bell:rung', (e) => {
-      vibration.play(e.correct ? 'bell' : 'bellWrong');
-    });
-    next.events.on('present:pickup', () => {
-      vibration.play('pickup');
-    });
-    next.events.on('present:delivered', () => {
-      vibration.play('deliver');
-    });
-    next.events.on('present:rejected', () => {
-      vibration.play('reject');
-    });
-    next.events.on('goal:solved', () => {
-      vibration.play('solved');
-    });
+    vibration.listen(next.events);
     next.events.on('globe:complete', () => {
       completeFor = 0;
     });
@@ -268,18 +252,11 @@ function boot(app: HTMLElement): void {
   let leavingDone = false;
   const curtain = new SnowCurtain(app);
   const states = new StateMachine();
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   room.setReducedMotion(reducedMotion);
   view.setReducedMotion(reducedMotion);
   const volume = readMenuVolume();
   const roomSound = new MenuSound(import.meta.env.BASE_URL, volume, !document.hidden);
   gameSound.setVolume(volume);
-  const vibrationMode = vibrationSupport(navigator);
-  const vibration = new MenuVibration(
-    vibrationMode === 'available' ? navigator.vibrate.bind(navigator) : undefined,
-    readMenuPreference('vibration', !reducedMotion),
-    () => canRequestVibration(document, navigator),
-  );
   const activateSound = (event: Event): void => {
     if (event.isTrusted && states.current === 'Menu') roomSound.activate();
   };

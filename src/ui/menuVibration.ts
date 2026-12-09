@@ -1,3 +1,4 @@
+import type { EventBus, EventKey } from '../events/bus';
 import type { ToyCue } from '../room/toys';
 
 type Vibrate = (pattern: number | number[]) => boolean;
@@ -35,6 +36,17 @@ export type GameCue =
   | 'deliver'
   | 'reject'
   | 'solved';
+
+/** Game events that buzz without looking at their payload. */
+const EVENT_CUES: readonly (readonly [EventKey, GameCue])[] = [
+  ['shake:start', 'shake'],
+  ['shard:collected', 'shard'],
+  ['lamp:lit', 'lamp'],
+  ['present:pickup', 'pickup'],
+  ['present:delivered', 'deliver'],
+  ['present:rejected', 'reject'],
+  ['goal:solved', 'solved'],
+];
 
 /**
  * Each action has its own short pattern (pulse, pause, pulse… in ms), so the hand tells them
@@ -74,6 +86,18 @@ export class MenuVibration {
   setEnabled(enabled: boolean): void {
     if (!enabled) this.cancel();
     this.enabled = enabled;
+  }
+
+  /** Buzzes on a run's events; the listeners go with the run's bus. */
+  listen(events: EventBus): void {
+    for (const [key, cue] of EVENT_CUES) {
+      events.on(key, () => {
+        this.play(cue);
+      });
+    }
+    events.on('bell:rung', (e) => {
+      this.play(e.correct ? 'bell' : 'bellWrong');
+    });
   }
 
   play(cue: ToyCue | GameCue): void {
