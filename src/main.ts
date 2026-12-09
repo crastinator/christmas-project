@@ -19,17 +19,8 @@ import { wheelZoomDelta } from './input/pinch';
 import { GameView } from './render/gameView';
 import { loadModels } from './render/kit';
 import { PostFx } from './render/postFx';
-import {
-  FpsProbe,
-  initialQuality,
-  isSoftwareRenderer,
-  pixelRatioFor,
-  QUALITY,
-  ResolutionGovernor,
-  qualityAfterProbe,
-  rendererName,
-  type QualityLevel,
-} from './render/quality';
+import { Display } from './render/display';
+import { isSoftwareRenderer, QUALITY, rendererName } from './render/quality';
 import { clockHour } from './room/clock';
 import { RoomView, type RoomPick } from './room/roomView';
 import type { RuleDef } from './rules/rule';
@@ -105,44 +96,24 @@ function boot(app: HTMLElement): void {
   const view = new GameView(renderer, postFx, app, hud);
   /** The frozen pause frame is on the canvas; a resize or quality change clears it. */
   let pausedDrawn = false;
-  const resize = (): void => {
-    pausedDrawn = false;
-    const w = app.clientWidth || window.innerWidth;
-    const h = app.clientHeight || window.innerHeight;
-    renderer.setSize(w, h);
-    postFx.setSize(w, h);
-  };
-  let quality: QualityLevel = savedQuality ?? initialQuality(software);
-  const governor = new ResolutionGovernor();
-  const applyPixelRatio = (): void => {
-    const full = pixelRatioFor(window.devicePixelRatio, software, QUALITY[quality].maxPixelRatio);
-    renderer.setPixelRatio(full * governor.scale);
-  };
-  const applyQuality = (level: QualityLevel): void => {
-    quality = level;
-    const profile = QUALITY[level];
-    governor.reset();
-    applyPixelRatio();
-    renderer.shadowMap.enabled = profile.shadows;
-    postFx.configure(profile);
-    view.setQuality(profile);
-    resize();
-  };
-  applyQuality(quality);
-  window.addEventListener('resize', resize);
-  // First run: measure the menu for a moment and step down if the machine struggles (K11).
-  /** A profile the player picked is final: a later probe result must not replace it. */
-  let probeActive = !savedQuality;
-  const probe = savedQuality
-    ? null
-    : new FpsProbe(2, (fps) => {
-        if (!probeActive) return;
-        probeActive = false;
-        const next = qualityAfterProbe(quality, fps);
-        if (next !== quality) applyQuality(next);
-        writeQuality(next);
-        menu.setQuality(next);
-      });
+  const display = new Display(
+    renderer,
+    postFx,
+    view,
+    app,
+    software,
+    savedQuality,
+    (level) => {
+      writeQuality(level);
+      menu.setQuality(level);
+    },
+    () => {
+      pausedDrawn = false;
+    },
+  );
+  window.addEventListener('resize', () => {
+    display.resize();
+  });
   const models = loadModels(import.meta.env.BASE_URL);
 
   // ?seed= pins every run to one world (tests, sharing a layout); otherwise each run is new.
@@ -331,10 +302,9 @@ function boot(app: HTMLElement): void {
         startGlobe(0, id);
       },
       volume,
-      quality,
+      quality: display.quality,
       onQuality: (level) => {
-        probeActive = false;
-        applyQuality(level);
+        display.choose(level);
         writeQuality(level);
       },
       onVolume: (percent) => {
@@ -446,16 +416,7 @@ function boot(app: HTMLElement): void {
 
   states.onChange((next, prev) => {
     if (next === 'TransitionOut') flightAge = 0;
-    if (next === 'TransitionIn' || next === 'TransitionOut') {
-      // Every run starts sharp and the room is drawn sharp again; a slow globe steps down again
-      // within a couple of seconds.
-      const scale = governor.scale;
-      governor.reset();
-      if (scale !== 1) {
-        applyPixelRatio();
-        resize();
-      }
-    }
+    if (next === 'TransitionIn' || next === 'TransitionOut') display.resetResolution();
     if (next === 'TransitionIn') {
       // Not at attach: on a first run that is the menu, where compiling would skew the FPS probe.
       if (viewReady) view.precompile();
@@ -559,11 +520,7 @@ function boot(app: HTMLElement): void {
       renderer.info.reset();
       if (states.current === 'Playing') {
         view.zoomBy(touch.drainZoom());
-        // Software rasterisers already run at half resolution (and CI must stay deterministic).
-        if (!software && governor.frame(rawFrameDt) !== null) {
-          applyPixelRatio();
-          resize();
-        }
+        display.adaptResolution(rawFrameDt);
         view.render(alpha, frameDt);
         goalHud.update();
         const p = sim.player;
@@ -591,7 +548,7 @@ function boot(app: HTMLElement): void {
           room.render(roomDt);
           roomDt = 0;
         }
-        if (states.current === 'Menu' && room.loaded) probe?.frame(frameDt);
+        if (states.current === 'Menu' && room.loaded) display.probeFrame(frameDt);
         if (states.current === 'Menu') roomSound.clock(room.clockHalf);
         curtain.set(room.curtain);
         flightAge += frameDt;
@@ -641,7 +598,7 @@ function boot(app: HTMLElement): void {
       renderInfo: () => ({
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
-        quality,
+        quality: display.quality,
       }),
       gameScene: () => view.scene,
       ruleObjects: () => view.ruleObjectCount(),
