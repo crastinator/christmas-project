@@ -9,7 +9,7 @@ import { markShared } from './dispose';
 const GLOW = '_glow';
 const GLOW_INTENSITY = 2.2;
 
-export function loadGltf(url: string): Promise<GLTF> {
+function loadGltf(url: string): Promise<GLTF> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   return loader.loadAsync(url);

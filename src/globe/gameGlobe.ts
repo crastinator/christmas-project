@@ -219,7 +219,7 @@ export class GameGlobe {
       THREE.MathUtils.smoothstep(this.shakeGlareTime ?? 0, 0, GLASS_SHAKE_FADE_IN) *
       THREE.MathUtils.smoothstep(shakePresence, 0.05, 0.35);
     this.glassInner.visible = fade > 0;
-    (this.glassInner.material.uniforms as unknown as GlassUniforms).uFade.value = fade;
+    (this.glassInner.material.uniforms as GlassUniforms).uFade.value = fade;
   }
 
   setReducedMotion(on: boolean): void {
@@ -379,7 +379,7 @@ export class GameGlobe {
  * The study behind the glass, out of focus: dark warm wood, the fire's glow low on one side,
  * the frosty window high on the other, and soft bokeh from the tree lights.
  */
-export function roomBackdrop(): THREE.Texture {
+function roomBackdrop(): THREE.Texture {
   const w = 512;
   const h = 512;
   const canvas = document.createElement('canvas');

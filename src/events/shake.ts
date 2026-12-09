@@ -17,7 +17,7 @@ export const SHAKE_LOCK = 0.6;
 /** Seconds from the kick to the event. */
 export const SHAKE_PEAK = 0.5;
 /** Shortest shake, from the kick to settled. */
-export const SHAKE_MIN = 2.2;
+const SHAKE_MIN = 2.2;
 /** How long the Grinch rocks the globe back and forth. */
 const ROCK = 1.1;
 const TICK = DT;

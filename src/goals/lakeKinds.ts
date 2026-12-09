@@ -7,18 +7,18 @@ export const BREAK_SPEED = 2.8;
 /** Weak hits a block shows as cracks (it still needs one hard hit). */
 const MAX_CRACKS = 2;
 /** The elf touches a star point within this distance of its centre. */
-export const POINT_REACH = 0.6;
+const POINT_REACH = 0.6;
 /** Drawing order of a five-pointed star, back to the first point to close it. */
 export const STAR_ORDER: readonly number[] = [0, 2, 4, 1, 3, 0];
 /** The elf catches the letter within this distance. */
 export const LETTER_CATCH = 0.6;
 /** Seconds between two gusts (after the letter has landed). */
-export const GUST_EVERY = { min: 4, max: 6 } as const;
+const GUST_EVERY = { min: 4, max: 6 } as const;
 /** A gust carries the letter this far (metres) over this many seconds. */
 export const GUST_DISTANCE = { min: 3, max: 5 } as const;
 const GUST_TIME = 1.4;
 /** The letter slips away from an elf closer than this, then not again for FLEE_COOLDOWN s. */
-export const FLEE_RADIUS = 1.8;
+const FLEE_RADIUS = 1.8;
 const FLEE_DISTANCE = { min: 1.1, max: 2 } as const;
 const FLEE_TIME = 0.7;
 const FLEE_COOLDOWN = 2.5;
@@ -28,7 +28,7 @@ const STAR_Y = 2.6;
 const LETTER_Y = 1.2;
 const TICK = 1 / 60;
 
-export function lakeSites(ctx: GoalContext): LakeSites {
+function lakeSites(ctx: GoalContext): LakeSites {
   if (!ctx.lakes) throw new Error(`Goal ${ctx.def.id} needs the lakes' goal sites`);
   return ctx.lakes;
 }

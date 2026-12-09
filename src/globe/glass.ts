@@ -75,7 +75,7 @@ const FRAG = /* glsl */ `
   }
 `;
 
-export interface GlassUniforms {
+export type GlassUniforms = {
   uTint: { value: THREE.Color };
   uGlow: { value: number };
   uDim: { value: number };
@@ -85,9 +85,9 @@ export interface GlassUniforms {
   uSpec: { value: number };
   /** Per shell, unlike the rest: eases the far shell in as the camera pulls back. */
   uFade: { value: number };
-}
+};
 
-export function createGlassMaterial(tint: number, side: THREE.Side): THREE.ShaderMaterial {
+function createGlassMaterial(tint: number, side: THREE.Side): THREE.ShaderMaterial {
   const uniforms: GlassUniforms = {
     uTint: { value: new THREE.Color(tint) },
     uGlow: { value: 0 },
@@ -103,7 +103,7 @@ export function createGlassMaterial(tint: number, side: THREE.Side): THREE.Shade
     transparent: true,
     depthWrite: false,
     side,
-    uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
+    uniforms,
   });
 }
 
@@ -140,6 +140,6 @@ export function createGlassDome(
     group,
     inner,
     outer,
-    uniforms: inner.material.uniforms as unknown as GlassUniforms,
+    uniforms: inner.material.uniforms as GlassUniforms,
   };
 }

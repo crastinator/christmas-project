@@ -27,9 +27,9 @@ export const PLAYER_RADIUS = 0.35;
 /** The elf stays this far inside the globe's tile radius. */
 export const EDGE_MARGIN = 0.5;
 /** Knockback velocity kept per tick; a push of v m/s carries the elf about v × 0.11 m. */
-export const KNOCKBACK_DAMPING = 0.85;
+const KNOCKBACK_DAMPING = 0.85;
 /** On slippery ice a push dies out slower: a tumble carries the elf about twice as far. */
-export const ICE_KNOCKBACK_DAMPING = 0.93;
+const ICE_KNOCKBACK_DAMPING = 0.93;
 const KNOCKBACK_STOP = 0.05;
 /** A small separation ends an existing contact, but does not start one. */
 const TOUCH_GAP = 0.02;

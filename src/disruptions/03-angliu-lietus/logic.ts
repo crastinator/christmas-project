@@ -4,12 +4,12 @@ import { TileFlag } from '../../world/grid';
 
 /** The Grinch's first volley comes 6 s into the globe, then every 12–18 s. */
 export const FIRST_VOLLEY_TICKS = 6 * 60;
-export const VOLLEY_MIN_TICKS = 12 * 60;
-export const VOLLEY_MAX_TICKS = 18 * 60;
-export const LUMPS_MIN = 1;
-export const LUMPS_MAX = 3;
+const VOLLEY_MIN_TICKS = 12 * 60;
+const VOLLEY_MAX_TICKS = 18 * 60;
+const LUMPS_MIN = 1;
+const LUMPS_MAX = 3;
 /** Ticks between lumps of one volley. */
-export const LUMP_STAGGER = 20;
+const LUMP_STAGGER = 20;
 /** From over the dome rim to the ground: 1.5 s, long enough to see the landing marker. */
 export const FLIGHT_TICKS = 90;
 /** The first lump of every volley lands this far from the elf. */
@@ -24,7 +24,7 @@ export const DARK_TICKS = 180;
 /** Full smoke takes visibility to 1 − 0.65 = 0.35, never to 0. */
 export const DARK_DEPTH = 0.65;
 /** Launch height of a lump over the rim. */
-export const LAUNCH_Y = 7;
+const LAUNCH_Y = 7;
 const LAND_TRIES = 12;
 const OBSTACLE_MARGIN = 0.3;
 

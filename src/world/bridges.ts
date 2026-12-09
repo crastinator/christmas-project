@@ -58,7 +58,7 @@ const RIM_LEVEL = MAX_LEVEL;
 const LETTER_GOAL = 'letter';
 const BEACON_GOAL = 'beacons';
 /** Seed of the hand-made layout used when every seed fails validation. */
-export const FALLBACK_SEED = 0xb41d9e;
+const FALLBACK_SEED = 0xb41d9e;
 
 type Dir = readonly [number, number];
 const DIRS: readonly Dir[] = [

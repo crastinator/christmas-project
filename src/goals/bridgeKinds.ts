@@ -9,10 +9,10 @@ export const REACH = 1.35;
 /** The elf takes the letter within this distance. */
 export const TAKE_LETTER = 0.6;
 /** Seconds a shake's gust carries the letter to another pillar. */
-export const LETTER_FLIGHT = 1.6;
+const LETTER_FLIGHT = 1.6;
 const TICK = 1 / 60;
 
-export function bridgeSites(ctx: GoalContext): BridgeSites {
+function bridgeSites(ctx: GoalContext): BridgeSites {
   if (!ctx.bridges) throw new Error(`Goal ${ctx.def.id} needs the bridges' goal sites`);
   return ctx.bridges;
 }

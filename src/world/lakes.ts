@@ -69,7 +69,7 @@ export interface FixedLakes {
   smallAngles: [number, number];
 }
 
-export const FALLBACK_LAKES: FixedLakes = {
+const FALLBACK_LAKES: FixedLakes = {
   bigAngle: Math.PI * 0.5,
   bigDist: 1,
   spawnAngle: Math.PI * 1.5,

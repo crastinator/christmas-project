@@ -33,10 +33,10 @@ export interface HeightMap {
 
 export const RAIL_X = 1;
 export const RAIL_Z = 2;
-export const DROP_LEFT = 1;
-export const DROP_RIGHT = 2;
+const DROP_LEFT = 1;
+const DROP_RIGHT = 2;
 export const DROP_BACK = 4;
-export const DROP_FRONT = 8;
+const DROP_FRONT = 8;
 
 /** The drop bit of the side (dx, dz) of a tile. */
 export function dropSide(dx: number, dz: number): number {

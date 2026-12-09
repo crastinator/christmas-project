@@ -19,12 +19,12 @@ import type {
 
 /** Height of one terrace level, metres (PLAN §3.7). */
 export const TERRACE_STEP = 0.5;
-export const DEFAULT_RADIUS = 11;
+const DEFAULT_RADIUS = 11;
 export const MAX_ATTEMPTS = 20;
 /** The elf always starts on the plaza, south of the tree. */
 export const SPAWN: Point = { x: 0, z: 2 };
 /** How close the elf must get to use something (also the validation radius). */
-export const REACH_RADIUS = 1.2;
+const REACH_RADIUS = 1.2;
 
 export type GenStage =
   'heightmap' | 'terraces' | 'biomes' | 'pois' | 'roads' | 'goals' | 'props' | 'rules' | 'validate';
@@ -366,7 +366,7 @@ function buildDraft(
   return draft;
 }
 
-export function polarFacing(a: number, d: number): Facing {
+function polarFacing(a: number, d: number): Facing {
   const x = Math.cos(a) * d;
   const z = Math.sin(a) * d;
   return { x, z, rotY: facingCentre(x, z) };

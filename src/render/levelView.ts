@@ -201,7 +201,7 @@ function cornerHeight(world: WorldData, cx: number, cz: number): number {
 }
 
 /** Ground height at a world point (bilinear over the tile corners), for trees on the hills. */
-export function groundHeight(world: WorldData, x: number, z: number): number {
+function groundHeight(world: WorldData, x: number, z: number): number {
   const r = world.grid.radius;
   const gx = x + r + 0.5;
   const gz = z + r + 0.5;

@@ -2,8 +2,8 @@
  * The globe's tilt as a damped spring (PLAN §3.13). Stepped in the simulation tick, so the tilt
  * is deterministic; the view only reads it. Pitch tilts around x, roll around z (radians).
  */
-export const SHAKER_STIFFNESS = 38;
-export const SHAKER_DAMPING = 3.2;
+const SHAKER_STIFFNESS = 38;
+const SHAKER_DAMPING = 3.2;
 /** Largest tilt a full-strength kick reaches, radians. */
 export const MAX_TILT = 0.22;
 const SETTLE_ENERGY = 1e-4;

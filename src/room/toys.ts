@@ -22,12 +22,12 @@ export type ToyId =
 export type TreeMode = 'steady' | 'twinkle' | 'off';
 export type ToyCue = 'fire-on' | 'fire-off' | 'curtains' | 'knock' | 'grinch' | 'clock';
 
-export const TREE_MODES: readonly TreeMode[] = ['steady', 'twinkle', 'off'];
+const TREE_MODES: readonly TreeMode[] = ['steady', 'twinkle', 'off'];
 
 /** Knocks on the glass within this many seconds of each other count as one series. */
 export const KNOCK_WINDOW = 1.5;
 /** The third knock in a series makes the Grinch look in through the window. */
-export const KNOCKS_FOR_EYES = 3;
+const KNOCKS_FOR_EYES = 3;
 /** Seconds the Grinch's eyes stay in the window. */
 export const EYES_DURATION = 1.8;
 /** Seconds the smoke rises after the desk candle is blown out. */
@@ -36,7 +36,7 @@ export const SMOKE_DURATION = 2.5;
 export const PENDULUM_REST = 0.09;
 export const PENDULUM_MAX = 0.3;
 /** Seconds per full pendulum swing (there and back). */
-export const PENDULUM_PERIOD = 2;
+const PENDULUM_PERIOD = 2;
 
 /** Seconds a present spends in the air when it hops. */
 export const HOP_DURATION = 0.5;

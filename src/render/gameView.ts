@@ -30,7 +30,7 @@ const TUMBLE_FALL = 0.22;
 const TUMBLE_RISE = 0.35;
 const TUMBLE_PITCH = 1.35;
 /** Seconds of the landing at the end of the fly-in (docs/ISTORIJA.md K16). */
-export const LANDING_TIME = 1.6;
+const LANDING_TIME = 1.6;
 const ELF_FADE = 0.18;
 /** A hop down a ledge: m/s up at the start and the gravity that brings him down, m/s². */
 const HOP_UP = 1.6;

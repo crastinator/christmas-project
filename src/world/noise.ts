@@ -1,7 +1,7 @@
 import { hash32 } from '../core/rng';
 
 /** Seeded 2D value noise in [0, 1), smooth (cubic) between lattice points. */
-export function valueNoise(seed: number, x: number, z: number): number {
+function valueNoise(seed: number, x: number, z: number): number {
   const xi = Math.floor(x);
   const zi = Math.floor(z);
   const fx = x - xi;

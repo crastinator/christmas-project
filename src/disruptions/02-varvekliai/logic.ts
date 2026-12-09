@@ -11,7 +11,7 @@ export const FALL_TICKS = 12;
 /** The elf's centre within this distance of the drop point when it lands is a hit. */
 export const HIT_RADIUS = 0.7;
 export const STUN_TICKS = 30;
-export const KNOCKBACK_SPEED = 6;
+const KNOCKBACK_SPEED = 6;
 /** A shattered icicle grows back after 20 s. */
 export const REGROW_TICKS = 20 * 60;
 const MAX_PER_ROCK = 3;

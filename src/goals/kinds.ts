@@ -20,7 +20,7 @@ const STAR_Y = 3.9;
 const CHIMNEY_Y = 2.6;
 
 /** The forest's goal sites; a forest goal in a world without them is a programming error. */
-export function forestSites(ctx: GoalContext): GoalSites {
+function forestSites(ctx: GoalContext): GoalSites {
   if (!ctx.sites) throw new Error(`Goal ${ctx.def.id} needs the forest's goal sites`);
   return ctx.sites;
 }

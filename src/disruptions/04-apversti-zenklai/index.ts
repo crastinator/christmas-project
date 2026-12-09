@@ -5,7 +5,7 @@ import { claimOf } from '../claimed';
 import { SignSwap, placeSigns } from './logic';
 import { setupSignView } from './view';
 
-export const SIGN_TAG = 'reversed-sign';
+const SIGN_TAG = 'reversed-sign';
 
 const apverstiZenklai: RuleDef = {
   id: 'trukdis-04',
