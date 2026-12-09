@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISRUPTIONS } from '../disruptions';
-import { generateWorld, worldHash } from '../world/generate';
+import { generateWorld } from '../world/generate';
+import { worldHash } from '../world/shared';
 import { TileFlag, TileGrid } from '../world/grid';
 import { DROP_BACK, emptyHeightMap, heightAt, RAIL_X, setFlat, setRamp } from '../world/height';
 import { generateLakes } from '../world/lakes';

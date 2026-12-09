@@ -18,6 +18,10 @@ atsarginis išdėstymas (`fallback.ts`). `createFlatWorld` lieka testams (plokš
   `fork()` kiekvienam etapui; nepavykus – `seed + 1`, po to `fixedBridges` (fiksuota sėkla).
   `WorldData.theme` pasako, kuris; `sites` – miško, `lakes` – ežerų, `bridges` – tiltų užduočių
   vietos (kiti – `null`). Olos generatoriaus dar nėra – ji naudoja miško.
+- Bendra visiems generatoriams – `shared.ts`: `firstValid` (sėklos `seed`, `seed + 1`, … iki
+  `MAX_ATTEMPTS`, `GenError` tik praleidžia sėklą), `validOrCleared` / `clearDecor`,
+  `chokepointToward`, kelių ir terasų pagalbininkai, `worldHash`. Generatorius importuoja iš jo,
+  ne iš kito generatoriaus.
 - `WorldData.chokepoints` – siauros vietos, kurias taisyklė gali uždaryti (trukdis #5): tiltuose –
   tiltų įėjimai ir rampos su `guards` (užduotys, kurių tikslai tik už jų), miške – namelių durys,
   ežeruose – žvaigždės taškai. `laterFloor` – plytelės, kurias užduotis vėliau pavers grindimis.

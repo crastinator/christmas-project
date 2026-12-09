@@ -1,6 +1,6 @@
 import { createRng, type Rng } from '../core/rng';
 import { canReach, passableMask, reachable } from '../nav/reach';
-import { GenError, MAX_ATTEMPTS } from './generate';
+import { firstValid, GenError } from './shared';
 import { TileFlag, TileGrid } from './grid';
 import {
   dropSide,
@@ -113,17 +113,11 @@ interface Draft {
  * with seed + 1, then a fixed layout is used.
  */
 export function generateBridges(opts: { seed: number }): WorldData {
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const seed = (opts.seed + attempt) >>> 0;
-    try {
-      const d = build(seed);
-      const world = finish(d, opts.seed, false);
-      if (validateBridges(world)) return world;
-    } catch (err) {
-      if (!(err instanceof GenError)) console.error('Bridges generation failed', err);
-    }
-  }
-  return fixedBridges(opts.seed);
+  const generated = firstValid(opts.seed, 'Bridges', (seed) => {
+    const world = finish(build(seed), opts.seed, false);
+    return validateBridges(world) ? world : null;
+  });
+  return generated ?? fixedBridges(opts.seed);
 }
 
 /** The fixed layout: one known-good seed; `bridges.test.ts` checks it always validates. */

@@ -1,19 +1,23 @@
 import { createRng, type Rng } from '../core/rng';
 import type { PresentColor } from '../events/bus';
 import { canReach, passableMask, reachable } from '../nav/reach';
+import { TileFlag, TileGrid } from './grid';
+import { fbm } from './noise';
 import {
   angleGap,
   cheapestPath,
+  chokepointToward,
   clamp,
+  clearDecor,
+  type DecorDraft,
   dist,
+  firstValid,
   GenError,
-  MAX_ATTEMPTS,
   nearRoad,
   relax,
   smoothstep,
-} from './generate';
-import { TileFlag, TileGrid } from './grid';
-import { fbm } from './noise';
+  validOrCleared,
+} from './shared';
 import { facingCentre } from './templates';
 import type {
   Facing,
@@ -23,9 +27,7 @@ import type {
   LakeSites,
   Obstacle,
   Point,
-  PropSpawn,
   Rock,
-  TreeSpawn,
   WorldData,
 } from './types';
 
@@ -85,18 +87,14 @@ interface LakeShape extends Point {
   q: number;
 }
 
-interface Draft {
+interface Draft extends DecorDraft {
   seed: number;
   grid: TileGrid;
   levels: Uint8Array;
   spawn: Point;
   rocks: Rock[];
-  obstacles: Obstacle[];
   protectedTiles: Set<number>;
-  trees: TreeSpawn[];
-  props: PropSpawn[];
   lakes: LakeSites;
-  decor: Set<Obstacle>;
 }
 
 /**
@@ -106,18 +104,11 @@ interface Draft {
  * failed seeds retry with seed + 1, then the hand-made layout is used.
  */
 export function generateLakes(opts: { seed: number }): WorldData {
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const seed = (opts.seed + attempt) >>> 0;
-    try {
-      const draft = build(seed, null);
-      if (validateLakes(draft) || (clearDecor(draft) && validateLakes(draft))) {
-        return finish(draft, opts.seed, false);
-      }
-    } catch (err) {
-      if (!(err instanceof GenError)) console.error('Lakes generation failed', err);
-    }
-  }
-  return fixedLakes(opts.seed);
+  const generated = firstValid(opts.seed, 'Lakes', (seed) => {
+    const draft = build(seed, null);
+    return validOrCleared(draft, validateLakes) ? finish(draft, opts.seed, false) : null;
+  });
+  return generated ?? fixedLakes(opts.seed);
 }
 
 /** The hand-made lakes: fixed places, no noise; `lakes.test.ts` checks it always validates. */
@@ -155,34 +146,13 @@ function finish(d: Draft, seed: number, fallback: boolean): WorldData {
     lakes: d.lakes,
     bridges: null,
     // The star's points: the pattern needs every one of them.
-    chokepoints: d.lakes.star.points.map((p) => {
-      const dx = p.x - d.lakes.star.x;
-      const dz = p.z - d.lakes.star.z;
-      const len = Math.hypot(dx, dz) || 1;
-      return {
-        kind: 'site' as const,
-        x: p.x,
-        z: p.z,
-        tile: d.grid.worldToIndex(p.x, p.z),
-        dirX: -dx / len,
-        dirZ: -dz / len,
-        guards: ['star'],
-      };
-    }),
+    chokepoints: d.lakes.star.points.map((p) =>
+      chokepointToward(d.grid, 'site', p, d.lakes.star, ['star']),
+    ),
     laterFloor: [],
     heights: null,
     fallback,
   };
-}
-
-function clearDecor(d: Draft): boolean {
-  if (d.decor.size === 0) return false;
-  d.obstacles = d.obstacles.filter((o) => !d.decor.has(o));
-  const at = (p: Point): boolean => [...d.decor].some((o) => o.x === p.x && o.z === p.z);
-  d.trees = d.trees.filter((t) => !at(t));
-  d.props = d.props.filter((p) => !at(p));
-  d.decor.clear();
-  return true;
 }
 
 function polar(c: Point, a: number, r: number): Point {

@@ -1,8 +1,23 @@
-import { createRng, hash32, type Rng } from '../core/rng';
+import { createRng, type Rng } from '../core/rng';
 import { canReach, passableMask, reachable } from '../nav/reach';
 import { FALLBACK_LAYOUT } from './fallback';
 import { TileFlag, TileGrid } from './grid';
 import { fbm } from './noise';
+import {
+  angleGap,
+  cheapestPath,
+  chokepointToward,
+  clamp,
+  clearDecor,
+  type DecorDraft,
+  dist,
+  firstValid,
+  GenError,
+  nearRoad,
+  relax,
+  smoothstep,
+  validOrCleared,
+} from './shared';
 import { BELL_GROVE, facingCentre, place, REINDEER_PEN, SITE_DISTANCE, VILLAGE } from './templates';
 import type {
   Facing,
@@ -13,14 +28,12 @@ import type {
   Point,
   PropSpawn,
   Rock,
-  TreeSpawn,
   WorldData,
 } from './types';
 
 /** Height of one terrace level, metres (PLAN §3.7). */
 export const TERRACE_STEP = 0.5;
 const DEFAULT_RADIUS = 11;
-export const MAX_ATTEMPTS = 20;
 /** The elf always starts on the plaza, south of the tree. */
 export const SPAWN: Point = { x: 0, z: 2 };
 /** How close the elf must get to use something (also the validation radius). */
@@ -36,7 +49,7 @@ export interface WorldGenOptions {
 }
 
 /** The world while it is being built; hooks may change anything before `validate`. */
-export interface WorldDraft {
+export interface WorldDraft extends DecorDraft {
   seed: number;
   grid: TileGrid;
   levels: Uint8Array;
@@ -46,13 +59,8 @@ export interface WorldDraft {
   tree: Point;
   houses: House[];
   rocks: Rock[];
-  obstacles: Obstacle[];
   protectedTiles: Set<number>;
-  trees: TreeSpawn[];
-  props: PropSpawn[];
   sites: GoalSites;
-  /** Obstacles that are only decoration (floor firs, stumps): dropped if they block the way. */
-  decor: Set<Obstacle>;
 }
 
 export interface WorldGenHook {
@@ -68,8 +76,6 @@ export interface FixedLayout {
   houseAngles: [number, number, number];
 }
 
-export class GenError extends Error {}
-
 /** Collision radius of the solid props (their model's footprint). */
 const PROP_RADIUS = { hay: 0.4, logs: 0.4, sled: 0.35 } as const;
 
@@ -83,20 +89,12 @@ export function generateWorld(
   hooks: readonly WorldGenHook[] = [],
 ): WorldData {
   const radius = opts.radius ?? DEFAULT_RADIUS;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const seed = (opts.seed + attempt) >>> 0;
-    try {
-      const draft = buildDraft(seed, radius, opts.terraceLevels ?? 4, null);
-      applyHooks(draft, hooks);
-      if (validate(draft) || (clearDecor(draft) && validate(draft))) {
-        return finish(draft, opts.seed, false);
-      }
-    } catch (err) {
-      // A failed seed or a rule hook that threw (its half-edited draft is dropped): next seed.
-      if (!(err instanceof GenError)) console.error('World generation failed', err);
-    }
-  }
-  return fixedWorld(opts.seed, radius);
+  const generated = firstValid(opts.seed, 'World', (seed) => {
+    const draft = buildDraft(seed, radius, opts.terraceLevels ?? 4, null);
+    applyHooks(draft, hooks);
+    return validOrCleared(draft, validate) ? finish(draft, opts.seed, false) : null;
+  });
+  return generated ?? fixedWorld(opts.seed, radius);
 }
 
 /** The hand-made layout: same templates, fixed angles, a plain ring of wooded hills. */
@@ -111,17 +109,6 @@ export function fixedWorld(seed: number, radius = DEFAULT_RADIUS): WorldData {
   }
   if (!validate(draft)) clearDecor(draft);
   return finish(draft, seed, true);
-}
-
-/** Removes decorative obstacles (and their trees and props); returns whether any were removed. */
-function clearDecor(d: WorldDraft): boolean {
-  if (d.decor.size === 0) return false;
-  d.obstacles = d.obstacles.filter((o) => !d.decor.has(o));
-  const at = (p: Point): boolean => [...d.decor].some((o) => o.x === p.x && o.z === p.z);
-  d.trees = d.trees.filter((t) => !at(t));
-  d.props = d.props.filter((p) => !at(p));
-  d.decor.clear();
-  return true;
 }
 
 function finish(d: WorldDraft, seed: number, fallback: boolean): WorldData {
@@ -142,20 +129,7 @@ function finish(d: WorldDraft, seed: number, fallback: boolean): WorldData {
     lakes: null,
     bridges: null,
     // Each house door: the presents goal needs every one of them.
-    chokepoints: d.houses.map((h) => {
-      const dx = h.x - h.door.x;
-      const dz = h.z - h.door.z;
-      const len = Math.hypot(dx, dz) || 1;
-      return {
-        kind: 'door' as const,
-        x: h.door.x,
-        z: h.door.z,
-        tile: d.grid.worldToIndex(h.door.x, h.door.z),
-        dirX: dx / len,
-        dirZ: dz / len,
-        guards: ['presents'],
-      };
-    }),
+    chokepoints: d.houses.map((h) => chokepointToward(d.grid, 'door', h.door, h, ['presents'])),
     laterFloor: [],
     heights: null,
     fallback,
@@ -372,11 +346,6 @@ function polarFacing(a: number, d: number): Facing {
   return { x, z, rotY: facingCentre(x, z) };
 }
 
-export function angleGap(a: number, b: number): number {
-  const d = Math.abs(((a - b) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  return Math.min(d, Math.PI * 2 - d);
-}
-
 function pickHouseAngles(rng: Rng, siteAngles: readonly number[]): [number, number, number] {
   const candidates = rng.shuffle(Array.from({ length: 36 }, (_, k) => (k / 36) * Math.PI * 2));
   const out: number[] = [];
@@ -407,76 +376,6 @@ function pickPond(
   if (best < 0 || bestGap < 0.55) return null;
   const d = fixed ? 7 : rng.range(6.4, 7.4);
   return { x: Math.cos(best) * d, z: Math.sin(best) * d, r: fixed ? 1.5 : rng.range(1.3, 1.8) };
-}
-
-/** Lowers tiles until neighbouring terraces differ by at most one level. */
-export function relax(grid: TileGrid, levels: Uint8Array): void {
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const i of grid.indices()) {
-      const p = grid.pos(i);
-      let min = 255;
-      for (const [dx, dz] of NEIGHBOURS) {
-        if (!grid.inGlobe(p.x + dx, p.z + dz)) continue;
-        min = Math.min(min, levels[grid.idx(p.x + dx, p.z + dz)] ?? 0);
-      }
-      if ((levels[i] ?? 0) > min + 1) {
-        levels[i] = min + 1;
-        changed = true;
-      }
-    }
-  }
-}
-
-const NEIGHBOURS = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
-/** Dijkstra over tiles: the floor costs 1, cutting through a plateau 8 per level (+ extraCost). */
-export function cheapestPath(
-  grid: TileGrid,
-  levels: Uint8Array,
-  from: Point,
-  to: Point,
-  extraCost: (idx: number) => number = () => 0,
-): number[] {
-  const start = grid.worldToIndex(from.x, from.z);
-  const goal = grid.worldToIndex(to.x, to.z);
-  if (start < 0 || goal < 0) throw new GenError('road end outside the globe');
-  const dist = new Float64Array(grid.flags.length).fill(Infinity);
-  const prev = new Int32Array(grid.flags.length).fill(-1);
-  const done = new Uint8Array(grid.flags.length);
-  dist[start] = 0;
-  for (;;) {
-    let cur = -1;
-    let best = Infinity;
-    for (const i of grid.indices()) {
-      if (!done[i] && (dist[i] ?? Infinity) < best) {
-        best = dist[i] ?? Infinity;
-        cur = i;
-      }
-    }
-    if (cur < 0) throw new GenError('no road');
-    if (cur === goal) break;
-    done[cur] = 1;
-    const p = grid.pos(cur);
-    for (const [dx, dz] of NEIGHBOURS) {
-      if (!grid.inGlobe(p.x + dx, p.z + dz)) continue;
-      const j = grid.idx(p.x + dx, p.z + dz);
-      const cost = 1 + (levels[j] ?? 0) * 8 + extraCost(j);
-      if (best + cost < (dist[j] ?? Infinity)) {
-        dist[j] = best + cost;
-        prev[j] = cur;
-      }
-    }
-  }
-  const path: number[] = [];
-  for (let i = goal; i >= 0; i = prev[i] ?? -1) path.push(i);
-  return path;
 }
 
 /** Three present hiding places, one per third of the globe, near the trees; plus spares. */
@@ -565,21 +464,6 @@ function placeForest(d: WorldDraft, rng: Rng, clearings: readonly Point[]): void
     d.obstacles.push(o);
     d.decor.add(o);
   }
-}
-
-export function nearRoad(grid: TileGrid, x: number, z: number, gap: number): boolean {
-  const t = grid.worldToTile(x, z);
-  if (!t) return false;
-  for (let dz = -2; dz <= 2; dz++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      if (!grid.inGlobe(t.x + dx, t.z + dz)) continue;
-      const i = grid.idx(t.x + dx, t.z + dz);
-      if (!grid.has(i, TileFlag.Road)) continue;
-      const c = grid.tileCenter(t.x + dx, t.z + dz);
-      if (Math.abs(c.x - x) < 0.5 + gap && Math.abs(c.z - z) < 0.5 + gap) return true;
-    }
-  }
-  return false;
 }
 
 const ROCK_CLEARANCE = 1.2;
@@ -764,48 +648,4 @@ export function validate(
     ...sites.presentSpots.map((p): [Point, number] => [p, 0.6]),
   ];
   return must.every(([p, r]) => canReach(grid, reach, p, r));
-}
-
-export function dist(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
-export function smoothstep(a: number, b: number, x: number): number {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-export function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v));
-}
-
-/** Stable per-seed identity of a generated world, for determinism tests. */
-export function worldHash(w: WorldData): number {
-  const parts: number[] = [w.seed, w.fallback ? 1 : 0];
-  w.levels.forEach((l) => parts.push(l));
-  w.grid.flags.forEach((f) => parts.push(f));
-  for (const o of w.obstacles) parts.push(o.x, o.z, o.r);
-  for (const t of w.trees) parts.push(t.x, t.z, t.variant, t.scale);
-  for (const p of w.props) parts.push(p.x, p.z, p.rotY);
-  if (w.sites) for (const p of w.sites.presentSpots) parts.push(p.x, p.z);
-  if (w.lakes) {
-    for (const b of w.lakes.blocks) parts.push(b.x, b.z);
-    for (const p of w.lakes.star.points) parts.push(p.x, p.z);
-    parts.push(w.lakes.letter.x, w.lakes.letter.z, w.lakes.shelter.rotY);
-  }
-  if (w.bridges) {
-    for (const p of w.bridges.pillars) parts.push(p.x0, p.z0, p.x1, p.z1, p.level, p.top, p.ramp);
-    for (const b of w.bridges.bridges) parts.push(b.from, b.to, b.fragile ? 1 : 0, ...b.tiles);
-    for (const p of [...w.bridges.planks, ...w.bridges.beacons, w.bridges.letter]) {
-      parts.push(p.x, p.z);
-    }
-  }
-  if (w.heights) {
-    w.heights.corners.forEach((c) => parts.push(c));
-    w.heights.drops.forEach((d, i) => {
-      if (d) parts.push(i, d);
-    });
-  }
-  for (const h of w.houses) parts.push(h.x, h.z, h.rotY, h.variant);
-  return hash32(...parts);
 }

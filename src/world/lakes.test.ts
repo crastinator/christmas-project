@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { worldHash } from './generate';
+import { worldHash } from './shared';
 import { TileFlag } from './grid';
 import { fixedLakes, generateLakes, LAKES, LAKES_RADIUS, validateLakes } from './lakes';
 import type { LakeSites, Point, WorldData } from './types';

@@ -1,13 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TileFlag } from './grid';
-import {
-  fixedWorld,
-  generateWorld,
-  SPAWN,
-  validate,
-  worldHash,
-  type WorldGenHook,
-} from './generate';
+import { fixedWorld, generateWorld, SPAWN, validate, type WorldGenHook } from './generate';
+import { worldHash } from './shared';
 import { VILLAGE } from './templates';
 import type { GoalSites, WorldData } from './types';
 

@@ -8,7 +8,7 @@ import {
   generateBridges,
   validateBridges,
 } from './bridges';
-import { worldHash } from './generate';
+import { worldHash } from './shared';
 import { TileFlag } from './grid';
 import { dropSide, edgeOpen, heightAt, RAIL_X, RAIL_Z } from './height';
 import { themeForGlobe } from './themes';
