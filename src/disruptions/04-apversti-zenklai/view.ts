@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
-import { disposeTree } from '../../render/dispose';
-import { loadModels } from '../../render/kit';
 import type { RuleViewContext } from '../../rules/rule';
 import type { SimClock } from '../../sim/clock';
 import type { Sign, SignSwap } from './logic';
@@ -17,45 +15,33 @@ export function setupSignView(
   signs: readonly Sign[],
   swap: SignSwap,
   clock: SimClock,
-  own: (dispose: () => void) => void,
   height: (x: number, z: number) => number = () => 0,
 ): void {
   const root = new THREE.Group();
   root.name = 'Reversed_Signs';
   view.addToWorld(root);
-  let alive = true;
-  own(() => {
-    alive = false;
-    disposeTree(root);
-  });
   const heads: THREE.Object3D[] = [];
   const glows: THREE.MeshStandardMaterial[] = [];
-  void loadModels(import.meta.env.BASE_URL).then(
-    ({ kit }) => {
-      if (!alive) return;
-      for (const s of signs) {
-        const sign = kit.compact('Road_Sign', ['Road_Sign_Head']);
-        sign.position.set(s.x, height(s.x, s.z), s.z);
-        sign.scale.setScalar(SCALE);
-        // The optimised kit centres the board on itself: turn it about the post instead.
-        const board = sign.getObjectByName('Road_Sign_Head');
-        const pivot = new THREE.Group();
-        pivot.name = 'Road_Sign_Pivot';
-        sign.add(pivot);
-        if (board) pivot.add(board);
-        board?.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return;
-          const m = o.material as THREE.Material;
-          if (m instanceof THREE.MeshStandardMaterial && m.name.endsWith('_glow')) glows.push(m);
-        });
-        heads.push(pivot);
-        root.add(sign);
-      }
-    },
-    () => {
-      // The app reports a failed kit load; the simulation still swaps the controls.
-    },
-  );
+  view.withModels(({ kit }) => {
+    for (const s of signs) {
+      const sign = kit.compact('Road_Sign', ['Road_Sign_Head']);
+      sign.position.set(s.x, height(s.x, s.z), s.z);
+      sign.scale.setScalar(SCALE);
+      // The optimised kit centres the board on itself: turn it about the post instead.
+      const board = sign.getObjectByName('Road_Sign_Head');
+      const pivot = new THREE.Group();
+      pivot.name = 'Road_Sign_Pivot';
+      sign.add(pivot);
+      if (board) pivot.add(board);
+      board?.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const m = o.material as THREE.Material;
+        if (m instanceof THREE.MeshStandardMaterial && m.name.endsWith('_glow')) glows.push(m);
+      });
+      heads.push(pivot);
+      root.add(sign);
+    }
+  });
 
   let seenTouches = swap.touches;
   let spinStart = -Infinity;

@@ -55,7 +55,15 @@ const raktoDalys: RuleDef = {
         ctx.scheduler.after(UNLOCK_TIME, open);
       },
     });
-    showGate(ctx, layout, state);
+    if (ctx.view) {
+      const src = {
+        world: ctx.world,
+        player: ctx.player,
+        clock: ctx.clock,
+        inDrift: (x: number, z: number) => ctx.zones.any(x, z, 'drift'),
+      };
+      showGate(ctx.view, src, layout, state);
+    }
   },
 };
 

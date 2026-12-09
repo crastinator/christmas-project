@@ -54,17 +54,10 @@ const varvekliai: RuleDef = {
     });
 
     if (ctx.view) {
-      setupIcicleView(
-        ctx.view,
-        icicles,
-        {
-          clock: ctx.clock,
-          hitNotice: () => ctx.clock.tick - lastHit < HIT_NOTICE_TICKS,
-        },
-        (fn) => {
-          ctx.own(fn);
-        },
-      );
+      setupIcicleView(ctx.view, icicles, {
+        clock: ctx.clock,
+        hitNotice: () => ctx.clock.tick - lastHit < HIT_NOTICE_TICKS,
+      });
     }
   },
 };

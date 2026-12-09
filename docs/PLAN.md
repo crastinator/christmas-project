@@ -812,16 +812,19 @@ export interface RuleContext {
 }
 
 export interface RuleViewContext {
-  addToWorld(obj: Object3D): void;
+  addToWorld(obj: Object3D): void; // removed and GPU-freed at teardown (shared kit kept)
   addIndicator(ind: HudIndicator): void;
   onFrame(fn: (alpha: number) => void): void;
+  withModels(fn: (models: Models) => void): void; // never runs once the rule is off
   // later: post-fx slots, camera modifiers, audio, particles, Grinch lines
 }
 ```
 
 Viskas, kas registruojama per `RuleContext`, sekama taisyklės `Disposer`, todėl **išvalymas
 automatinis**: taisyklę galima įjungti / išjungti gyvai iš derinimo skydelio ir ji neturi palikti
-pėdsakų. Testai tai tikrina (stat'ai, zonos, žingsnio kabliukai grįžta į pradinę būseną).
+pėdsakų. Testai tai tikrina (stat'ai, zonos, žingsnio kabliukai grįžta į pradinę būseną; vaizdo
+objektai pašalinti ir jų geometrijos, medžiagos ir tekstūros atlaisvintos). Trukdžio vaizdas
+modelių nekrauna pats – tik per `withModels`.
 
 `RuleManager`: `all()`, `activeIds()`, `isActive(id)`, `unlockedFor(globeIndex)`,
 `activate(id)`, `deactivate(id)`.

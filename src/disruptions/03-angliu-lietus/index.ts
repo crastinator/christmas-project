@@ -30,15 +30,7 @@ const angliuLietus: RuleDef = {
     });
 
     if (ctx.view) {
-      setupCoalView(
-        ctx.view,
-        rain,
-        ctx.clock,
-        (cleanup) => {
-          ctx.own(cleanup);
-        },
-        (x, z) => heightAt(ctx.world, x, z),
-      );
+      setupCoalView(ctx.view, rain, ctx.clock, (x, z) => heightAt(ctx.world, x, z));
     }
   },
 };
