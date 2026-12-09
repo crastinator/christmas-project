@@ -38,7 +38,6 @@ export function setupDriftView(
   world: WorldData,
   drifts: readonly (readonly number[])[],
   src: DriftViewSource,
-  own: (dispose: () => void) => void,
 ): void {
   const tileSet = new Set(drifts.flat());
   const tiles = [...tileSet];
@@ -50,30 +49,17 @@ export function setupDriftView(
   const normal = new THREE.Vector3();
   const yaw = new THREE.Quaternion();
 
-  const track = <T extends THREE.BufferGeometry | THREE.Material | THREE.InstancedMesh>(
-    res: T,
-  ): T => {
-    own(() => {
-      res.dispose();
-    });
-    return res;
-  };
-
   if (tiles.length > 0) {
-    const mounds = track(
-      new THREE.InstancedMesh(
-        track(new THREE.SphereGeometry(MOUND_RADIUS, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2)),
-        track(
-          new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            emissive: SNOW_EMISSIVE,
-            emissiveIntensity: 0.25,
-            roughness: 0.6,
-            flatShading: true,
-          }),
-        ),
-        tiles.length,
-      ),
+    const mounds = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(MOUND_RADIUS, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: SNOW_EMISSIVE,
+        emissiveIntensity: 0.25,
+        roughness: 0.6,
+        flatShading: true,
+      }),
+      tiles.length,
     );
     mounds.receiveShadow = true;
     mounds.castShadow = true;
@@ -88,20 +74,16 @@ export function setupDriftView(
     view.addToWorld(mounds);
   }
 
-  const printGeo = track(new THREE.CircleGeometry(0.09, 8).rotateX(-Math.PI / 2));
-  const prints = track(
-    new THREE.InstancedMesh(
-      printGeo,
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          emissive: SNOW_EMISSIVE,
-          emissiveIntensity: 0.25,
-          roughness: 1,
-        }),
-      ),
-      MAX_PRINTS,
-    ),
+  const printGeo = new THREE.CircleGeometry(0.09, 8).rotateX(-Math.PI / 2);
+  const prints = new THREE.InstancedMesh(
+    printGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: SNOW_EMISSIVE,
+      emissiveIntensity: 0.25,
+      roughness: 1,
+    }),
+    MAX_PRINTS,
   );
   prints.frustumCulled = false;
   const printBirth = new Float64Array(MAX_PRINTS).fill(-Infinity);
@@ -115,14 +97,10 @@ export function setupDriftView(
   let nextPrint = 0;
   view.addToWorld(prints);
 
-  const puffs = track(
-    new THREE.InstancedMesh(
-      track(new THREE.IcosahedronGeometry(0.07, 0)),
-      track(
-        new THREE.MeshStandardMaterial({ color: PALETTE.snow, roughness: 0.9, flatShading: true }),
-      ),
-      PUFF_POOL,
-    ),
+  const puffs = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.07, 0),
+    new THREE.MeshStandardMaterial({ color: PALETTE.snow, roughness: 0.9, flatShading: true }),
+    PUFF_POOL,
   );
   puffs.frustumCulled = false;
   const puffBirth = new Float64Array(PUFF_POOL).fill(-Infinity);

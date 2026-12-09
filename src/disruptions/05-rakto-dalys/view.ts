@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { t } from '../../i18n';
-import { disposeTree } from '../../render/dispose';
-import { loadModels } from '../../render/kit';
-import type { RuleContext } from '../../rules/rule';
+import type { PlayerView, RuleViewContext } from '../../rules/rule';
+import type { SimClock } from '../../sim/clock';
 import { heightAt } from '../../world/height';
+import type { WorldData } from '../../world/types';
 import { KEY_PARTS, type GateLayout } from './logic';
 
 /** What the rule shares with its view; times are simulation seconds. */
@@ -14,6 +14,14 @@ export interface GateState {
   unlockedAt: number | null;
   /** +1: the leaves swing towards the gate's +dir side (away from the elf), -1 the other way. */
   side: 1 | -1;
+}
+
+export interface GateViewSource {
+  readonly world: WorldData;
+  readonly player: PlayerView;
+  readonly clock: SimClock;
+  /** Whether a drift covers (x, z). */
+  inDrift(x: number, z: number): boolean;
 }
 
 const PART_SCALE = 1.7;
@@ -54,17 +62,15 @@ const easeOut = (k: number): number => 1 - (1 - k) ** 3;
 /** Ease out with a little overshoot: heavy iron leaves bounce on their hinges. */
 const easeOutBack = (k: number): number => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
-export function showGate(ctx: RuleContext, layout: GateLayout, state: GateState): void {
-  const view = ctx.view;
-  if (!view) return;
+export function showGate(
+  view: RuleViewContext,
+  src: GateViewSource,
+  layout: GateLayout,
+  state: GateState,
+): void {
   const root = new THREE.Group();
   root.name = 'Key_Gate';
   view.addToWorld(root);
-  let alive = true;
-  ctx.own(() => {
-    alive = false;
-    disposeTree(root);
-  });
   view.addIndicator({
     id: 'key-parts',
     text: () => {
@@ -72,12 +78,12 @@ export function showGate(ctx: RuleContext, layout: GateLayout, state: GateState)
       if (state.held.size === KEY_PARTS) return t('hud.keyGateGo');
       return t('hud.keyParts', { n: state.held.size, total: KEY_PARTS });
     },
-    visible: () => state.unlockedAt === null || ctx.clock.time - state.unlockedAt < OPEN_NOTE,
+    visible: () => state.unlockedAt === null || src.clock.time - state.unlockedAt < OPEN_NOTE,
   });
 
-  const ground = (x: number, z: number): number => heightAt(ctx.world, x, z);
+  const ground = (x: number, z: number): number => heightAt(src.world, x, z);
   const elfAt = (lift: number, out: THREE.Vector3): THREE.Vector3 =>
-    out.set(ctx.player.x, ground(ctx.player.x, ctx.player.z) + lift, ctx.player.z);
+    out.set(src.player.x, ground(src.player.x, src.player.z) + lift, src.player.z);
 
   let gate: THREE.Group | null = null;
   let leafL: THREE.Object3D | null = null;
@@ -94,50 +100,44 @@ export function showGate(ctx: RuleContext, layout: GateLayout, state: GateState)
   const puff = snowPuff();
   root.add(puff.points);
 
-  void loadModels(import.meta.env.BASE_URL).then(
-    ({ kit }) => {
-      if (!alive) return;
-      gate = kit.compact('Gate', ['Gate_Door_L', 'Gate_Door_R', 'Gate_Lock', 'Gate_Shackle']);
-      const { x, z, dirX, dirZ, kind } = layout.gate;
-      gate.position.set(x, ground(x, z), z);
-      gate.rotation.y = Math.atan2(dirX, dirZ);
-      // A house doorway is wider: stretch across, but keep x and z alike so the leaves turn true.
-      if (kind === 'door') gate.scale.set(1.75, 1.3, 1.75);
-      // The optimised kit centres every node on its mesh: turn the parts about their real
-      // hinges (the leaves' pillar edges) and middles instead (art/blender/kit.py).
-      leafL = pivotAt(gate, 'Gate_Door_L', -LEAF_HINGE, 0);
-      leafR = pivotAt(gate, 'Gate_Door_R', LEAF_HINGE, 0);
-      lock = pivotAt(gate, 'Gate_Lock', 0, LOCK_MIDDLE);
-      shackle = pivotAt(gate, 'Gate_Shackle', 0, SHACKLE_MIDDLE);
-      if (lock) lockHome.copy(lock.position);
-      if (shackle) shackleHome.copy(shackle.position);
-      root.add(gate);
-      gate.updateMatrixWorld(true);
-      lockAt.set(0, 0.45, 0);
-      gate.localToWorld(lockAt);
-      root.worldToLocal(lockAt);
-      layout.parts.forEach((p, i) => {
-        const part = kit.compact(`Key_Part_${i + 1}`);
-        part.position.set(p.x, partHeight(p.x, p.z), p.z);
-        part.scale.setScalar(PART_SCALE);
-        parts.push(part);
-        root.add(part);
-        const flier = kit.compact(`Key_Part_${i + 1}`);
-        flier.visible = false;
-        fliers.push(flier);
-        root.add(flier);
-      });
-    },
-    () => {
-      // The app reports a failed kit load; the simulation still owns the gate and keys.
-    },
-  );
+  view.withModels(({ kit }) => {
+    gate = kit.compact('Gate', ['Gate_Door_L', 'Gate_Door_R', 'Gate_Lock', 'Gate_Shackle']);
+    const { x, z, dirX, dirZ, kind } = layout.gate;
+    gate.position.set(x, ground(x, z), z);
+    gate.rotation.y = Math.atan2(dirX, dirZ);
+    // A house doorway is wider: stretch across, but keep x and z alike so the leaves turn true.
+    if (kind === 'door') gate.scale.set(1.75, 1.3, 1.75);
+    // The optimised kit centres every node on its mesh: turn the parts about their real
+    // hinges (the leaves' pillar edges) and middles instead (art/blender/kit.py).
+    leafL = pivotAt(gate, 'Gate_Door_L', -LEAF_HINGE, 0);
+    leafR = pivotAt(gate, 'Gate_Door_R', LEAF_HINGE, 0);
+    lock = pivotAt(gate, 'Gate_Lock', 0, LOCK_MIDDLE);
+    shackle = pivotAt(gate, 'Gate_Shackle', 0, SHACKLE_MIDDLE);
+    if (lock) lockHome.copy(lock.position);
+    if (shackle) shackleHome.copy(shackle.position);
+    root.add(gate);
+    gate.updateMatrixWorld(true);
+    lockAt.set(0, 0.45, 0);
+    gate.localToWorld(lockAt);
+    root.worldToLocal(lockAt);
+    layout.parts.forEach((p, i) => {
+      const part = kit.compact(`Key_Part_${i + 1}`);
+      part.position.set(p.x, partHeight(p.x, p.z), p.z);
+      part.scale.setScalar(PART_SCALE);
+      parts.push(part);
+      root.add(part);
+      const flier = kit.compact(`Key_Part_${i + 1}`);
+      flier.visible = false;
+      fliers.push(flier);
+      root.add(flier);
+    });
+  });
 
   const from = new THREE.Vector3();
   const to = new THREE.Vector3();
-  let lastTime = ctx.clock.time;
+  let lastTime = src.clock.time;
   view.onFrame(() => {
-    const now = ctx.clock.time;
+    const now = src.clock.time;
     const dt = Math.max(0, now - lastTime);
     lastTime = now;
     parts.forEach((part, i) => {
@@ -160,7 +160,7 @@ export function showGate(ctx: RuleContext, layout: GateLayout, state: GateState)
 
   // Tight layouts can leave a part on a drift; keep it visible above the mound.
   function partHeight(x: number, z: number): number {
-    return ground(x, z) + (ctx.zones.any(x, z, 'drift') ? 0.45 : 0.12);
+    return ground(x, z) + (src.inDrift(x, z) ? 0.45 : 0.12);
   }
 
   /** Waiting parts spin in place; a picked one hops up into the elf and is gone. */

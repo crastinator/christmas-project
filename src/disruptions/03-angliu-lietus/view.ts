@@ -24,17 +24,8 @@ export function setupCoalView(
   view: RuleViewContext,
   rain: CoalRain,
   clock: SimClock,
-  own: (dispose: () => void) => void,
   height: (x: number, z: number) => number = () => 0,
 ): void {
-  const track = <T extends THREE.BufferGeometry | THREE.Material | THREE.InstancedMesh>(
-    res: T,
-  ): T => {
-    own(() => {
-      res.dispose();
-    });
-    return res;
-  };
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
@@ -42,7 +33,7 @@ export function setupCoalView(
   const axis = new THREE.Vector3(1, 0.4, 0.2).normalize();
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   const pool = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number): THREE.InstancedMesh => {
-    const mesh = track(new THREE.InstancedMesh(track(geo), track(mat), n));
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
     mesh.frustumCulled = false;
     for (let i = 0; i < n; i++) mesh.setMatrixAt(i, hidden);
     view.addToWorld(mesh);

@@ -43,16 +43,7 @@ const apverstiZenklai: RuleDef = {
     });
 
     if (ctx.view) {
-      setupSignView(
-        ctx.view,
-        signs,
-        swap,
-        ctx.clock,
-        (cleanup) => {
-          ctx.own(cleanup);
-        },
-        (x, z) => heightAt(ctx.world, x, z),
-      );
+      setupSignView(ctx.view, signs, swap, ctx.clock, (x, z) => heightAt(ctx.world, x, z));
     }
   },
 };

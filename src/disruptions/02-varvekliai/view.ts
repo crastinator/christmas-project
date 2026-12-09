@@ -26,77 +26,56 @@ export function setupIcicleView(
   view: RuleViewContext,
   icicles: readonly Icicle[],
   src: IcicleViewSource,
-  own: (dispose: () => void) => void,
 ): void {
   if (icicles.length === 0) return;
-  const track = <T extends THREE.BufferGeometry | THREE.Material | THREE.InstancedMesh>(
-    res: T,
-  ): T => {
-    own(() => {
-      res.dispose();
-    });
-    return res;
-  };
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   // A unit cone hanging from its base at the origin, tip at y = -1.
-  const spikeGeo = track(new THREE.ConeGeometry(0.13, 1, 6).rotateX(Math.PI).translate(0, -0.5, 0));
-  const spikes = track(
-    new THREE.InstancedMesh(
-      spikeGeo,
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xdff4ff,
-          emissive: 0x9ad6ff,
-          emissiveIntensity: 0.9,
-          roughness: 0.15,
-          metalness: 0.1,
-          transparent: true,
-          opacity: 0.88,
-          flatShading: true,
-        }),
-      ),
-      icicles.length * CLUSTER.length,
-    ),
+  const spikeGeo = new THREE.ConeGeometry(0.13, 1, 6).rotateX(Math.PI).translate(0, -0.5, 0);
+  const spikes = new THREE.InstancedMesh(
+    spikeGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xdff4ff,
+      emissive: 0x9ad6ff,
+      emissiveIntensity: 0.9,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.88,
+      flatShading: true,
+    }),
+    icicles.length * CLUSTER.length,
   );
   spikes.castShadow = true;
   spikes.frustumCulled = false;
   view.addToWorld(spikes);
 
-  const markers = track(
-    new THREE.InstancedMesh(
-      track(new THREE.RingGeometry(HIT_RADIUS * 0.55, HIT_RADIUS, 24).rotateX(-Math.PI / 2)),
-      track(
-        new THREE.MeshBasicMaterial({
-          color: 0x2a3d6e,
-          transparent: true,
-          opacity: 0.55,
-          depthWrite: false,
-        }),
-      ),
-      icicles.length,
-    ),
+  const markers = new THREE.InstancedMesh(
+    new THREE.RingGeometry(HIT_RADIUS * 0.55, HIT_RADIUS, 24).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x2a3d6e,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    }),
+    icicles.length,
   );
   markers.frustumCulled = false;
   markers.renderOrder = 1;
   view.addToWorld(markers);
 
-  const shards = track(
-    new THREE.InstancedMesh(
-      track(new THREE.TetrahedronGeometry(0.06, 0)),
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xe4f6ff,
-          emissive: 0x7fc8ff,
-          emissiveIntensity: 0.6,
-          flatShading: true,
-        }),
-      ),
-      SHARD_POOL,
-    ),
+  const shards = new THREE.InstancedMesh(
+    new THREE.TetrahedronGeometry(0.06, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0xe4f6ff,
+      emissive: 0x7fc8ff,
+      emissiveIntensity: 0.6,
+      flatShading: true,
+    }),
+    SHARD_POOL,
   );
   shards.frustumCulled = false;
   for (let i = 0; i < SHARD_POOL; i++) shards.setMatrixAt(i, hidden);

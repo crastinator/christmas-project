@@ -49,9 +49,7 @@ const klampiosPusnys: RuleDef = {
         inDrift: () => ctx.zones.any(ctx.player.x, ctx.player.z, DRIFT_TAG),
         factor: () => factor,
       };
-      setupDriftView(ctx.view, ctx.world, drifts, src, (fn) => {
-        ctx.own(fn);
-      });
+      setupDriftView(ctx.view, ctx.world, drifts, src);
     }
   },
 };
