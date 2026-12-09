@@ -20,6 +20,16 @@ import { SnowPuff } from './snowPuff';
 import { disposeTree } from './dispose';
 import { orthoViewHeight } from './viewSize';
 
+const NO_LEVEL_HANDLES: LevelHandles = {
+  lamps: [],
+  tree: null,
+  houses: [],
+  bells: [],
+  stone: null,
+  reindeer: null,
+  flame: null,
+};
+
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const CAMERA_DISTANCE = 60;
 const VIEW_HEIGHT = 9.5;
@@ -99,8 +109,6 @@ export class GameView implements ViewHost {
   private readonly owned: THREE.Object3D[] = [];
   /** Seconds left of the interact gesture. */
   private interacting = 0;
-  /** Level objects the goals change (lamps, star, bells…). */
-  level: LevelHandles | null = null;
   /** Current (eased) camera azimuth; input is mapped relative to it. */
   azimuth = isoAzimuth(0);
 
@@ -158,32 +166,18 @@ export class GameView implements ViewHost {
     this.scene.add(globe.tilt);
     this.scene.background = globe.background;
     this.globe = globe;
-    if (sim.world.bridges) {
-      this.bridges = new BridgesView(sim, models.kit);
-      this.own(this.bridges.root);
-      this.level = {
-        lamps: [],
-        tree: null,
-        houses: [],
-        bells: [],
-        stone: null,
-        reindeer: null,
-        flame: null,
-      };
-    } else this.buildWorld(sim, models);
+    const level = this.buildLevel(sim, models);
     this.elf = models.elf.create();
     this.elf.actions.idle.play();
     // Yaw first, then the pitch of a fall about the elf's own side axis.
     this.elf.root.rotation.order = 'YXZ';
     this.own(this.elf.root, this.puff.mesh);
     this.clip = 'idle';
-    if (this.level) {
-      this.goals = new GoalView(sim, models.kit, this.level, this.elf.root);
-      this.own(this.goals.root);
-      if (sim.world.lakes) {
-        this.lakes = new LakesView(sim, models.kit, this.level.flame, this.worldRoot);
-        this.own(this.lakes.root);
-      }
+    this.goals = new GoalView(sim, models.kit, level, this.elf.root);
+    this.own(this.goals.root);
+    if (sim.world.lakes) {
+      this.lakes = new LakesView(sim, models.kit, level.flame, this.worldRoot);
+      this.own(this.lakes.root);
     }
     this.offs.push(
       sim.events.on('interact:done', () => {
@@ -268,7 +262,6 @@ export class GameView implements ViewHost {
     }
     this.globe = null;
     this.elf = null;
-    this.level = null;
     this.sim = null;
     this.landing = -1;
     this.backFromFall = -1;
@@ -566,9 +559,15 @@ export class GameView implements ViewHost {
     this.owned.push(...objects);
   }
 
-  private buildWorld(sim: Simulation, models: Models): void {
+  /** The level's meshes; returns the objects the goals change (none in the bridges globe). */
+  private buildLevel(sim: Simulation, models: Models): LevelHandles {
+    if (sim.world.bridges) {
+      this.bridges = new BridgesView(sim, models.kit);
+      this.own(this.bridges.root);
+      return NO_LEVEL_HANDLES;
+    }
     const { root, handles } = buildLevel(sim.world, models.kit);
     this.own(root);
-    this.level = handles;
+    return handles;
   }
 }
