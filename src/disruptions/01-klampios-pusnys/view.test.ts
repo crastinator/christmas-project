@@ -17,6 +17,7 @@ describe('trukdis-01 view', () => {
       addToWorld: (obj) => objects.push(obj),
       addIndicator: () => undefined,
       onFrame: (fn) => frames.push(fn),
+      withModels: () => undefined,
     };
     const owned: (() => void)[] = [];
     const player = { x: 0, z: 0 };

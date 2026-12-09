@@ -6,7 +6,7 @@ import { isoAzimuth } from '../input/iso';
 import type { HudIndicator, ViewHost } from '../rules/rule';
 import { PLAYER_ID, type Simulation } from '../sim/simulation';
 import type { Hud } from '../ui/hud';
-import type { ElfClip, ElfRig, Models } from './kit';
+import { loadModels, type ElfClip, type ElfRig, type Models } from './kit';
 import { BridgesView } from './bridgesView';
 import { GoalView } from './goalView';
 import { LakesView } from './lakesView';
@@ -17,7 +17,7 @@ import type { QualityProfile } from './quality';
 import { screenDim } from './screenDim';
 import { SHADOW_MAX_HALF, shadowHalfSize, snapToTexel } from './shadowFrame';
 import { SnowPuff } from './snowPuff';
-import { disposeTree } from './dispose';
+import { disposeTree, mountInto } from './dispose';
 import { orthoViewHeight } from './viewSize';
 
 const NO_LEVEL_HANDLES: LevelHandles = {
@@ -57,6 +57,7 @@ export class GameView implements ViewHost {
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   /** The level inside the globe; rules add their objects here. */
   readonly worldRoot = new THREE.Group();
+  readonly addToWorld = mountInto(this.worldRoot);
   private globe: GameGlobe | null = null;
   private readonly frameFns = new Set<(alpha: number) => void>();
   private elf: ElfRig | null = null;
@@ -292,11 +293,6 @@ export class GameView implements ViewHost {
     this.camStep += dir;
   }
 
-  addToWorld(obj: THREE.Object3D): () => void {
-    this.worldRoot.add(obj);
-    return () => obj.removeFromParent();
-  }
-
   addIndicator(ind: HudIndicator): () => void {
     return this.hud.addIndicator(ind);
   }
@@ -304,6 +300,21 @@ export class GameView implements ViewHost {
   onFrame(fn: (alpha: number) => void): () => void {
     this.frameFns.add(fn);
     return () => this.frameFns.delete(fn);
+  }
+
+  withModels(fn: (models: Models) => void): () => void {
+    let on = true;
+    loadModels(import.meta.env.BASE_URL).then(
+      (models) => {
+        if (on) fn(models);
+      },
+      () => {
+        // The app reports a failed load; a rule still works without its models.
+      },
+    );
+    return () => {
+      on = false;
+    };
   }
 
   render(alpha: number, frameDt: number): void {

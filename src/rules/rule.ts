@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import type { Rng } from '../core/rng';
+import type { Models } from '../render/kit';
 import type { EventHandler, EventKey, Events } from '../events/bus';
 import type { HookFn, HookKey } from '../events/hooks';
 import type { InputFrame, InputTransform } from '../input/actions';
@@ -38,16 +39,25 @@ export interface HudIndicator {
 
 /** Presentation hooks; undefined in headless runs and tests. */
 export interface RuleViewContext {
+  /**
+   * Shows `obj` in the level. At teardown it is removed and the GPU side of its geometries,
+   * materials and textures is freed (kit resources marked shared are kept).
+   */
   addToWorld(obj: Object3D): void;
   addIndicator(ind: HudIndicator): void;
   onFrame(fn: (alpha: number) => void): void;
+  /** Runs `fn` once the models have loaded; never if the rule is switched off first. */
+  withModels(fn: (models: Models) => void): void;
 }
 
 /** Implemented by the presentation layer; every call returns its undo. */
 export interface ViewHost {
+  /** The undo removes the object and frees its resources. */
   addToWorld(obj: Object3D): () => void;
   addIndicator(ind: HudIndicator): () => void;
   onFrame(fn: (alpha: number) => void): () => void;
+  /** The undo cancels `fn` if the models have not loaded yet. */
+  withModels(fn: (models: Models) => void): () => void;
 }
 
 export interface PlayerView {

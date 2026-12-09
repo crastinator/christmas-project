@@ -32,3 +32,17 @@ export function disposeTree(root: THREE.Object3D): void {
     }
   });
 }
+
+/**
+ * `addToWorld` for a parent: adds the object; the returned undo removes it and frees what
+ * `disposeTree` frees. The view and the rule leak test share it.
+ */
+export function mountInto(parent: THREE.Object3D): (obj: THREE.Object3D) => () => void {
+  return (obj) => {
+    parent.add(obj);
+    return () => {
+      obj.removeFromParent();
+      disposeTree(obj);
+    };
+  };
+}

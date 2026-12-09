@@ -173,6 +173,10 @@ export class RuleManager {
           live();
           d.add(view.onFrame(fn));
         },
+        withModels: (fn) => {
+          live();
+          d.add(view.withModels(fn));
+        },
       },
       events: {
         on: (key, fn) => {
