@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { DT } from '../core/loop';
 import { bowlFloor, GameGlobe } from '../globe/gameGlobe';
 import type { StringKey } from '../i18n';
-import { isoAzimuth } from '../input/iso';
 import type { HudIndicator, ViewHost } from '../rules/rule';
 import { PLAYER_ID, type Simulation } from '../sim/simulation';
 import type { Hud } from '../ui/hud';
@@ -17,6 +15,8 @@ import type { QualityProfile } from './quality';
 import { screenDim } from './screenDim';
 import { SHADOW_MAX_HALF, shadowHalfSize, snapToTexel } from './shadowFrame';
 import { SnowPuff } from './snowPuff';
+import { CameraFraming } from './cameraFraming';
+import { ElfMotion, type ElfPose } from './elfMotion';
 import { disposeTree, mountInto } from './dispose';
 import { orthoViewHeight } from './viewSize';
 
@@ -35,22 +35,7 @@ const CAMERA_DISTANCE = 60;
 const VIEW_HEIGHT = 9.5;
 const MOON_OFFSET = new THREE.Vector3(-12, 22, 8);
 const MOON_DIR = MOON_OFFSET.clone().normalize();
-/** Knocked over: seconds to hit the snow, seconds to get back up, how far he leans (rad). */
-const TUMBLE_FALL = 0.22;
-const TUMBLE_RISE = 0.35;
-const TUMBLE_PITCH = 1.35;
-/** Seconds of the landing at the end of the fly-in (docs/ISTORIJA.md K16). */
-const LANDING_TIME = 1.6;
 const ELF_FADE = 0.18;
-/** A hop down a ledge: m/s up at the start and the gravity that brings him down, m/s². */
-const HOP_UP = 1.6;
-const HOP_GRAVITY = 20;
-/** Size of the snow puff where a hop lands (1 = the landing from the fly-in). */
-const HOP_PUFF = 0.45;
-/** Metres above the bottom of the ball where a falling elf disappears, so none of him crosses it. */
-const ELF_SINK = 0.6;
-/** Seconds the elf drops back onto the ledge after a fall. */
-const BACK_DROP = 0.3;
 
 export class GameView implements ViewHost {
   readonly scene = new THREE.Scene();
@@ -62,12 +47,6 @@ export class GameView implements ViewHost {
   private readonly frameFns = new Set<(alpha: number) => void>();
   private elf: ElfRig | null = null;
   private clip: ElfClip = 'idle';
-  private readonly camTarget = new THREE.Vector3();
-  /** Metres above the ground while hopping down a ledge, its speed, and the last tick looked at. */
-  private hop = 0;
-  private hopVel = 0;
-  private hopTick = -1;
-  private camStep = 0;
   private sim: Simulation | null = null;
   private readonly hemi = new THREE.HemisphereLight(PALETTE.shadowBlue, PALETTE.night, 1.6);
   private readonly moon = new THREE.DirectionalLight(0xdfe8ff, 1.6);
@@ -76,42 +55,17 @@ export class GameView implements ViewHost {
   private dimOpacity = 0;
   private profile: QualityProfile | null = null;
   private reducedMotion = false;
-  /** 0 = gameplay framing on the elf, 1 = the whole globe in view. */
-  private zoomOut = 0;
   private shadowHalf = SHADOW_MAX_HALF;
   private readonly shadowOrigin = new THREE.Vector3();
-  private landingZoom = 0;
-  /** The player's own zoom (wheel, pinch, - / =): 0 = on the elf, 1 = the whole globe. */
-  private userZoomGoal = 0;
-  private userZoom = 0;
-  private landing = -1;
-  /** Seconds since a shake knocked the elf over (-1 = on his feet). */
-  private tumble = -1;
-  /** Simulation tick of the fall: the pose follows the sim's time, not the frame clock. */
-  private tumbleTick = 0;
-  private tumbleTime = 0;
-  private tumbleYaw = 0;
-  private tumblePuffed = false;
-  /** 0..1: the camera leaves the shake's wide view to watch the elf fall. */
-  private tumbleFocus = 0;
-  private tumbleShake = false;
-  /** The landing puff of this run has been thrown. */
-  private landed = true;
-  /** Seconds since the elf was put back after a fall into the abyss (-1 = none). */
-  private backFromFall = -1;
-  private puffAfterDrop = false;
   private aspect = 1;
   private goals: GoalView | null = null;
   private lakes: LakesView | null = null;
   private bridges: BridgesView | null = null;
-  private readonly offs: (() => void)[] = [];
   private readonly puff = new SnowPuff();
+  private readonly elfMotion = new ElfMotion();
+  private readonly framing = new CameraFraming();
   /** What attach() put into worldRoot; rule objects there belong to their rules. */
   private readonly owned: THREE.Object3D[] = [];
-  /** Seconds left of the interact gesture. */
-  private interacting = 0;
-  /** Current (eased) camera azimuth; input is mapped relative to it. */
-  azimuth = isoAzimuth(0);
 
   constructor(
     readonly renderer: THREE.WebGLRenderer,
@@ -135,6 +89,11 @@ export class GameView implements ViewHost {
     });
   }
 
+  /** Current (eased) camera azimuth; input is mapped relative to it. */
+  get azimuth(): number {
+    return this.framing.azimuth;
+  }
+
   setQuality(profile: QualityProfile): void {
     this.profile = profile;
     this.globe?.setSnowCount(profile.snow);
@@ -146,14 +105,13 @@ export class GameView implements ViewHost {
 
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on;
+    this.framing.setReducedMotion(on);
     this.globe?.setReducedMotion(on);
   }
 
   attach(sim: Simulation, models: Models, globeName: StringKey): void {
     this.detach();
     this.sim = sim;
-    this.hop = 0;
-    this.hopTick = -1;
     const globe = new GameGlobe(
       models.kit,
       sim.world.grid.radius,
@@ -180,51 +138,9 @@ export class GameView implements ViewHost {
       this.lakes = new LakesView(sim, models.kit, level.flame, this.worldRoot);
       this.own(this.lakes.root);
     }
-    this.offs.push(
-      sim.events.on('interact:done', () => {
-        this.interacting = 0.45;
-      }),
-      sim.events.on('player:respawn', (e) => {
-        if (e.reason !== 'fell') return;
-        this.backFromFall = 0;
-      }),
-      sim.events.on('player:tumble', (e) => {
-        this.tumble = 0;
-        this.tumbleTick = sim.clock.tick;
-        this.tumbleTime = e.time;
-        this.tumbleYaw = Math.atan2(e.dirX, e.dirZ);
-        this.tumblePuffed = false;
-      }),
-    );
-    this.camTarget.set(sim.player.x, sim.player.y, sim.player.z);
-  }
-
-  /**
-   * Hopping down a ledge (globe 3) the sim drops the elf a whole level in one tick; the view
-   * turns that into a short hop: a little up, then down with gravity, a puff where he lands.
-   * Returns the drawn height while hopping, else null.
-   */
-  private hopY(sim: Simulation, x: number, z: number, dt: number): number | null {
-    const p = sim.player;
-    if (sim.clock.tick !== this.hopTick) {
-      this.hopTick = sim.clock.tick;
-      const drop = p.prevY - p.y;
-      // A teleport (respawn, „Grįžti prie laužo“) moves far in one tick: no hop then.
-      const walked = Math.hypot(p.x - p.prevX, p.z - p.prevZ) < 0.2;
-      if (!sim.fall && walked && drop > 0.3 && this.backFromFall < 0) {
-        this.hop = drop;
-        this.hopVel = HOP_UP;
-      }
-    }
-    if (this.hop <= 0) return null;
-    this.hop += this.hopVel * dt;
-    this.hopVel -= HOP_GRAVITY * dt;
-    if (this.hop <= 0) {
-      this.hop = 0;
-      this.puff.start(x, p.y, z, HOP_PUFF);
-      return null;
-    }
-    return p.y + this.hop;
+    const abyss = sim.world.heights?.abyss ?? 0;
+    this.elfMotion.attach(sim, (x, z) => Math.max(-abyss, bowlFloor(globe.shape, x, z)));
+    this.framing.target.set(sim.player.x, sim.player.y, sim.player.z);
   }
 
   /** Compiles the attached globe's shaders in the background, during the fly-in. */
@@ -235,7 +151,6 @@ export class GameView implements ViewHost {
   /** Removes the previous run's globe and level (replay, another globe). */
   detach(): void {
     this.clearDim();
-    for (const off of this.offs.splice(0)) off();
     this.goals?.dispose();
     this.goals = null;
     this.lakes?.dispose();
@@ -264,33 +179,23 @@ export class GameView implements ViewHost {
     this.globe = null;
     this.elf = null;
     this.sim = null;
-    this.landing = -1;
-    this.backFromFall = -1;
-    this.tumble = -1;
-    this.tumbleFocus = 0;
-    this.tumbleShake = false;
-    this.zoomOut = 0;
-    this.landingZoom = 0;
-    this.userZoom = 0;
-    this.userZoomGoal = 0;
+    this.elfMotion.detach();
+    this.framing.reset();
   }
 
   /** Zooms out (delta > 0) or in, towards the whole globe; presentation only. */
   zoomBy(delta: number): void {
-    if (!Number.isFinite(delta) || delta === 0) return;
-    this.userZoomGoal = Math.min(1, Math.max(0, this.userZoomGoal + delta));
+    this.framing.zoomBy(delta);
   }
 
   /** Starts the landing: the whole globe in view, the elf drops in with a snow puff. */
   beginLanding(): void {
-    this.landing = 0;
-    this.landed = false;
-    this.landingZoom = this.reducedMotion ? 0 : 1;
-    this.zoomOut = this.landingZoom;
+    this.elfMotion.beginLanding();
+    this.framing.beginLanding();
   }
 
   rotate(dir: -1 | 1): void {
-    this.camStep += dir;
+    this.framing.rotate(dir);
   }
 
   addIndicator(ind: HudIndicator): () => void {
@@ -319,39 +224,10 @@ export class GameView implements ViewHost {
 
   render(alpha: number, frameDt: number): void {
     const sim = this.sim;
-    if (sim) {
-      const p = sim.player;
-      const x = p.prevX + (p.x - p.prevX) * alpha;
-      const z = p.prevZ + (p.z - p.prevZ) * alpha;
-      const y = this.hopY(sim, x, z, frameDt) ?? p.prevY + (p.y - p.prevY) * alpha;
-      this.updateElf(x, y, z, p.facing, p.speed, frameDt, alpha);
-      const follow = 1 - Math.exp(-6 * frameDt);
-      const goalX = x * (1 - this.zoomOut);
-      const goalZ = z * (1 - this.zoomOut);
-      // The camera stays on the ledge while the elf drops into the abyss.
-      const goalY = (sim.fall ? sim.fall.fromY : y) * (1 - this.zoomOut);
-      this.camTarget.x += (goalX - this.camTarget.x) * follow;
-      this.camTarget.y += (goalY - this.camTarget.y) * follow;
-      this.camTarget.z += (goalZ - this.camTarget.z) * follow;
-    }
-    if (this.landing >= 0) {
-      this.landing += frameDt;
-      // Hold the whole globe for a moment, then glide in to the elf.
-      const k = Math.min(1, Math.max(0, (this.landing - 0.35) / (LANDING_TIME - 0.35)));
-      // Reduced motion: no camera glide, the elf's framing from the first frame.
-      this.landingZoom = this.reducedMotion ? 0 : 1 - k * k * (3 - 2 * k);
-      if (this.landing >= LANDING_TIME) this.landing = -1;
-    }
-    // A shake pulls the camera back so the whole globe and the Grinch's hands are in view.
+    const step = this.elfMotion.advance(frameDt, alpha);
+    if (step.pose) this.drawElf(step.pose, frameDt);
+    this.framing.advance(frameDt, sim, step);
     const grinch = sim ? sim.shake.grinch : 0;
-    const ease = this.reducedMotion ? 1 : 1 - Math.exp(-10 * frameDt);
-    this.userZoom += (this.userZoomGoal - this.userZoom) * ease;
-    // Stay on the elf until the shake is over, or the camera would swing out and back in.
-    if (this.tumble >= 0) this.tumbleShake = true;
-    if (!sim || sim.shake.phase === 'idle') this.tumbleShake = false;
-    const focusGoal = this.tumble >= 0 || this.tumbleShake ? 1 : 0;
-    this.tumbleFocus += (focusGoal - this.tumbleFocus) * (1 - Math.exp(-8 * frameDt));
-    this.zoomOut = Math.max(this.landingZoom, grinch * 0.9 * (1 - this.tumbleFocus), this.userZoom);
     const dark = 1 - grinch * 0.45;
     const light = this.bridges ? BRIDGES_LIGHTING : LIGHTING;
     this.hemi.color.set(light.sky);
@@ -359,12 +235,14 @@ export class GameView implements ViewHost {
     this.moon.color.set(light.moon);
     this.hemi.intensity = light.hemi * dark;
     this.moon.intensity = 1.6 * dark;
-    const goal = isoAzimuth(this.camStep);
-    this.azimuth += (goal - this.azimuth) * (1 - Math.exp(-12 * frameDt));
     this.updateProjection();
     this.placeCamera();
     this.updateShadowFrame();
-    this.globe?.setGlare(this.zoomOut, sim?.shake.phase === 'shaking' ? grinch : 0, frameDt);
+    this.globe?.setGlare(
+      this.framing.zoomOut,
+      sim?.shake.phase === 'shaking' ? grinch : 0,
+      frameDt,
+    );
     const shaker = sim?.shake.shaker;
     this.globe?.update(
       frameDt,
@@ -387,101 +265,19 @@ export class GameView implements ViewHost {
     this.postFx.render(this.scene, this.camera, frameDt);
   }
 
-  private updateElf(
-    x: number,
-    ground: number,
-    z: number,
-    facing: number,
-    speed: number,
-    dt: number,
-    alpha: number,
-  ): void {
+  private drawElf(pose: ElfPose, dt: number): void {
     const elf = this.elf;
     if (!elf) return;
-    let y = ground;
-    if (this.landing >= 0 && this.landing < 0.55) {
-      const k = this.landing / 0.55;
-      y += (1 - k * k) * 7;
-    }
-    // Back from the abyss: he drops onto the ledge with a puff of snow.
-    if (this.backFromFall >= 0) {
-      const k = Math.min(1, this.backFromFall / BACK_DROP);
-      y += (1 - k * k) * 2.2;
-      if (this.backFromFall === 0) this.puffAfterDrop = true;
-      this.backFromFall += dt;
-      if (k >= 1) {
-        this.backFromFall = -1;
-        if (this.puffAfterDrop) this.puff.start(x, ground, z);
-        this.puffAfterDrop = false;
-      }
-    }
-    const fall = this.updateTumble(alpha);
-    y += fall.y;
-    elf.root.position.set(x, y, z);
-    const falling = this.sim?.fall ?? null;
-    // Into the abyss: he tips over and spins as he drops out of sight.
-    const drop = falling
-      ? Math.min(1, (((this.sim?.clock.tick ?? 0) - falling.tick + alpha) * DT) / 0.3)
-      : 0;
-    elf.root.rotation.x = fall.pitch + (falling ? drop * 0.9 : 0);
-    if (falling) elf.root.rotation.y += dt * 6;
-    // The sim lets him drop far below the ball; he is gone once he reaches its bottom.
-    const bottom =
-      falling && this.globe
-        ? Math.max(-(this.sim?.world.heights?.abyss ?? 0), bowlFloor(this.globe.shape, x, z))
-        : -Infinity;
-    elf.root.visible = (this.landing < 0 || this.landing > 0.05) && y > bottom + ELF_SINK;
-    if (this.landing >= 0.55 && !this.landed) {
-      this.landed = true;
-      this.puff.start(x, ground, z);
-    }
-    if (this.tumble >= 0 && !this.tumblePuffed && this.tumble >= TUMBLE_FALL) {
-      this.tumblePuffed = true;
-      this.puff.start(x, ground, z);
-    }
-    // Knocked over, the elf faces the way he slides and lands on his belly.
-    const yaw = this.tumble >= 0 ? this.tumbleYaw : facing;
-    let diff = yaw - elf.root.rotation.y;
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    if (!falling) {
-      elf.root.rotation.y += diff * (1 - Math.exp(-(this.tumble >= 0 ? 30 : 14) * dt));
-    }
-    const carrying = this.sim?.goals?.carrying() ?? false;
-    let next: ElfClip =
-      speed > 0.2 ? (carrying ? 'carry' : 'walk') : carrying ? 'carry_idle' : 'idle';
-    this.interacting = Math.max(0, this.interacting - dt);
-    if (this.interacting > 0 && !carrying) next = 'interact';
-    if (this.landing >= 0.55 && this.landing < 1.1) next = 'land';
-    if (falling) next = 'idle';
-    if (this.backFromFall >= 0) next = 'land';
-    if (this.tumble >= 0) next = this.tumble > this.tumbleTime - TUMBLE_RISE ? 'land' : 'idle';
-    if (next !== this.clip) this.play(next);
+    elf.root.position.set(pose.x, pose.y, pose.z);
+    elf.root.rotation.x = pose.pitch;
+    elf.root.rotation.y = pose.yaw;
+    elf.root.visible = pose.visible;
+    for (const p of pose.puffs) this.puff.start(p.x, p.y, p.z, p.size);
+    if (pose.clip !== this.clip) this.play(pose.clip);
     if (this.clip === 'walk' || this.clip === 'carry') {
-      elf.actions[this.clip].timeScale = Math.max(0.6, speed / 2.6);
+      elf.actions[this.clip].timeScale = pose.walkScale;
     }
     elf.mixer.update(dt);
-  }
-
-  /** The fall's pose: a hop and a pitch onto the belly, lying still, then back up. */
-  private updateTumble(alpha: number): { y: number; pitch: number } {
-    if (this.tumble < 0 || !this.sim) return { y: 0, pitch: 0 };
-    this.tumble = Math.max(0, (this.sim.clock.tick - this.tumbleTick + alpha) * DT);
-    const t = this.tumble;
-    const end = this.tumbleTime + 0.1;
-    if (t >= end) {
-      this.tumble = -1;
-      return { y: 0, pitch: 0 };
-    }
-    const smooth = (k: number): number => k * k * (3 - 2 * k);
-    let pitch: number;
-    if (t < TUMBLE_FALL) pitch = TUMBLE_PITCH * smooth(t / TUMBLE_FALL);
-    else if (t < this.tumbleTime - TUMBLE_RISE) pitch = TUMBLE_PITCH;
-    else
-      pitch =
-        TUMBLE_PITCH *
-        (1 - smooth(Math.min(1, (t - (this.tumbleTime - TUMBLE_RISE)) / TUMBLE_RISE)));
-    const y = t < TUMBLE_FALL ? Math.sin((Math.PI * t) / TUMBLE_FALL) * 0.25 : 0;
-    return { y, pitch };
   }
 
   private play(clip: ElfClip): void {
@@ -514,9 +310,10 @@ export class GameView implements ViewHost {
     const shape = this.globe?.shape;
     const r = shape ? shape.domeRadius : 13;
     const whole = Math.max(r * 2.7, (r * 2.6) / this.aspect);
-    const h = play + (whole - play) * this.zoomOut;
+    const h = play + (whole - play) * this.framing.zoomOut;
     // The ball's centre is above the ground, the pedestal below it: centre the pair on screen.
-    const lift = ((shape ? shape.domeY : 0) - r * 0.18) * Math.cos(ISO_ELEVATION) * this.zoomOut;
+    const lift =
+      ((shape ? shape.domeY : 0) - r * 0.18) * Math.cos(ISO_ELEVATION) * this.framing.zoomOut;
     this.camera.top = h / 2 + lift;
     this.camera.bottom = -h / 2 + lift;
     this.camera.left = (-h * this.aspect) / 2;
@@ -532,7 +329,7 @@ export class GameView implements ViewHost {
     if (half !== this.shadowHalf) this.setShadowHalf(half);
     const texel = (half * 2) / this.moon.shadow.mapSize.x;
     // At the cap the box is the old whole-globe box: centred on the globe, not on the elf.
-    const centre = half >= SHADOW_MAX_HALF ? this.shadowOrigin : this.camTarget;
+    const centre = half >= SHADOW_MAX_HALF ? this.shadowOrigin : this.framing.target;
     snapToTexel(centre, MOON_DIR, texel, this.moon.target.position);
     this.moon.position.copy(this.moon.target.position).add(MOON_OFFSET);
   }
@@ -548,11 +345,11 @@ export class GameView implements ViewHost {
   private placeCamera(): void {
     const horiz = Math.cos(ISO_ELEVATION) * CAMERA_DISTANCE;
     this.camera.position.set(
-      this.camTarget.x + Math.sin(this.azimuth) * horiz,
+      this.framing.target.x + Math.sin(this.azimuth) * horiz,
       Math.sin(ISO_ELEVATION) * CAMERA_DISTANCE,
-      this.camTarget.z + Math.cos(this.azimuth) * horiz,
+      this.framing.target.z + Math.cos(this.azimuth) * horiz,
     );
-    this.camera.lookAt(this.camTarget);
+    this.camera.lookAt(this.framing.target);
   }
 
   private resize(): void {
