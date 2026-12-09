@@ -266,13 +266,13 @@ export class GameView implements ViewHost {
   }
 
   private drawElf(pose: ElfPose, dt: number): void {
+    for (const p of pose.puffs) this.puff.start(p.x, p.y, p.z, p.size);
     const elf = this.elf;
     if (!elf) return;
     elf.root.position.set(pose.x, pose.y, pose.z);
     elf.root.rotation.x = pose.pitch;
     elf.root.rotation.y = pose.yaw;
     elf.root.visible = pose.visible;
-    for (const p of pose.puffs) this.puff.start(p.x, p.y, p.z, p.size);
     if (pose.clip !== this.clip) this.play(pose.clip);
     if (this.clip === 'walk' || this.clip === 'carry') {
       elf.actions[this.clip].timeScale = pose.walkScale;
