@@ -13,7 +13,7 @@ import type {
   SequenceState,
 } from './types';
 
-/** Reach for lamps, houses, presents and bells, metres from the elf's centre. */
+/** Reach for anything the elf uses (lamps, presents, bells, planks, beacons), metres from his centre. */
 export const REACH = 1.35;
 /** Height of the tree star, for the shard's flight (Tree_Big × 0.9). */
 const STAR_Y = 3.9;

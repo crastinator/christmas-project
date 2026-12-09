@@ -1,3 +1,4 @@
+import { DT } from '../core/loop';
 import { blockRunUpFloor, runUpFrom } from '../world/lakes';
 import type { LakeSites, Obstacle, Point } from '../world/types';
 import type { BreakState, GoalContext, GoalRuntime, LetterState, PatternState } from './types';
@@ -26,7 +27,6 @@ const FLEE_COOLDOWN = 2.5;
 const BLOCK_Y = 0.8;
 const STAR_Y = 2.6;
 const LETTER_Y = 1.2;
-const TICK = 1 / 60;
 
 function lakeSites(ctx: GoalContext): LakeSites {
   if (!ctx.lakes) throw new Error(`Goal ${ctx.def.id} needs the lakes' goal sites`);
@@ -228,10 +228,10 @@ export function letterGoal(ctx: GoalContext): LetterRuntime {
         ctx.solve({ x: state.x, z: state.z, fromX: state.x, fromY: LETTER_Y, fromZ: state.z });
         return;
       }
-      fleeIn = Math.max(0, fleeIn - TICK);
+      fleeIn = Math.max(0, fleeIn - DT);
       const f = state.flight;
       if (f) {
-        f.t = Math.min(f.time, f.t + TICK);
+        f.t = Math.min(f.time, f.t + DT);
         const k = f.t / f.time;
         // Eases out: blown fast at first, then it skids to a stop.
         const e = 1 - (1 - k) * (1 - k);
@@ -248,7 +248,7 @@ export function letterGoal(ctx: GoalContext): LetterRuntime {
           return;
         }
       }
-      gustIn -= TICK;
+      gustIn -= DT;
       if (gustIn > 0) return;
       gustIn = rng.range(GUST_EVERY.min, GUST_EVERY.max);
       const d = (q: Point): number => Math.hypot(q.x - state.x, q.z - state.z);

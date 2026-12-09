@@ -1,16 +1,15 @@
+import { DT } from '../core/loop';
 import type { Rng } from '../core/rng';
 import { TileFlag } from '../world/grid';
 import { heightAt } from '../world/height';
 import type { BridgeSites, Point } from '../world/types';
+import { REACH } from './kinds';
 import type { BeaconsState, FarLetterState, GoalContext, GoalRuntime, RepairState } from './types';
 
-/** Reach for planks, the bridge's end and the beacons, metres from the elf's centre. */
-export const REACH = 1.35;
 /** The elf takes the letter within this distance. */
 export const TAKE_LETTER = 0.6;
 /** Seconds a shake's gust carries the letter to another pillar. */
 const LETTER_FLIGHT = 1.6;
-const TICK = 1 / 60;
 
 function bridgeSites(ctx: GoalContext): BridgeSites {
   if (!ctx.bridges) throw new Error(`Goal ${ctx.def.id} needs the bridges' goal sites`);
@@ -222,7 +221,7 @@ export function farLetterGoal(ctx: GoalContext): FarLetterRuntime {
       if (state.taken) return;
       const f = state.flight;
       if (f) {
-        f.t = Math.min(f.time, f.t + TICK);
+        f.t = Math.min(f.time, f.t + DT);
         const k = f.t / f.time;
         const e = k * k * (3 - 2 * k);
         state.x = f.fromX + (f.toX - f.fromX) * e;

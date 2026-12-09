@@ -3,7 +3,7 @@ import './style.css';
 import { StateMachine } from './app/state';
 import { GameSound } from './audio/gameSound';
 import { MenuSound } from './audio/menuSound';
-import { FixedLoop } from './core/loop';
+import { DT, FixedLoop } from './core/loop';
 import { randomSeed } from './core/rng';
 import type { Models } from './render/kit';
 import { loadSave, storeSave, withCompleted } from './save/save';
@@ -533,7 +533,7 @@ function boot(app: HTMLElement): void {
         return;
       }
       if (completeFor >= 0) {
-        completeFor += 1 / 60;
+        completeFor += DT;
         if (completeFor >= COMPLETE_DELAY) {
           completeFor = -1;
           leaveGlobe(true);
