@@ -1,8 +1,7 @@
 import type { Rng } from '../../core/rng';
 import { canReach, passableMask, reachable } from '../../nav/reach';
-import { bridgesReach } from '../../world/bridges';
 import { TileFlag } from '../../world/grid';
-import { heightAt } from '../../world/height';
+import { bridgesReach, heightAt } from '../../world/height';
 import type { Chokepoint, Obstacle, Point, WorldData } from '../../world/types';
 import type { Claim } from '../claimed';
 

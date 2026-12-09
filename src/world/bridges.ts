@@ -3,9 +3,10 @@ import { canReach, passableMask, reachable } from '../nav/reach';
 import { firstValid, GenError } from './shared';
 import { TileFlag, TileGrid } from './grid';
 import {
+  bridgesReach,
   dropSide,
-  edgeOpen,
   emptyHeightMap,
+  heightStep,
   RAIL_X,
   RAIL_Z,
   setFlat,
@@ -860,38 +861,6 @@ function chokepoints(d: Draft): Chokepoint[] {
 }
 
 // --------------------------------------------------------------------------- validation
-
-/** Steps the elf can take on the terraces: open edges, never into the abyss. */
-export function heightStep(world: WorldData): (from: number, dx: number, dz: number) => boolean {
-  const { grid } = world;
-  return (from, dx, dz) => {
-    const p = grid.pos(from);
-    const j = grid.idx(p.x + dx, p.z + dz);
-    return !grid.has(j, TileFlag.Chasm) && edgeOpen(world, from, dx, dz);
-  };
-}
-
-/**
- * Reachable tiles from the spawn with walkable height. `mended`: as if the broken bridge's gaps
- * were floor already (the planks laid).
- */
-export function bridgesReach(
-  world: WorldData,
-  mended: boolean,
-  obstacles: readonly Obstacle[] = world.obstacles,
-): Uint8Array {
-  const { grid } = world;
-  const later = mended ? world.laterFloor.map((i) => [i, grid.flags[i] ?? 0] as const) : [];
-  for (const [i] of later) {
-    grid.setFlag(i, TileFlag.Chasm, false);
-    grid.setFlag(i, TileFlag.Walkable, true);
-  }
-  try {
-    return reachable(grid, passableMask(grid, obstacles), world.spawn, heightStep(world));
-  } finally {
-    for (const [i, flags] of later) grid.flags[i] = flags;
-  }
-}
 
 /**
  * Flood fill in both states of the broken bridge. Before it is mended the planks and the stub's

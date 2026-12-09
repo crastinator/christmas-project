@@ -3,7 +3,7 @@ import { createRng } from '../../core/rng';
 import { solveGoal, useAt, waitForShake } from '../../debug/autoplay';
 import { canReach, reachable, passableMask } from '../../nav/reach';
 import { Simulation } from '../../sim/simulation';
-import { bridgesReach } from '../../world/bridges';
+import { bridgesReach } from '../../world/height';
 import { layOutGate, UNLOCK_TIME } from './logic';
 import rule from '.';
 

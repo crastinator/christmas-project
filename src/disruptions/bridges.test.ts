@@ -3,8 +3,7 @@ import { createRng } from '../core/rng';
 import { solveAll, solveGoal, useAt } from '../debug/autoplay';
 import { Simulation } from '../sim/simulation';
 import { TileFlag } from '../world/grid';
-import { bridgesReach } from '../world/bridges';
-import { heightAt } from '../world/height';
+import { bridgesReach, heightAt } from '../world/height';
 import { CoalRain, FLIGHT_TICKS } from './03-angliu-lietus/logic';
 import { DISRUPTIONS } from '.';
 

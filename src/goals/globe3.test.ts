@@ -4,8 +4,7 @@ import { collectShards, solveAll, solveGoal, useAt, waitForShake } from '../debu
 import { GENERAL_EVENTS } from '../events/general';
 import { FALL_TIME, Simulation } from '../sim/simulation';
 import { TileFlag } from '../world/grid';
-import { heightStep } from '../world/bridges';
-import { heightAt } from '../world/height';
+import { heightAt, heightStep } from '../world/height';
 import type { BridgeSites } from '../world/types';
 import { TAKE_LETTER } from './bridgeKinds';
 import { SHARD_PICKUP } from './goals';

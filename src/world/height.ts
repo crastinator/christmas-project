@@ -1,5 +1,6 @@
+import { passableMask, reachable } from '../nav/reach';
 import { TileFlag } from './grid';
-import type { WorldData } from './types';
+import type { Obstacle, WorldData } from './types';
 
 /**
  * Walkable height of a world whose terraces the elf can stand on (globe 3, docs/PLAN.md §3.8).
@@ -168,4 +169,36 @@ export function emptyHeightMap(tiles: number, step: number, abyss: number): Heig
     drops: new Uint8Array(tiles),
     abyss,
   };
+}
+
+/** Steps the elf can take on the terraces: open edges, never into the abyss. */
+export function heightStep(world: WorldData): (from: number, dx: number, dz: number) => boolean {
+  const { grid } = world;
+  return (from, dx, dz) => {
+    const p = grid.pos(from);
+    const j = grid.idx(p.x + dx, p.z + dz);
+    return !grid.has(j, TileFlag.Chasm) && edgeOpen(world, from, dx, dz);
+  };
+}
+
+/**
+ * Reachable tiles from the spawn with walkable height. `mended`: as if the broken bridge's gaps
+ * were floor already (the planks laid).
+ */
+export function bridgesReach(
+  world: WorldData,
+  mended: boolean,
+  obstacles: readonly Obstacle[] = world.obstacles,
+): Uint8Array {
+  const { grid } = world;
+  const later = mended ? world.laterFloor.map((i) => [i, grid.flags[i] ?? 0] as const) : [];
+  for (const [i] of later) {
+    grid.setFlag(i, TileFlag.Chasm, false);
+    grid.setFlag(i, TileFlag.Walkable, true);
+  }
+  try {
+    return reachable(grid, passableMask(grid, obstacles), world.spawn, heightStep(world));
+  } finally {
+    for (const [i, flags] of later) grid.flags[i] = flags;
+  }
 }

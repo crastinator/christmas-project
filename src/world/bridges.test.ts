@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canReach } from '../nav/reach';
-import {
-  BRIDGES,
-  BRIDGES_RADIUS,
-  bridgesReach,
-  fixedBridges,
-  generateBridges,
-  validateBridges,
-} from './bridges';
+import { BRIDGES, BRIDGES_RADIUS, fixedBridges, generateBridges, validateBridges } from './bridges';
+import { bridgesReach } from './height';
 import { worldHash } from './shared';
 import { TileFlag } from './grid';
 import { dropSide, edgeOpen, heightAt, RAIL_X, RAIL_Z } from './height';
