@@ -26,7 +26,34 @@ import {
   type LetterRuntime,
   type PatternRuntime,
 } from './lakeKinds';
-import type { GoalContext, GoalDef, GoalRuntime, GoalStatus, ShardSpawn } from './types';
+import type { GoalContext, GoalDef, GoalKind, GoalRuntime, GoalStatus, ShardSpawn } from './types';
+
+/** What each kind of goal exposes beyond the common runtime (for rules, the view, debug). */
+interface RuntimeOf {
+  light: GoalRuntime;
+  deliver: DeliverRuntime;
+  sequence: SequenceRuntime;
+  break: BreakRuntime;
+  pattern: PatternRuntime;
+  letter: LetterRuntime;
+  repair: RepairRuntime;
+  beacons: BeaconsRuntime;
+  farLetter: FarLetterRuntime;
+}
+
+const FACTORIES: {
+  [K in GoalKind]: (ctx: GoalContext, def: Extract<GoalDef, { kind: K }>) => RuntimeOf[K];
+} = {
+  light: lightGoal,
+  deliver: deliverGoal,
+  sequence: sequenceGoal,
+  break: breakGoal,
+  pattern: patternGoal,
+  letter: letterGoal,
+  repair: repairGoal,
+  beacons: beaconsGoal,
+  farLetter: farLetterGoal,
+};
 
 /** Seconds a shard flies before it can be picked up. */
 export const SHARD_FLIGHT = 1.2;
@@ -92,47 +119,15 @@ export class GoalSystem {
     return this.entries.length;
   }
 
-  deliver(): DeliverRuntime | null {
-    const e = this.entries.find((x) => x.def.kind === 'deliver');
-    return e ? (e.runtime as DeliverRuntime) : null;
-  }
-
-  sequence(): SequenceRuntime | null {
-    const e = this.entries.find((x) => x.def.kind === 'sequence');
-    return e ? (e.runtime as SequenceRuntime) : null;
-  }
-
-  blocks(): BreakRuntime | null {
-    return this.runtimeOf('break') as BreakRuntime | null;
-  }
-
-  pattern(): PatternRuntime | null {
-    return this.runtimeOf('pattern') as PatternRuntime | null;
-  }
-
-  letter(): LetterRuntime | null {
-    return this.runtimeOf('letter') as LetterRuntime | null;
-  }
-
-  repair(): RepairRuntime | null {
-    return this.runtimeOf('repair') as RepairRuntime | null;
-  }
-
-  beacons(): BeaconsRuntime | null {
-    return this.runtimeOf('beacons') as BeaconsRuntime | null;
-  }
-
-  farLetter(): FarLetterRuntime | null {
-    return this.runtimeOf('farLetter') as FarLetterRuntime | null;
+  /** The runtime of this globe's goal of a kind, null when the globe has none. */
+  runtime<K extends GoalKind>(kind: K): RuntimeOf[K] | null {
+    const runtime = this.entries.find((e) => e.def.kind === kind)?.runtime;
+    return (runtime ?? null) as RuntimeOf[K] | null;
   }
 
   /** Whether the elf has something in his arms (a present, a plank): the carry pose. */
   carrying(): boolean {
-    return this.deliver()?.carried() != null || this.repair()?.carried() != null;
-  }
-
-  private runtimeOf(kind: GoalDef['kind']): GoalRuntime | null {
-    return this.entries.find((x) => x.def.kind === kind)?.runtime ?? null;
+    return this.runtime('deliver')?.carried() != null || this.runtime('repair')?.carried() != null;
   }
 
   isActive(id: string): boolean {
@@ -231,26 +226,9 @@ export class GoalSystem {
         host.events.emit('shard:spawned', { goal: def.id, ...spawn });
       },
     };
-    switch (def.kind) {
-      case 'light':
-        return lightGoal(ctx);
-      case 'deliver':
-        return deliverGoal(ctx, def);
-      case 'sequence':
-        return sequenceGoal(ctx);
-      case 'break':
-        return breakGoal(ctx);
-      case 'pattern':
-        return patternGoal(ctx);
-      case 'letter':
-        return letterGoal(ctx);
-      case 'repair':
-        return repairGoal(ctx);
-      case 'beacons':
-        return beaconsGoal(ctx);
-      case 'farLetter':
-        return farLetterGoal(ctx);
-    }
+    // The table pairs each kind with its def; TypeScript cannot narrow `def` through the index.
+    const create = FACTORIES[def.kind] as (ctx: GoalContext, def: GoalDef) => GoalRuntime;
+    return create(ctx, def);
   }
 }
 

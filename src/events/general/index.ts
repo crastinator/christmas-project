@@ -8,12 +8,12 @@ export const TUMBLE_TIME = 1.2;
 const presentsTumble: ShakeEventDef = {
   id: 'presents-tumble',
   weight: (sim) => {
-    const d = sim.goals?.deliver();
+    const d = sim.goals?.runtime('deliver');
     if (!d || !sim.goals?.isActive('presents')) return 0;
     return d.state.presents.some((p) => p.state === 'ground') ? 3 : 0;
   },
   apply: (sim, rng) => {
-    const d = sim.goals?.deliver();
+    const d = sim.goals?.runtime('deliver');
     const spots = sim.world.sites?.presentSpots ?? [];
     if (!d || spots.length === 0) return;
     const taken = new Set<number>();
@@ -33,9 +33,9 @@ const presentsTumble: ShakeEventDef = {
 /** The elf loses grip: the carried present drops at his feet. */
 const dropPresent: ShakeEventDef = {
   id: 'drop-present',
-  weight: (sim) => (sim.goals?.deliver()?.carried() != null ? 4 : 0),
+  weight: (sim) => (sim.goals?.runtime('deliver')?.carried() != null ? 4 : 0),
   apply: (sim) => {
-    sim.goals?.deliver()?.dropCarried(sim.player.x, sim.player.z);
+    sim.goals?.runtime('deliver')?.dropCarried(sim.player.x, sim.player.z);
   },
 };
 
@@ -43,11 +43,11 @@ const dropPresent: ShakeEventDef = {
 const bellsSwap: ShakeEventDef = {
   id: 'bells-swap',
   weight: (sim) => {
-    const q = sim.goals?.sequence();
+    const q = sim.goals?.runtime('sequence');
     return q && sim.goals?.isActive('bells') && !q.state.awake ? 3 : 0;
   },
   apply: (sim, rng) => {
-    const q = sim.goals?.sequence();
+    const q = sim.goals?.runtime('sequence');
     if (!q) return;
     const n = q.state.sizeAtPost.length;
     const a = rng.int(0, n - 1);
@@ -60,11 +60,11 @@ const bellsSwap: ShakeEventDef = {
 const blocksSlide: ShakeEventDef = {
   id: 'blocks-slide',
   weight: (sim) => {
-    const b = sim.goals?.blocks();
+    const b = sim.goals?.runtime('break');
     return b && sim.goals?.isActive('blocks') && b.state.blocks.some((x) => !x.broken) ? 3 : 0;
   },
   apply: (sim, rng) => {
-    sim.goals?.blocks()?.slide(
+    sim.goals?.runtime('break')?.slide(
       (spots) => rng.pick(spots),
       (p) => sim.zones.any(p.x, p.z, 'slow-movement'),
     );
@@ -75,12 +75,12 @@ const blocksSlide: ShakeEventDef = {
 const starMelt: ShakeEventDef = {
   id: 'star-melt',
   weight: (sim) => {
-    const p = sim.goals?.pattern();
+    const p = sim.goals?.runtime('pattern');
     if (!p || !sim.goals?.isActive('star')) return 0;
     return p.state.touched >= 2 && p.state.touched < p.state.order.length ? 3 : 0;
   },
   apply: (sim) => {
-    sim.goals?.pattern()?.melt();
+    sim.goals?.runtime('pattern')?.melt();
   },
 };
 
@@ -88,11 +88,11 @@ const starMelt: ShakeEventDef = {
 const letterAway: ShakeEventDef = {
   id: 'letter-away',
   weight: (sim) => {
-    const l = sim.goals?.letter();
+    const l = sim.goals?.runtime('letter');
     return l && sim.goals?.isActive('letter') && !l.state.caught ? 3 : 0;
   },
   apply: (sim) => {
-    sim.goals?.letter()?.blowAway();
+    sim.goals?.runtime('letter')?.blowAway();
   },
 };
 
@@ -124,7 +124,7 @@ function collapsible(sim: Simulation): number[][] {
 const plankSlide: ShakeEventDef = {
   id: 'plank-slide',
   weight: (sim) => {
-    const r = sim.goals?.repair();
+    const r = sim.goals?.runtime('repair');
     const gaps = sim.world.bridges?.gaps ?? [];
     if (!r || !sim.goals?.isActive('bridge')) return 0;
     const n = r.state.laid;
@@ -136,7 +136,7 @@ const plankSlide: ShakeEventDef = {
     return near ? 0 : 4;
   },
   apply: (sim) => {
-    sim.goals?.repair()?.slideOff();
+    sim.goals?.runtime('repair')?.slideOff();
   },
 };
 
@@ -144,11 +144,11 @@ const plankSlide: ShakeEventDef = {
 const farLetterAway: ShakeEventDef = {
   id: 'far-letter-away',
   weight: (sim) => {
-    const l = sim.goals?.farLetter();
+    const l = sim.goals?.runtime('farLetter');
     return l && sim.goals?.isActive('letter') && l.canBlowAway() ? 3 : 0;
   },
   apply: (sim, rng) => {
-    sim.goals?.farLetter()?.blowAway(rng);
+    sim.goals?.runtime('farLetter')?.blowAway(rng);
   },
 };
 

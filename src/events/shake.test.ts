@@ -123,7 +123,7 @@ describe('ShakeDirector', () => {
     const s = sim(8);
     solveGoal(s, 'lights');
     settle(s);
-    const d = s.goals?.deliver();
+    const d = s.goals?.runtime('deliver');
     if (!d) throw new Error('no deliver goal');
     useAt(s, 'presents/present:0');
     expect(d.carried()).toBe(0);
@@ -140,7 +140,7 @@ describe('ShakeDirector', () => {
     const s = sim(12);
     solveGoal(s, 'lights');
     settle(s);
-    const d = s.goals?.deliver();
+    const d = s.goals?.runtime('deliver');
     const before = d?.state.presents.map((p) => [p.x, p.z]);
     s.shake.force('presents-tumble');
     settle(s);
@@ -157,7 +157,7 @@ describe('ShakeDirector', () => {
     const s = sim(14);
     solveGoal(s, 'lights');
     settle(s);
-    const q = s.goals?.sequence();
+    const q = s.goals?.runtime('sequence');
     const before = [...(q?.state.sizeAtPost ?? [])];
     s.shake.force('bells-swap');
     settle(s);

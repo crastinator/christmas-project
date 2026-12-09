@@ -204,7 +204,7 @@ export class LakesView {
       if (isMesh(o) && o.material instanceof THREE.ShaderMaterial) this.aurora.push(o.material);
     });
     const goals = sim.goals;
-    const blocks = goals?.blocks();
+    const blocks = goals?.runtime('break');
     if (blocks) {
       for (const b of blocks.state.blocks) {
         const block = kit.clone('Ice_Block');
@@ -240,7 +240,7 @@ export class LakesView {
         this.blocks.push({ block, present, cracks, broken: false });
       }
     }
-    const pattern = goals?.pattern();
+    const pattern = goals?.runtime('pattern');
     const markGeo = new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2);
     if (pattern) {
       for (const p of pattern.state.points) {
@@ -270,7 +270,7 @@ export class LakesView {
     );
     this.ring.visible = false;
     this.root.add(this.ring);
-    if (goals?.letter()) {
+    if (goals?.runtime('letter')) {
       this.letter = kit.clone('Letter');
       this.letter.scale.setScalar(LETTER_SCALE);
       this.root.add(this.letter);

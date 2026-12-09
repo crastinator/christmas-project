@@ -20,7 +20,7 @@ function events(s: Simulation, type: Parameters<Simulation['events']['on']>[0]):
 }
 
 function blocksOf(s: Simulation) {
-  const b = s.goals?.blocks();
+  const b = s.goals?.runtime('break');
   if (!b) throw new Error('no blocks');
   return b.state.blocks;
 }
@@ -114,7 +114,7 @@ describe('globe 2 goals', () => {
   it('the star is drawn point by point and closes on the first one', () => {
     const s = sim();
     solveGoal(s, 'blocks');
-    const p = s.goals?.pattern();
+    const p = s.goals?.runtime('pattern');
     if (!p) throw new Error('no pattern');
     const points = events(s, 'star:point');
     // The wrong point does nothing: only the glowing next one counts.
@@ -131,7 +131,7 @@ describe('globe 2 goals', () => {
 
   function halfwayThroughStar(s: Simulation) {
     solveGoal(s, 'blocks');
-    const pattern = s.goals?.pattern();
+    const pattern = s.goals?.runtime('pattern');
     if (!pattern) throw new Error('no pattern');
     const { state } = pattern;
     for (const index of state.order.slice(0, 3)) {
@@ -176,7 +176,7 @@ describe('globe 2 goals', () => {
   it('the wind carries the letter 3–5 m every few seconds', () => {
     const s = sim(9);
     solveGoal(s, 'blocks');
-    const l = s.goals?.letter();
+    const l = s.goals?.runtime('letter');
     if (!l) throw new Error('no letter');
     const blown = events(s, 'letter:blown');
     const start = { x: l.state.x, z: l.state.z };
@@ -192,7 +192,7 @@ describe('globe 2 goals', () => {
   it('running onto the letter catches it and releases the shard', () => {
     const s = sim();
     solveGoal(s, 'blocks');
-    const l = s.goals?.letter();
+    const l = s.goals?.runtime('letter');
     if (!l) throw new Error('no letter');
     const caught = events(s, 'letter:caught');
     s.teleport(l.state.x + LETTER_CATCH * 0.5, l.state.z);
@@ -219,7 +219,7 @@ describe('globe 2 goals', () => {
     // ...and they can still be broken.
     for (let i = 0; i < 3; i++) expect(breakBlock(s, i)).toBe(true);
     collectShards(s);
-    const l = s.goals?.letter();
+    const l = s.goals?.runtime('letter');
     const from = { x: l?.state.x ?? 0, z: l?.state.z ?? 0 };
     s.teleport(s.world.spawn.x, s.world.spawn.z);
     GENERAL_EVENTS.find((e) => e.id === 'letter-away')?.apply(s, createRng(3), { x: 1, z: 0 });

@@ -78,7 +78,7 @@ export class GoalView {
         this.treeGlow.push(m);
       }
     }
-    const deliver = sim.goals?.deliver();
+    const deliver = sim.goals?.runtime('deliver');
     if (deliver) {
       deliver.state.houseColors.forEach((color, k) => {
         const house = level.houses[k];

@@ -240,7 +240,7 @@ function messages(sim: Simulation, say: (text: string) => void): (() => void)[] 
       say(t('hud.presentDropped'));
     }),
     ev.on('bell:rung', (e) => {
-      const total = sim.goals?.sequence()?.state.order.length ?? 3;
+      const total = sim.goals?.runtime('sequence')?.state.order.length ?? 3;
       if (!e.correct) say(t('hud.bellWrong'));
       else if (e.step === total) say(t('hud.reindeerAwake'));
       else say(t('hud.bellRight', { n: e.step, total }));

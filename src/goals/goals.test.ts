@@ -65,7 +65,7 @@ describe('globe 1 goals', () => {
   it('each house wants the present of its roof colour: red, blue, green', () => {
     for (const seed of [1, 9, 42]) {
       const s = sim(seed);
-      const d = s.goals?.deliver();
+      const d = s.goals?.runtime('deliver');
       if (!d) throw new Error('no deliver goal');
       s.world.houses.forEach((h, k) => {
         expect(d.state.houseColors[k]).toBe(HOUSE_COLOR[h.variant]);
@@ -78,7 +78,7 @@ describe('globe 1 goals', () => {
   it('a present goes only to the house with its bow colour', () => {
     const s = sim(9);
     solveGoal(s, 'lights');
-    const d = s.goals?.deliver();
+    const d = s.goals?.runtime('deliver');
     if (!d) throw new Error('no deliver goal');
     const rejected = events(s, 'present:rejected');
     const red = d.state.presents.findIndex((p) => p.color === 'red');
@@ -101,7 +101,7 @@ describe('globe 1 goals', () => {
   it('the bells must ring in the carved order; a wrong bell starts over', () => {
     const s = sim(21);
     solveGoal(s, 'lights');
-    const q = s.goals?.sequence();
+    const q = s.goals?.runtime('sequence');
     if (!q) throw new Error('no bell goal');
     const st = q.state;
     // The carved order is never simply small to large.
@@ -120,7 +120,7 @@ describe('globe 1 goals', () => {
   it('a bell swap keeps the puzzle solvable', () => {
     const s = sim(21);
     solveGoal(s, 'lights');
-    const q = s.goals?.sequence();
+    const q = s.goals?.runtime('sequence');
     if (!q) throw new Error('no bell goal');
     useAt(s, `bells/bell:${q.state.sizeAtPost.indexOf(q.state.order[0] ?? 0)}`);
     q.swap(0, 2);
@@ -154,7 +154,11 @@ describe('globe 1 goals', () => {
     solveAll(a);
     solveAll(b);
     expect(a.stateHash()).toBe(b.stateHash());
-    expect(a.goals?.deliver()?.state.houseColors).toEqual(b.goals?.deliver()?.state.houseColors);
-    expect(a.goals?.sequence()?.state.order).toEqual(b.goals?.sequence()?.state.order);
+    expect(a.goals?.runtime('deliver')?.state.houseColors).toEqual(
+      b.goals?.runtime('deliver')?.state.houseColors,
+    );
+    expect(a.goals?.runtime('sequence')?.state.order).toEqual(
+      b.goals?.runtime('sequence')?.state.order,
+    );
   });
 });

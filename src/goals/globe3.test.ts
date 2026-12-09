@@ -23,7 +23,7 @@ function sitesOf(s: Simulation): BridgeSites {
 }
 
 function repairOf(s: Simulation) {
-  const r = s.goals?.repair();
+  const r = s.goals?.runtime('repair');
   if (!r) throw new Error('no repair goal');
   return r;
 }
@@ -314,7 +314,7 @@ describe('globe 3 shakes', () => {
     const sites = sitesOf(s);
     solveGoal(s, 'bridge');
     waitForShake(s);
-    const l = s.goals?.farLetter();
+    const l = s.goals?.runtime('farLetter');
     if (!l) throw new Error('no letter');
     s.teleport(s.world.spawn.x, s.world.spawn.z);
     s.shake.force('far-letter-away');

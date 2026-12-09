@@ -104,7 +104,7 @@ const IDLE = { moveX: 0, moveZ: 0 };
  * the physics of the ice decide. Tries the directions around the block until one works.
  */
 export function breakBlock(sim: Simulation, index: number): boolean {
-  const b = sim.goals?.blocks()?.state.blocks[index];
+  const b = sim.goals?.runtime('break')?.state.blocks[index];
   if (!b) return false;
   // A getter: the bump handler breaks the block while the loop below runs.
   const broken = (): boolean => b.broken;

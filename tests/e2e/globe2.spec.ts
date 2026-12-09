@@ -73,7 +73,7 @@ test('desktop: the boat is drawn and a slow hit reveals only the first crack', a
   // A slow bump only cracks a block; the toast says to speed up.
   await page.evaluate(() => {
     const g = window.__game;
-    const b = g?.sim.goals?.blocks()?.state.blocks[0];
+    const b = g?.sim.goals?.runtime('break')?.state.blocks[0];
     if (!g || !b) return;
     for (const a of [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k / 8) * Math.PI * 2)) {
       g.teleport(b.x + Math.cos(a) * 1.3, b.z + Math.sin(a) * 1.3);

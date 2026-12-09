@@ -337,7 +337,7 @@ export class BridgesView {
     this.wisps.visible = !cheap;
     this.wisps.position.y = -((this.time * 0.3) % SNOW_SINK);
     this.warmth.intensity = 7 * (this.fire?.(this.time) ?? 1);
-    const repair = this.sim.goals?.repair()?.state;
+    const repair = this.sim.goals?.runtime('repair')?.state;
     this.planks.forEach((obj, k) => {
       const p = repair?.planks[k];
       obj.visible = p !== undefined && p.state !== 'laid';
@@ -353,14 +353,14 @@ export class BridgesView {
         obj.position.y += 0.68;
       }
     });
-    const beacons = this.sim.goals?.beacons()?.state.beacons;
+    const beacons = this.sim.goals?.runtime('beacons')?.state.beacons;
     const allLit = beacons?.every((b) => b.lit) ?? false;
     this.fires.forEach((fire, k) => {
       fire?.(this.time, beacons?.[k]?.lit ?? false);
       const beam = this.beams[k];
       if (beam) beam.visible = allLit;
     });
-    const letter = this.sim.goals?.farLetter()?.state;
+    const letter = this.sim.goals?.runtime('farLetter')?.state;
     this.letter.visible = !!letter && !letter.taken && this.sim.goals.isActive('letter');
     if (letter?.taken) {
       this.takeLetter(dt, elf);
