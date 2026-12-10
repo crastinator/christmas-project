@@ -73,6 +73,32 @@ describe('Simulation', () => {
     expect(run()).toBe(run());
   });
 
+  it('keeps only the newest curses up to the globe cap, never capping other rules', () => {
+    const rule = (id: string, kind: RuleDef['kind']): RuleDef => ({
+      id,
+      kind,
+      name: 'game.title',
+      description: 'game.title',
+      activation: { fromGlobe: 1 },
+      setup: () => undefined,
+    });
+    const rules = [
+      rule('core-rule', 'core'),
+      ...Array.from({ length: 7 }, (_, i) => rule(`trukdis-0${String(i + 1)}`, 'disruption')),
+    ];
+    const curses = (globeIndex: number): string[] =>
+      new Simulation({ seed: 1, globeIndex, rules }).rules
+        .activeIds()
+        .filter((id) => id !== 'core-rule');
+    expect(curses(1)).toEqual(['trukdis-05', 'trukdis-06', 'trukdis-07']);
+    expect(curses(2)).toEqual(['trukdis-04', 'trukdis-05', 'trukdis-06', 'trukdis-07']);
+    expect(curses(4)).toHaveLength(6);
+    expect(curses(4)[0]).toBe('trukdis-02');
+    expect(new Simulation({ seed: 1, globeIndex: 1, rules }).rules.isActive('core-rule')).toBe(
+      true,
+    );
+  });
+
   it('activates rules unlocked for the globe and tears them down cleanly', () => {
     const rule: RuleDef = {
       id: 'test-rule',
