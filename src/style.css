@@ -45,6 +45,16 @@ canvas {
   touch-action: none;
 }
 
+/* Going into a place of its own (the cave's hall) and out: a short fade through black. */
+.screen-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Darkening from the view.visibility stat: above the game canvas, below touch controls and HUD. */
 .screen-dim {
   position: absolute;

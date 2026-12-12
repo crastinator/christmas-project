@@ -102,6 +102,7 @@ export function setupIcicleView(
   for (let i = 0; i < SHARD_POOL; i++) shards.setMatrixAt(i, hidden);
   const shardBirth = new Float64Array(SHARD_POOL).fill(-Infinity);
   const shardData = new Float32Array(SHARD_POOL * 5);
+  const shardGround = new Float32Array(SHARD_POOL);
   let nextShard = 0;
   view.addToWorld(shards);
 
@@ -158,7 +159,7 @@ export function setupIcicleView(
           c.state === 'trembling'
             ? Math.min(1, ticks / TREMBLE_TICKS)
             : 1 + Math.min(1, ticks / FALL_TICKS) * 0.1;
-        p.set(c.x, 0.02, c.z);
+        p.set(c.x, c.ground + 0.02, c.z);
         q.identity();
         s.set(0.4 + 0.6 * k, 1, 0.4 + 0.6 * k);
         markers.setMatrixAt(i, m.compose(p, q, s));
@@ -190,10 +191,9 @@ export function setupIcicleView(
         continue;
       }
       const o = i * 5;
-      const y = Math.max(
-        0.03,
-        0.05 + (shardData[o + 4] ?? 0) * age - 0.5 * SHARD_GRAVITY * age * age,
-      );
+      const y =
+        Math.max(0.03, 0.05 + (shardData[o + 4] ?? 0) * age - 0.5 * SHARD_GRAVITY * age * age) +
+        (shardGround[i] ?? 0);
       p.set(
         (shardData[o] ?? 0) + (shardData[o + 2] ?? 0) * age,
         y,
@@ -214,6 +214,7 @@ export function setupIcicleView(
       const a = ((k + 0.37 * (c.id % 3)) / SHARDS_PER_ICICLE) * Math.PI * 2;
       const v = 1.1 + 0.6 * ((k * 7 + c.id) % 5) * 0.25;
       shardBirth[slot] = now;
+      shardGround[slot] = c.ground;
       shardData.set([c.x, c.z, Math.cos(a) * v, Math.sin(a) * v, 2 + (k % 3) * 0.6], slot * 5);
     }
   }

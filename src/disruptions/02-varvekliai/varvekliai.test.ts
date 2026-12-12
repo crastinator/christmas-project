@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { PLAYER_ID, Simulation } from '../../sim/simulation';
+import { generateCave } from '../../world/cave';
+import { TileFlag } from '../../world/grid';
+import { heightAt } from '../../world/height';
 import { createFlatWorld } from '../../world/flatWorld';
 import klampiosPusnys, { DRIFT_TAG } from '../01-klampios-pusnys';
 import { EASE_TICKS } from '../01-klampios-pusnys/logic';
@@ -13,13 +16,14 @@ import {
   STUN_TICKS,
   TREMBLE_TICKS,
   TRIGGER_RADIUS,
+  HEIGHT_REACH,
   placeIcicles,
   stepIcicles,
   type Icicle,
 } from './logic';
 
 function icicle(): Icicle {
-  return { id: 0, x: 0, z: 0, y: 1, length: 0.5, nx: 1, nz: 0, state: 'hanging', t: 0 };
+  return { id: 0, x: 0, z: 0, y: 1, ground: 0, length: 0.5, nx: 1, nz: 0, state: 'hanging', t: 0 };
 }
 
 const NEAR = new Set([0]);
@@ -76,36 +80,36 @@ describe('trukdis-02 Varvekliai', () => {
 
   it('falls exactly 1.0 s (60 ticks) after it starts trembling', () => {
     const c = icicle();
-    stepIcicles([c], NEAR, 5, 5);
+    stepIcicles([c], NEAR, 5, 5, 0);
     expect(c.state).toBe('trembling');
     for (let i = 1; i < TREMBLE_TICKS; i++) {
-      stepIcicles([c], FAR, 5, 5);
+      stepIcicles([c], FAR, 5, 5, 0);
       expect(c.state).toBe('trembling');
     }
-    stepIcicles([c], FAR, 5, 5);
+    stepIcicles([c], FAR, 5, 5, 0);
     expect(TREMBLE_TICKS).toBe(60);
     expect(c.state).toBe('falling');
   });
 
   it('fires once: walking away does not stop it and it cannot re-trigger until it grows back', () => {
     const c = icicle();
-    stepIcicles([c], NEAR, 0, 0);
-    for (let i = 0; i < 10; i++) stepIcicles([c], FAR, 9, 9);
+    stepIcicles([c], NEAR, 0, 0, 0);
+    for (let i = 0; i < 10; i++) stepIcicles([c], FAR, 9, 9, 0);
     expect(c.state).toBe('trembling');
-    for (let i = 10; i < TREMBLE_TICKS + FALL_TICKS; i++) stepIcicles([c], NEAR, 9, 9);
+    for (let i = 10; i < TREMBLE_TICKS + FALL_TICKS; i++) stepIcicles([c], NEAR, 9, 9, 0);
     expect(c.state).toBe('shattered');
-    for (let i = 1; i < REGROW_TICKS; i++) stepIcicles([c], NEAR, 9, 9);
+    for (let i = 1; i < REGROW_TICKS; i++) stepIcicles([c], NEAR, 9, 9, 0);
     expect(c.state).toBe('shattered');
-    stepIcicles([c], NEAR, 9, 9);
+    stepIcicles([c], NEAR, 9, 9, 0);
     expect(c.state).toBe('hanging');
   });
 
   it('hits only an elf within the hit radius when it lands', () => {
     const land = (px: number): ReturnType<typeof stepIcicles> => {
       const c = icicle();
-      stepIcicles([c], NEAR, px, 0);
+      stepIcicles([c], NEAR, px, 0, 0);
       let hit = null;
-      for (let i = 0; i < TREMBLE_TICKS + FALL_TICKS; i++) hit ??= stepIcicles([c], FAR, px, 0);
+      for (let i = 0; i < TREMBLE_TICKS + FALL_TICKS; i++) hit ??= stepIcicles([c], FAR, px, 0, 0);
       expect(c.state).toBe('shattered');
       return hit;
     };
@@ -186,5 +190,64 @@ describe('trukdis-02 Varvekliai', () => {
     expect(sim.stats.modifierCount()).toBe(0);
     expect(sim.tickHookCount()).toBe(0);
     expect(sim.stats.get('player.moveSpeed', PLAYER_ID)).toBe(4);
+  });
+});
+
+describe('trukdis-02 in the cave', () => {
+  it('hangs an icicle from every overhang, the hall vault included', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const world = generateCave({ seed });
+      const interior = new Set(world.cave?.interior);
+      const icicles = placeIcicles(world, createRng(seed));
+      expect(icicles.length, `seed ${seed}`).toBe(world.overhangs.length);
+      const inHall = icicles.filter((c) => interior.has(world.grid.worldToIndex(c.x, c.z)));
+      expect(inHall.length, `seed ${seed}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('trukdis-02 at different heights', () => {
+  it('neither trembles nor hits for an elf well above or below the ground it falls to', () => {
+    const c = icicle();
+    stepIcicles([c], NEAR, 0, 0, HEIGHT_REACH + 0.1);
+    expect(c.state).toBe('hanging');
+    stepIcicles([c], NEAR, 0, 0, HEIGHT_REACH - 0.1);
+    expect(c.state).toBe('trembling');
+    let hit = null;
+    for (let i = 0; i < TREMBLE_TICKS + FALL_TICKS; i++) hit ??= stepIcicles([c], FAR, 0, 0, 4);
+    expect(c.state).toBe('shattered');
+    expect(hit).toBeNull();
+  });
+
+  it('leaves the elf alone on the turn above a ledge icicle in the cave', () => {
+    let pairs = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const world = generateCave({ seed });
+      const { grid } = world;
+      for (const c of placeIcicles(world, createRng(seed))) {
+        const spots = grid
+          .indices((j) => grid.has(j, TileFlag.Walkable))
+          .flatMap((j) => {
+            const m = grid.tileCenter(grid.pos(j).x, grid.pos(j).z);
+            return [-0.4, 0, 0.4].flatMap((dx) =>
+              [-0.4, 0, 0.4].map((dz) => ({ x: m.x + dx, z: m.z + dz })),
+            );
+          });
+        for (const p of spots) {
+          if (Math.hypot(p.x - c.x, p.z - c.z) > HIT_RADIUS) continue;
+          const y = heightAt(world, p.x, p.z);
+          if (y - c.ground < 2) continue;
+          pairs++;
+          const probe = { ...c, state: 'hanging' as const, t: 0 };
+          let hit = null;
+          for (let t = 0; t < TREMBLE_TICKS + FALL_TICKS + 2; t++) {
+            hit ??= stepIcicles([probe], new Set([c.id]), p.x, p.z, y);
+          }
+          expect(probe.state, `seed ${seed}`).toBe('hanging');
+          expect(hit).toBeNull();
+        }
+      }
+    }
+    expect(pairs).toBeGreaterThan(0);
   });
 });

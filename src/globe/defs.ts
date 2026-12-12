@@ -16,7 +16,7 @@ export const GLOBES: readonly GlobeDef[] = [
 ];
 
 /** Globes with a world of their own; the rest stay locked on the sill (PLAN §11). */
-export const PLAYABLE_GLOBES = 3;
+export const PLAYABLE_GLOBES = 4;
 
 /** A globe opens once the one before it is done; only the playable ones ever do. */
 export function isUnlocked(index: number, completed: readonly GlobeTheme[]): boolean {

@@ -104,6 +104,8 @@ export class GameGlobe {
   private swirl = 0;
   private time = 0;
   private reducedMotion = false;
+  /** Everything but the level is hidden (the elf is inside a place of its own, the cave's hall). */
+  private hidden = false;
 
   constructor(
     kit: Kit,
@@ -208,6 +210,15 @@ export class GameGlobe {
     this.writeFlakes();
   }
 
+  /** Hides the glass, the snow, the pedestal and the hands: only the level is left. */
+  setHidden(on: boolean): void {
+    if (on === this.hidden) return;
+    this.hidden = on;
+    for (const child of this.tilt.children) {
+      if (child !== this.content && !this.hands.some((h) => h === child)) child.visible = !on;
+    }
+  }
+
   /** Zoom is 0 on the elf and 1 for the whole globe; shakePresence is 0 outside an active shake. */
   setGlare(zoom: number, shakePresence: number, dt: number): void {
     this.glass.uSpec.value = 0.12 + 0.88 * zoom;
@@ -252,7 +263,7 @@ export class GameGlobe {
 
   private updateHands(dt: number, grinch: number, azimuth: number): void {
     this.handIn += (grinch - this.handIn) * (1 - Math.exp(-5 * dt));
-    const show = this.handIn > 0.01;
+    const show = this.handIn > 0.01 && !this.hidden;
     const { domeRadius, domeY } = this.shape;
     // Camera right on the ground plane: the hands hold the ball at the left and right of the screen.
     const rx = Math.cos(azimuth);

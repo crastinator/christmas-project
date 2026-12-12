@@ -1,6 +1,7 @@
 /**
  * Game flow (PLAN §3.2): room → fly-in → play (pause) → fly-out → shards to the sky (Sill) →
- * memory scene → room. Leaving from the pause menu flies out straight back to the room.
+ * memory scene → room. Leaving from the pause menu flies out straight back to the room; a globe
+ * without a memory scene goes from the sill straight back to the room.
  */
 export type GameState =
   'Menu' | 'TransitionIn' | 'Playing' | 'Paused' | 'TransitionOut' | 'Sill' | 'Memory';
@@ -11,7 +12,7 @@ const TRANSITIONS: Record<GameState, readonly GameState[]> = {
   Playing: ['Paused', 'TransitionOut'],
   Paused: ['Playing', 'TransitionOut'],
   TransitionOut: ['Sill', 'Menu'],
-  Sill: ['Memory'],
+  Sill: ['Memory', 'Menu'],
   Memory: ['Menu'],
 };
 

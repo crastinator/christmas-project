@@ -228,6 +228,9 @@ function messages(sim: Simulation, say: (text: string) => void): (() => void)[] 
     ev.on('shard:spawned', () => {
       say(t('hud.shardAppeared'));
     }),
+    ev.on('torch:lit', () => {
+      say(t('hud.torchLit'));
+    }),
     ev.on('shard:collected', (e) => {
       say(t('hud.shardCollected', { n: e.count, total: e.total }));
     }),

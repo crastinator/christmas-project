@@ -10,6 +10,11 @@ export const SHAKE_THRESHOLDS: readonly number[] = [36, 70, 100];
 const LAKES_SHAKE_THRESHOLDS = [16, ...SHAKE_THRESHOLDS.slice(1)];
 // The bridges: after two planks (one may slide off), then while beacons or the letter remain.
 const BRIDGES_SHAKE_THRESHOLDS = [12, 56, 88];
+// The cave, in cheer (lantern 10 + shard 12, each carry goal 5 a thing, 6 + 12 done): once the
+// lantern burns, then, doing the goals one after the other, with two things on the first (table or
+// spruce) and with two on the second, so an item or an ornament can be knocked off. Alternating
+// between them can bring a shake when neither has anything left to lose; others are picked then.
+const CAVE_SHAKE_THRESHOLDS = [22, 32, 65];
 /** Seconds the Grinch's hands close in before the kick. */
 export const SHAKE_WARN = 0.8;
 /** Seconds the controls stay locked from the kick. */
@@ -64,7 +69,9 @@ export class ShakeDirector {
         ? LAKES_SHAKE_THRESHOLDS
         : theme === 'bridges'
           ? BRIDGES_SHAKE_THRESHOLDS
-          : SHAKE_THRESHOLDS;
+          : theme === 'cave'
+            ? CAVE_SHAKE_THRESHOLDS
+            : SHAKE_THRESHOLDS;
   }
 
   /** Controls are ignored from the kick for SHAKE_LOCK seconds. */

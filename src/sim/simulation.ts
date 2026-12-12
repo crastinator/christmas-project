@@ -6,6 +6,7 @@ import { ShakeDirector } from '../events/shake';
 import { GLOBE1_GOALS } from '../goals/globe1';
 import { GLOBE2_GOALS } from '../goals/globe2';
 import { GLOBE3_GOALS } from '../goals/globe3';
+import { GLOBE4_GOALS } from '../goals/globe4';
 import { GoalSystem } from '../goals/goals';
 import type { GoalDef } from '../goals/types';
 import { IDLE, InputTransforms, wasPressed, type InputFrame } from '../input/actions';
@@ -85,6 +86,13 @@ export interface SimOptions {
   goals?: readonly GoalDef[];
 }
 
+function defaultGoals(world: WorldData): readonly GoalDef[] {
+  if (world.lakes) return GLOBE2_GOALS;
+  if (world.bridges) return GLOBE3_GOALS;
+  if (world.cave) return GLOBE4_GOALS;
+  return GLOBE1_GOALS;
+}
+
 /** Headless, deterministic game state. No DOM, no renderer. */
 export class Simulation {
   readonly clock = new MutableClock();
@@ -150,22 +158,23 @@ export class Simulation {
     };
     this.player.y = this.player.prevY = heightAt(this.world, x, z);
     this.lastSafe = { x, z };
-    const { sites, lakes, bridges } = this.world;
+    const { sites, lakes, bridges, cave } = this.world;
     this.goals =
-      sites || lakes || bridges
+      sites || lakes || bridges || cave
         ? new GoalSystem(
             {
               world: this.world,
               sites,
               lakes,
               bridges,
+              cave,
               rng: this.rng.fork('goals'),
               events: this.events,
               interactions: this.interactions,
               player: this.player,
               tick: () => this.clock.tick,
             },
-            opts.goals ?? (lakes ? GLOBE2_GOALS : bridges ? GLOBE3_GOALS : GLOBE1_GOALS),
+            opts.goals ?? defaultGoals(this.world),
           )
         : null;
     this.shake = new ShakeDirector(this);
@@ -448,9 +457,12 @@ export class Simulation {
     p.x += p.pushX * DT;
     p.z += p.pushZ * DT;
     this.resolveCollisions();
-    // A push (a tumble, an icicle) never throws the elf into a hole: he stops at the edge.
+    // A push (a tumble, an icicle) never throws the elf into a hole, nor from firm ground onto
+    // fragile ice he would lie stunned on until it broke: he stops at the edge.
     const i = this.world.grid.worldToIndex(p.x, p.z);
-    if (i >= 0 && this.isHole(i)) {
+    const from = this.world.grid.worldToIndex(fromX, fromZ);
+    const ontoIce = i !== from && this.fragile.isFragile(i) && !this.fragile.isFragile(from);
+    if (i >= 0 && (this.isHole(i) || ontoIce)) {
       p.x = fromX;
       p.z = fromZ;
       p.pushX = p.pushZ = 0;

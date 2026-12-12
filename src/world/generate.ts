@@ -128,6 +128,8 @@ function finish(d: WorldDraft, seed: number, fallback: boolean): WorldData {
     sites: d.sites,
     lakes: null,
     bridges: null,
+    cave: null,
+    overhangs: [],
     // Each house door: the presents goal needs every one of them.
     chokepoints: d.houses.map((h) => chokepointToward(d.grid, 'door', h.door, h, ['presents'])),
     laterFloor: [],

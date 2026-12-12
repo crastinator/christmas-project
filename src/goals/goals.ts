@@ -2,7 +2,7 @@ import type { Rng } from '../core/rng';
 import type { EventBus } from '../events/bus';
 import type { Interactions } from '../sim/interact';
 import { heightAt } from '../world/height';
-import type { BridgeSites, GoalSites, LakeSites, WorldData } from '../world/types';
+import type { BridgeSites, CaveSites, GoalSites, LakeSites, WorldData } from '../world/types';
 import {
   beaconsGoal,
   farLetterGoal,
@@ -11,6 +11,14 @@ import {
   type FarLetterRuntime,
   type RepairRuntime,
 } from './bridgeKinds';
+import {
+  emberGoal,
+  kuciosGoal,
+  ornamentsGoal,
+  type EmberRuntime,
+  type KuciosRuntime,
+  type OrnamentsRuntime,
+} from './caveKinds';
 import {
   deliverGoal,
   lightGoal,
@@ -39,6 +47,9 @@ interface RuntimeOf {
   repair: RepairRuntime;
   beacons: BeaconsRuntime;
   farLetter: FarLetterRuntime;
+  ember: EmberRuntime;
+  kucios: KuciosRuntime;
+  ornaments: OrnamentsRuntime;
 }
 
 const FACTORIES: {
@@ -53,6 +64,9 @@ const FACTORIES: {
   repair: repairGoal,
   beacons: beaconsGoal,
   farLetter: farLetterGoal,
+  ember: emberGoal,
+  kucios: kuciosGoal,
+  ornaments: ornamentsGoal,
 };
 
 /** Seconds a shard flies before it can be picked up. */
@@ -78,6 +92,7 @@ interface GoalHost {
   readonly sites: GoalSites | null;
   readonly lakes: LakeSites | null;
   readonly bridges: BridgeSites | null;
+  readonly cave: CaveSites | null;
   readonly rng: Rng;
   readonly events: EventBus;
   readonly interactions: Interactions;
@@ -125,9 +140,9 @@ export class GoalSystem {
     return (runtime ?? null) as RuntimeOf[K] | null;
   }
 
-  /** Whether the elf has something in his arms (a present, a plank): the carry pose. */
+  /** Whether the elf has something in his arms (a present, a plank, the ember): the carry pose. */
   carrying(): boolean {
-    return this.runtime('deliver')?.carried() != null || this.runtime('repair')?.carried() != null;
+    return this.entries.some((e) => e.runtime.carried?.() != null);
   }
 
   isActive(id: string): boolean {
@@ -184,10 +199,12 @@ export class GoalSystem {
       sites: host.sites,
       lakes: host.lakes,
       bridges: host.bridges,
+      cave: host.cave,
       rng: host.rng.fork(`goal:${def.id}`),
       events: host.events,
       player: host.player,
       isActive: () => entry.status === 'active',
+      handsFull: () => this.carrying(),
       interact: (item) => {
         // Delegate instead of spreading: some items expose their position through getters.
         host.interactions.add({

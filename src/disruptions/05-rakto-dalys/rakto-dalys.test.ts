@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
-import { solveGoal, useAt, waitForShake } from '../../debug/autoplay';
+import { collectShards, solveAll, solveGoal, useAt, waitForShake } from '../../debug/autoplay';
 import { canReach, reachable, passableMask } from '../../nav/reach';
 import { Simulation } from '../../sim/simulation';
 import { bridgesReach } from '../../world/height';
@@ -135,6 +135,45 @@ describe('trukdis-05', () => {
     expect(walk()).toBeLessThan(0);
     unlock(live);
     expect(walk()).toBeGreaterThan(0.5);
+  });
+
+  it('closes the cave mouth: keys lie out on the mountain, the hall waits for all three', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const s = run(4, seed);
+      const w = s.world;
+      const cave = w.cave;
+      if (!cave) throw new Error('No cave');
+      const layout = layOutGate(w, createRng(seed));
+      expect(layout?.gate.kind, `seed ${seed}`).toBe('mouth');
+      expect(keyCount(s), `seed ${seed}`).toBe(3);
+      // The lantern is lit (curtain open), the gate still shut.
+      const open = bridgesReach(w, true);
+      const interior = new Set(cave.interior);
+      for (let i = 0; i < 3; i++) {
+        const part = s.interactions.get(`${KEY}${i}`);
+        if (!part) throw new Error('No key');
+        const tile = w.grid.worldToIndex(part.x, part.z);
+        expect(open[tile], `seed ${seed}`).toBe(1);
+        expect(interior.has(tile)).toBe(false);
+      }
+      expect(open[w.grid.worldToIndex(cave.table.x, cave.table.z)], `seed ${seed}`).toBe(0);
+      // The gate never stands in the way of the lantern it waits for.
+      expect(canReach(w.grid, bridgesReach(w, false), cave.lantern, 1.2), `seed ${seed}`).toBe(
+        true,
+      );
+      const lock = s.interactions.get(GATE);
+      if (!lock) throw new Error('No gate action');
+      expect(open[w.grid.worldToIndex(lock.x, lock.z)], `seed ${seed}`).toBe(1);
+    }
+  });
+
+  it('a cave run with the gate still ends: parts, lock, then the hall', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const s = run(4, seed);
+      solveAll(s);
+      collectShards(s);
+      expect(s.goals?.complete, `seed ${seed}`).toBe(true);
+    }
   });
 
   it('hides some keys beyond the camp when the repair goal can be done without the gate', () => {

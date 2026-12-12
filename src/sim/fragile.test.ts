@@ -147,6 +147,24 @@ describe('fragile ice (core)', () => {
     expect(sim.isHole(strip[0] as number)).toBe(false);
   });
 
+  it('a push from firm ground stops at fragile ice; on the ice it still slides', () => {
+    const { sim, strip } = fragileSim();
+    sim.teleport(2, 5);
+    sim.knockback(11, 0);
+    sim.advance(60, IDLE);
+    expect(sim.fragile.isFragile(sim.world.grid.worldToIndex(sim.player.x, sim.player.z))).toBe(
+      false,
+    );
+    expect(sim.player.x).toBeLessThan(2.5);
+    // Already on the ice, a push carries him along it as before.
+    const first = sim.world.grid.pos(strip[0] as number);
+    const c = sim.world.grid.tileCenter(first.x, first.z);
+    sim.teleport(c.x, c.z);
+    sim.knockback(4, 0);
+    sim.advance(2, IDLE);
+    expect(sim.player.x).toBeGreaterThan(c.x);
+  });
+
   it('a push never throws the elf into a broken hole', () => {
     const { sim, strip } = fragileSim();
     sim.fragile.collapse(strip);

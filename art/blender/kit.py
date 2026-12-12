@@ -22,6 +22,16 @@ Globe 3, the crumbling ice bridges (a bridge tile runs along y, its deck top at 
   (+ Beacon_Fire: hidden until lit), Cliff_Rock, Ice_Spire, Gate (+ Gate_Door_L / Gate_Door_R:
   origins at their hinges, Gate_Lock, Gate_Shackle) and Key_Part_1..3 (trukdis #5),
   Road_Sign (+ Road_Sign_Head: the arrow board, turning about the post; trukdis #4)
+Globe 4, the Grinch's cave on the Ice Mountain:
+  Old_Campfire (+ Old_Campfire_Ember), Ember_Pot (+ Ember_Pot_Glow: the carried ember),
+  Big_Lantern (+ Big_Lantern_Glass: dark until lit, Big_Lantern_Flame: hidden until lit),
+  Icicle_Curtain (closes the mouth, 1 m wide), Cave_Arch (the mouth's rock frame), Overhang_Lip
+  (a rock lip jutting towards -y from its origin at the top back edge), Kucios_Table,
+  Grinch_Stool, Kucios_Bowl, Kucios_Candle (+ Kucios_Candle_Flame), Kucios_Hay, Crooked_Spruce,
+  Straw_Ornament, Snow_Slab, Grinch_Walk and Grinch_Sit (+ Grinch_*_Eyes: they glow)
+  The Ice Mountain: Summit_Crown (spires over the summit), Crag_A/B/C (boulders), Wall_Torch
+  (+ Wall_Torch_Flame: hidden until lit; the origin on the rock, the arm towards -y),
+  Ice_Crystals (glowing), Stalagmite, Grinch_Bed, Grinch_Trunk (full of unanswered letters)
 """
 
 import math
@@ -916,6 +926,431 @@ def bridges_props():
     ]))
 
 
+def stick(name, material, a, b, r=0.012):
+    """A thin square rod from point a to point b (straw ornaments, claws)."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    ob = lp.box(name, material, (r * 2, r * 2, d.length))
+    rot = Vector((0, 0, 1)).rotation_difference(d.normalized()).to_euler()
+    ob.rotation_euler = rot
+    ob.location = a
+    apply_all(ob)
+    return ob
+
+
+def cave_props():
+    """Globe 4, the Grinch's cave on the Ice Mountain."""
+    rng = lp.rng_for("cave")
+
+    # The old campfire at the foot: a ring of stones, charred logs, ash and an ember still glowing.
+    fire = []
+    for k in range(8):
+        a = k / 8 * math.tau + rng.uniform(-0.15, 0.15)
+        fire.append(lp.ico(f"OC_stone{k}", "stone" if k % 3 else "stoneLight", 0.09, 1,
+                           loc=(math.cos(a) * 0.32, math.sin(a) * 0.32, 0.03),
+                           scale=(1.2, 1.0, 0.75), rng=rng, jit=0.02))
+    fire.append(lp.cone("OC_ash", "stoneLight", 0.26, 0.12, 0.05, sides=8))
+    for k, a in enumerate((0.3, 2.4, 4.3)):
+        # Charred ends meeting over the ash, their far ends on the stones.
+        fire.append(stick(f"OC_log{k}", "coal", (math.cos(a) * 0.3, math.sin(a) * 0.3, 0.1),
+                          (math.cos(a) * 0.03, math.sin(a) * 0.03, 0.05), r=0.035))
+    base = lp.join("Old_Campfire", fire)
+    ember = lp.join("Old_Campfire_Ember", [
+        lp.ico("OCE_a", "ember_glow", 0.06, 1, loc=(0.0, 0.0, 0.07), scale=(1.3, 1.0, 0.7),
+               rng=rng, jit=0.01),
+        lp.ico("OCE_b", "flame_glow", 0.04, 1, loc=(0.07, 0.04, 0.065), rng=rng, jit=0.01),
+        lp.ico("OCE_c", "ember_glow", 0.035, 1, loc=(-0.06, 0.05, 0.06), rng=rng, jit=0.01),
+    ])
+    lp.parent(ember, base)
+    asset(base)
+
+    # The ember the elf carries: a glowing coal in a little iron pot with a handle.
+    pot = [
+        lp.lathe("EP_pot", "iron", [(0.05, 0), (0.09, 0.02), (0.1, 0.08), (0.085, 0.1)],
+                 sides=8, cap=False),
+        lp.lathe("EP_in", "coal", [(0.08, 0.075), (0.02, 0.04)], sides=8, cap=False),
+        lp.torus("EP_handle", "iron", 0.09, 0.012, seg=10, sides=4, loc=(0, 0, 0.1),
+                 rot=(math.pi / 2, 0, 0)),
+    ]
+    pot_base = lp.join("Ember_Pot", pot)
+    glow = lp.join("Ember_Pot_Glow", [
+        lp.ico("EPG_a", "ember_glow", 0.05, 1, loc=(0, 0, 0.07), scale=(1.2, 1.2, 0.7),
+               rng=rng, jit=0.01),
+        lp.cone("EPG_f", "flame_glow", 0.035, 0.0, 0.09, sides=5, loc=(0.01, 0, 0.09)),
+    ])
+    lp.parent(glow, pot_base)
+    asset(pot_base)
+
+    # The big old lantern at the cave mouth: an iron post, a cage of glass, unlit until the ember.
+    lantern = [
+        lp.ico("BL_foot", "caveRockLight", 0.26, 1, loc=(0, 0, 0.05), scale=(1.1, 1.0, 0.5),
+               rng=rng, jit=0.03),
+        lp.cone("BL_post", "iron", 0.06, 0.05, 1.3, sides=6, loc=(0, 0, 0.1)),
+        lp.box("BL_base", "iron", (0.36, 0.36, 0.05), loc=(0, 0, 1.4)),
+        lp.cone("BL_roof", "iron", 0.3, 0.04, 0.24, sides=4, loc=(0, 0, 1.94),
+                rot=(0, 0, math.pi / 4)),
+        lp.torus("BL_ring", "iron", 0.06, 0.015, seg=10, sides=4, loc=(0, 0, 2.21),
+                 rot=(math.pi / 2, 0, 0)),
+        lp.ico("BL_snow", "snow", 0.16, 1, loc=(0, 0, 2.06), scale=(1.4, 1.4, 0.4),
+               rng=rng, jit=0.02),
+    ]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lantern.append(lp.box(f"BL_bar{sx}{sy}", "iron", (0.035, 0.035, 0.5),
+                                  loc=(sx * 0.155, sy * 0.155, 1.45)))
+    for k in range(3):
+        lantern.append(lp.cone(f"BL_icicle{k}", "caveIce", 0.025, 0.0, 0.18 + 0.06 * k, sides=4,
+                               loc=(-0.16 + 0.16 * k, -0.2, 1.94), rot=(math.pi, 0, 0)))
+    lant = lp.join("Big_Lantern", lantern)
+    glass = lp.join("Big_Lantern_Glass", [
+        lp.box("BLG", "warm_glow", (0.27, 0.27, 0.44), loc=(0, 0, 1.47)),
+    ])
+    lp.parent(glass, lant)
+    flame = lp.join("Big_Lantern_Flame", [
+        lp.cone("BLF_a", "flame_glow", 0.07, 0.0, 0.24, sides=6, loc=(0, 0, 1.5)),
+        lp.cone("BLF_b", "warm_glow", 0.04, 0.0, 0.16, sides=5, loc=(0.02, 0.01, 1.52)),
+    ])
+    lp.parent(flame, lant)
+    asset(lant)
+
+    # The icicle curtain over the mouth: 1 m wide, a lintel of rock and ice to the floor.
+    curtain = [lp.box("IC_lintel", "caveRock", (1.1, 0.34, 0.16), loc=(0, 0, 2.26))]
+    n = 11
+    for k in range(n):
+        x = -0.47 + 0.94 * k / (n - 1)
+        ln = 2.25 - rng.uniform(0.0, 0.5) - (0.3 if k % 3 == 1 else 0)
+        for row, y in enumerate((-0.07, 0.07)):
+            r = 0.055 - 0.015 * row
+            curtain.append(lp.cone(f"IC_{k}_{row}", "caveIce", r, 0.0, ln - row * 0.35, sides=5,
+                                   loc=(x + row * 0.04, y, 2.27), rot=(math.pi, 0, 0)))
+    asset(lp.join("Icicle_Curtain", curtain))
+
+    # A jagged arch of rock round the mouth (the opening 1 m wide, 2.3 m high), facing -y.
+    arch = []
+    for side in (-1, 1):
+        for k in range(4):
+            arch.append(lp.ico(f"CA_{side}_{k}", "caveRock" if k % 2 else "caveRockLight", 0.34,
+                               1, loc=(side * 0.78, 0.0, 0.3 + k * 0.62),
+                               scale=(0.9, 0.85, 1.05), rng=rng, jit=0.07))
+    for k in range(3):
+        arch.append(lp.ico(f"CA_top{k}", "caveRock", 0.36, 1,
+                           loc=(-0.5 + k * 0.5, 0.0, 2.62), scale=(1.0, 0.9, 0.75),
+                           rng=rng, jit=0.06))
+    arch.append(lp.ico("CA_snow", "snow", 0.4, 1, loc=(0, -0.05, 2.95), scale=(2.2, 1.0, 0.35),
+                       rng=rng, jit=0.04))
+    asset(lp.join("Cave_Arch", arch))
+
+    # A rock lip over a ledge: it juts out towards -y from its back top edge (the origin).
+    lip = [
+        lp.ico("OL_rock", "caveRock", 0.45, 1, loc=(0, -0.25, -0.12), scale=(1.5, 0.9, 0.32),
+               rng=rng, jit=0.05),
+        lp.ico("OL_snow", "snow", 0.4, 1, loc=(0, -0.22, 0.0), scale=(1.5, 0.85, 0.22),
+               rng=rng, jit=0.03),
+    ]
+    asset(lp.join("Overhang_Lip", lip))
+
+    # The Kūčių table: plain wood under a white linen cloth that hangs over its edges.
+    table = [lp.box("KT_top", "wood", (1.3, 0.7, 0.05), loc=(0, 0, 0.68))]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            table.append(lp.box(f"KT_leg{sx}{sy}", "woodDark", (0.07, 0.07, 0.68),
+                                loc=(sx * 0.56, sy * 0.26, 0)))
+    table.append(lp.box("KT_cloth", "linen", (1.36, 0.76, 0.02), loc=(0, 0, 0.73)))
+    for sy in (-1, 1):
+        table.append(lp.box(f"KT_hang{sy}", "linen", (1.36, 0.02, 0.2),
+                            loc=(0, sy * 0.38, 0.55)))
+    for sx in (-1, 1):
+        table.append(lp.box(f"KT_hangx{sx}", "linen", (0.02, 0.74, 0.2),
+                            loc=(sx * 0.68, 0, 0.55)))
+    table.append(lp.box("KT_band", "berry", (1.37, 0.03, 0.035), loc=(0, -0.385, 0.6)))
+    asset(lp.join("Kucios_Table", table))
+
+    stool = [lp.cone("ST_seat", "woodLight", 0.2, 0.19, 0.06, sides=8, loc=(0, 0, 0.4))]
+    for k in range(3):
+        a = k / 3 * math.tau
+        stool.append(lp.cone(f"ST_leg{k}", "woodDark", 0.025, 0.02, 0.42, sides=5,
+                             loc=(math.cos(a) * 0.12, math.sin(a) * 0.12, 0),
+                             rot=(math.sin(a) * 0.15, -math.cos(a) * 0.15, 0)))
+    asset(lp.join("Grinch_Stool", stool))
+
+    bowl = [lp.lathe("KB_bowl", "woodLight", [(0.05, 0), (0.12, 0.03), (0.14, 0.09),
+                                              (0.125, 0.1), (0.1, 0.04)], sides=10, cap=True)]
+    for k in range(9):
+        a = k * 2.4
+        r = 0.03 + 0.07 * ((k * 37) % 10) / 10
+        bowl.append(lp.ico(f"KB_k{k}", "bronze" if k % 2 else "woodLight", 0.022, 1,
+                           loc=(math.cos(a) * r, math.sin(a) * r, 0.085 + 0.01 * (k % 3))))
+    asset(lp.join("Kucios_Bowl", bowl))
+
+    candle = [
+        lp.lathe("KC_holder", "brass", [(0.06, 0), (0.06, 0.012), (0.025, 0.02), (0.03, 0.05),
+                                        (0.022, 0.05)], sides=8),
+        lp.cone("KC_wax", "wax", 0.022, 0.02, 0.2, sides=8, loc=(0, 0, 0.04)),
+        lp.cone("KC_wick", "coal", 0.004, 0.003, 0.02, sides=4, loc=(0, 0, 0.24)),
+    ]
+    cbase = lp.join("Kucios_Candle", candle)
+    cflame = lp.join("Kucios_Candle_Flame", [
+        lp.cone("KCF", "flame_glow", 0.016, 0.0, 0.06, sides=5, loc=(0, 0, 0.25)),
+    ])
+    lp.parent(cflame, cbase)
+    asset(cbase)
+
+    hay = [lp.ico("KH_mound", "straw", 0.16, 1, loc=(0, 0, 0.02), scale=(1.3, 1.0, 0.35),
+                  rng=rng, jit=0.02)]
+    for k in range(10):
+        a = rng.uniform(0, math.pi)
+        hay.append(lp.box(f"KH_s{k}", "reed" if k % 3 else "straw", (0.32, 0.012, 0.012),
+                          loc=(rng.uniform(-0.08, 0.08), rng.uniform(-0.06, 0.06),
+                               0.05 + 0.012 * k), rot=(0, 0, a)))
+    asset(lp.join("Kucios_Hay", hay))
+
+    # The crooked little spruce: tiers leaning one way, then the other, on a bent trunk.
+    spruce = [lp.cone("CS_trunk", "woodDark", 0.06, 0.035, 0.4, sides=6, rot=(0, 0.12, 0))]
+    tiers = ((0.32, 0.4, 0.25, 0.05, 0.0), (0.27, 0.36, 0.5, -0.06, 0.04),
+             (0.21, 0.32, 0.76, 0.06, 0.06), (0.14, 0.28, 1.0, 0.0, 0.1))
+    for k, (r, h, z, tx, x) in enumerate(tiers):
+        spruce.append(lp.cone(f"CS_t{k}", "pineDark" if k % 2 else "pine", r, 0.02, h, sides=7,
+                              loc=(x, 0.0, z), rot=(0, tx * 3, 0), rng=rng, jit=0.03))
+        spruce.append(lp.ico(f"CS_snow{k}", "snow", r * 0.45, 1,
+                             loc=(x + 0.03, 0.02, z + h * 0.55), scale=(1.4, 1.2, 0.35),
+                             rng=rng, jit=0.01))
+    spruce.append(lp.cone("CS_tip", "pine", 0.05, 0.0, 0.18, sides=5, loc=(0.12, 0, 1.25),
+                          rot=(0, 0.7, 0)))
+    asset(lp.join("Crooked_Spruce", spruce))
+
+    # A šiaudinukas: an octahedron of straw rods with a thread to hang it by.
+    s = 0.13
+    tips = [(0, 0, 0), (0, 0, 2 * s)]
+    ring = [(s, 0, s), (0, s, s), (-s, 0, s), (0, -s, s)]
+    rods = []
+    for k, q in enumerate(ring):
+        for t, tip in enumerate(tips):
+            rods.append(stick(f"SO_{k}_{t}", "straw", tip, q))
+        rods.append(stick(f"SO_r{k}", "straw", q, ring[(k + 1) % 4]))
+    rods.append(stick("SO_thread", "berry", (0, 0, 2 * s), (0, 0, 2 * s + 0.08), r=0.005))
+    rods.append(lp.ico("SO_bead", "berry", 0.018, 1, loc=(0, 0, s)))
+    asset(lp.join("Straw_Ornament", rods))
+
+    # A slab of snow that slid off a ledge: it blocks a ramp's foot for a moment.
+    asset(lp.join("Snow_Slab", [
+        lp.ico("SS_a", "snow", 0.5, 1, loc=(0, 0, 0.18), scale=(1.15, 0.95, 0.55), rng=rng,
+               jit=0.08),
+        lp.ico("SS_b", "snowAlt", 0.3, 1, loc=(0.25, -0.15, 0.36), scale=(1.0, 0.9, 0.6),
+               rng=rng, jit=0.05),
+        lp.ico("SS_ice", "caveIce", 0.16, 1, loc=(-0.3, 0.2, 0.32), rng=rng, jit=0.04),
+    ]))
+
+
+def spire(name, material, r, h, sides, loc, tilt, rng, snow=0.0):
+    """A jagged spire of rock: a cone, its verts shaken, an optional snow cap over its top."""
+    parts = [lp.cone(name, material, r, r * 0.08, h, sides=sides, loc=loc, rot=tilt, rng=rng,
+                     jit=r * 0.18)]
+    if snow > 0:
+        # The cap starts lower and wider than the rock under it: it never shares its faces.
+        z0 = h * (1 - snow)
+        parts.append(lp.cone(f"{name}_snow", "snow", r * snow * 1.18 + 0.03, 0.0, h * snow + 0.06,
+                             sides=sides, loc=(loc[0], loc[1], loc[2] + z0), rot=tilt))
+    return parts
+
+
+def mountain_props():
+    """Globe 4, the Ice Mountain: its summit, crags, the torches on the way up, the hall."""
+    rng = lp.rng_for("mountain")
+
+    # The summit's crown: tall jagged spires of dark rock, snow on their tops. It stands on the
+    # summit's rock (origin on the ground at its middle, about 5 m across, up to 4.6 m high).
+    crown = []
+    spires_def = ((0.0, 0.0, 4.6, 1.15, 0.0, 0.0), (1.3, 0.5, 3.1, 0.85, 0.0, 0.18),
+                  (-1.2, 0.7, 3.4, 0.9, -0.12, -0.15), (0.4, -1.3, 2.7, 0.8, 0.2, 0.05),
+                  (-0.6, -1.0, 2.2, 0.7, 0.16, -0.2), (1.6, -0.8, 1.8, 0.6, 0.1, 0.25),
+                  (-1.9, -0.4, 1.6, 0.55, -0.05, -0.3))
+    for k, (x, y, h, r, tx, ty) in enumerate(spires_def):
+        mat = "stone" if k % 2 == 0 else "rockColdLight"
+        crown += spire(f"SC_{k}", mat, r, h, 6, (x, y, -0.6), (tx, ty, 0), rng,
+                       snow=0.42 if k < 5 else 0.3)
+    asset(lp.join("Summit_Crown", crown))
+
+    # Crags: boulders of the mountain with snow on their backs (instanced over its rock).
+    for name, (r, sx, sy, sz) in (("Crag_A", (0.55, 1.3, 1.0, 1.1)),
+                                  ("Crag_B", (0.45, 1.0, 0.9, 1.6)),
+                                  ("Crag_C", (0.6, 1.6, 1.2, 0.7))):
+        rock = lp.ico(f"{name}_rock", "stone" if name != "Crag_B" else "rockColdLight", r, 1,
+                      loc=(0, 0, r * sz * 0.55), scale=(sx, sy, sz), rng=rng, jit=r * 0.25)
+        cap = lp.ico(f"{name}_cap", "snow", r * 0.75, 1, loc=(0.04, 0.02, r * sz * 1.05),
+                     scale=(sx * 1.05, sy * 1.0, 0.32), rng=rng, jit=0.03)
+        asset(lp.join(name, [rock, cap]))
+
+    # A torch on the cliff: an iron plate on the rock (the origin), an arm out towards -y and a
+    # basket of resinous wood; the flame shows once the carried ember has lit it.
+    torch = [
+        lp.box("WT_plate", "iron", (0.14, 0.04, 0.3), loc=(0, -0.02, -0.15)),
+        lp.box("WT_arm", "iron", (0.035, 0.26, 0.035), loc=(0, -0.15, -0.02)),
+        lp.lathe("WT_basket", "iron", [(0.03, 0.0), (0.08, 0.1), (0.09, 0.13)], sides=6,
+                 cap=False, loc=(0, -0.28, 0.0)),
+        lp.cone("WT_wood", "woodDark", 0.07, 0.05, 0.12, sides=6, loc=(0, -0.28, 0.03)),
+        lp.ico("WT_snow", "snow", 0.06, 1, loc=(0, -0.03, 0.02), scale=(1.4, 1.0, 0.45)),
+    ]
+    tbase = lp.join("Wall_Torch", torch)
+    tflame = lp.join("Wall_Torch_Flame", [
+        lp.cone("WTF_a", "flame_glow", 0.07, 0.0, 0.26, sides=6, loc=(0, -0.28, 0.14)),
+        lp.cone("WTF_b", "warm_glow", 0.04, 0.0, 0.17, sides=5, loc=(0.02, -0.27, 0.15)),
+    ])
+    lp.parent(tflame, tbase)
+    asset(tbase)
+
+    # The hall: clusters of ice crystals glowing green-blue in the dark, stalagmites, the
+    # Grinch's bed of straw under a patched blanket and his old trunk full of yellowed letters.
+    crystals = []
+    for k, (x, y, h, r, tx, ty) in enumerate(((0, 0, 0.75, 0.09, 0, 0),
+                                              (0.12, 0.05, 0.5, 0.07, 0.35, 0.1),
+                                              (-0.1, 0.08, 0.55, 0.07, -0.3, 0.2),
+                                              (0.03, -0.12, 0.42, 0.06, 0.1, -0.4),
+                                              (-0.14, -0.06, 0.3, 0.05, -0.2, -0.3))):
+        crystals.append(lp.cone(f"IC_c{k}", "caveIce_glow", r, 0.0, h, sides=6, loc=(x, y, -0.05),
+                                rot=(ty, tx, 0)))
+    crystals.append(lp.ico("IC_base", "caveRock", 0.2, 1, loc=(0, 0, 0.0), scale=(1.2, 1.1, 0.4),
+                           rng=rng, jit=0.03))
+    asset(lp.join("Ice_Crystals", crystals))
+
+    stal = []
+    for k, (x, y, h, r) in enumerate(((0, 0, 1.1, 0.22), (0.25, 0.12, 0.6, 0.14),
+                                      (-0.2, 0.15, 0.45, 0.12))):
+        stal += spire(f"SG_{k}", "caveRockLight" if k else "stone", r, h, 6, (x, y, -0.05),
+                      (0, 0, 0), rng)
+    asset(lp.join("Stalagmite", stal))
+
+    bed = [
+        lp.box("GB_frame", "woodDark", (1.0, 1.7, 0.18), loc=(0, 0, 0)),
+        lp.ico("GB_straw", "straw", 0.5, 1, loc=(0, 0, 0.18), scale=(0.95, 1.65, 0.28),
+               rng=rng, jit=0.04),
+        lp.box("GB_blanket", "grinchDark", (0.98, 1.0, 0.06), loc=(0, -0.3, 0.36),
+               rot=(0.04, 0, 0)),
+        lp.box("GB_patch1", "berryDark", (0.24, 0.2, 0.03), loc=(0.2, -0.4, 0.405),
+               rot=(0.04, 0, 0.2)),
+        lp.box("GB_patch2", "straw", (0.18, 0.16, 0.03), loc=(-0.25, -0.15, 0.4),
+               rot=(0.04, 0, -0.3)),
+        lp.ico("GB_pillow", "linen", 0.22, 1, loc=(0, 0.55, 0.34), scale=(1.4, 0.8, 0.45),
+               rng=rng, jit=0.02),
+    ]
+    asset(lp.join("Grinch_Bed", bed))
+
+    trunk = [
+        lp.box("GT_box", "wood", (0.8, 0.5, 0.42), loc=(0, 0, 0)),
+        lp.box("GT_band1", "iron", (0.82, 0.52, 0.04), loc=(0, 0, 0.1)),
+        lp.box("GT_band2", "iron", (0.82, 0.52, 0.04), loc=(0, 0, 0.32)),
+        # The lid stands open against the wall behind.
+        lp.box("GT_lid", "woodDark", (0.82, 0.06, 0.5), loc=(0, 0.28, 0.42), rot=(-0.35, 0, 0)),
+        lp.box("GT_lock", "brass", (0.08, 0.03, 0.1), loc=(0, -0.265, 0.3)),
+    ]
+    for k in range(7):
+        # Letters stacked and spilling over the edge, all yellowed, never answered.
+        trunk.append(lp.box(f"GT_letter{k}", "paper", (0.24, 0.17, 0.012),
+                            loc=(-0.25 + 0.08 * k, -0.08 + 0.03 * (k % 3), 0.43 + 0.012 * k),
+                            rot=(0.1 * (k % 2), 0.05, rng.uniform(-0.6, 0.6))))
+    trunk.append(lp.box("GT_letter_out", "paper", (0.24, 0.17, 0.012), loc=(0.2, -0.45, 0.0),
+                        rot=(0, 0, 0.5)))
+    asset(lp.join("Grinch_Trunk", trunk))
+
+
+def grinch_figure(name, sitting, rng):
+    """
+    The Grinch, our own design (docs/ISTORIJA.md K14): a tall, lanky green figure with long
+    clawed hands and feet, big pointed ears, glowing green eyes and a ragged dark cloak. Two
+    poses: mid-stride, and sitting at the table (origin on the floor under the seat, front -y).
+    """
+    parts = []
+    hip = 0.45 if sitting else 0.86
+    # Legs: thigh and shin per side; sitting, the thighs reach forward over the seat.
+    for side in (-1, 1):
+        x = side * 0.11
+        if sitting:
+            knee = (x, -0.42, hip + 0.02)
+            foot = (x * 1.2, -0.5, 0.04)
+        else:
+            stride = 0.22 * side
+            knee = (x, -stride * 0.6, 0.46)
+            foot = (x, -stride, 0.04)
+        parts.append(stick(f"{name}_thigh{side}", "grinch", (x, 0, hip), knee, r=0.055))
+        parts.append(stick(f"{name}_shin{side}", "grinch", knee, foot, r=0.045))
+        parts.append(lp.ico(f"{name}_knee{side}", "grinchDark", 0.055, 1, loc=knee))
+        # Long feet with three dark claws.
+        parts.append(lp.ico(f"{name}_foot{side}", "grinch", 0.08, 1,
+                            loc=(foot[0], foot[1] - 0.08, 0.04), scale=(0.8, 1.9, 0.55)))
+        for c in (-1, 0, 1):
+            parts.append(lp.cone(f"{name}_toe{side}{c}", "coal", 0.018, 0.0, 0.08, sides=4,
+                                 loc=(foot[0] + c * 0.04, foot[1] - 0.21, 0.035),
+                                 rot=(math.pi / 2 + 0.2, 0, 0)))
+    # Body: a long pear, leaning forward a little while walking.
+    lean = 0.0 if sitting else 0.12
+    parts.append(lp.lathe(f"{name}_body", "grinch",
+                          [(0.1, hip - 0.04), (0.155, hip + 0.12), (0.145, hip + 0.42),
+                           (0.11, hip + 0.68), (0.06, hip + 0.82)], sides=9, rot=(lean, 0, 0)))
+    # The cloak: ragged, open at the front, from the shoulders to the knees.
+    cloak = []
+    for k in range(7):
+        a = math.pi * (0.15 + 0.7 * k / 6)
+        top = (math.cos(a) * 0.17, math.sin(a) * 0.17 + 0.02, hip + 0.74)
+        low = (math.cos(a) * 0.3, math.sin(a) * 0.3 + 0.08, hip - (0.05 if sitting else 0.25)
+               - 0.08 * (k % 2))
+        cloak.append(stick(f"{name}_cloak{k}", "grinchCloak", top, low, r=0.06))
+    parts.extend(cloak)
+    # An old red scarf, darned and too short: all that is left of a Christmas long ago.
+    parts.append(lp.torus(f"{name}_scarf", "berryDark", 0.12, 0.045, seg=10, sides=4,
+                          loc=(0, 0.0, hip + 0.8)))
+    parts.append(lp.box(f"{name}_scarf_end", "berryDark", (0.07, 0.035, 0.3),
+                        loc=(0.08, -0.13, hip + 0.5), rot=(0.12, 0, 0.1)))
+    parts.append(lp.box(f"{name}_scarf_patch", "straw", (0.05, 0.02, 0.05),
+                        loc=(0.08, -0.155, hip + 0.62), rot=(0.12, 0, 0.1)))
+    # Arms: long and thin; walking, one swings forward; sitting, both rest on the table.
+    shoulder_z = hip + 0.7
+    for side in (-1, 1):
+        sh = (side * 0.2, 0.0, shoulder_z)
+        if sitting:
+            elbow = (side * 0.28, -0.3, hip + 0.42)
+            hand = (side * 0.2, -0.62, 0.79)
+        else:
+            swing = -0.25 * side
+            elbow = (side * 0.27, swing * 0.5, shoulder_z - 0.35)
+            hand = (side * 0.3, swing, shoulder_z - 0.72)
+        parts.append(stick(f"{name}_arm{side}", "grinch", sh, elbow, r=0.04))
+        parts.append(stick(f"{name}_fore{side}", "grinch", elbow, hand, r=0.035))
+        parts.append(lp.ico(f"{name}_hand{side}", "grinch", 0.06, 1, loc=hand,
+                            scale=(1.0, 1.3, 0.6)))
+        for c in range(4):
+            off = (c - 1.5) * 0.025
+            tip = (hand[0] + off, hand[1] - 0.13, hand[2] - (0.0 if sitting else 0.06))
+            parts.append(stick(f"{name}_claw{side}{c}", "coal",
+                               (hand[0] + off, hand[1] - 0.05, hand[2]), tip, r=0.008))
+    # Head: a narrow green skull, a long nose, big pointed ears, heavy brows, eyes that glow.
+    head_z = hip + 0.98
+    hy = -0.06 if not sitting else -0.02
+    parts.append(lp.ico(f"{name}_head", "grinch", 0.15, 2, loc=(0, hy, head_z),
+                        scale=(0.85, 0.95, 1.35), rng=rng, jit=0.01))
+    # A long, pointed chin and a long crooked nose.
+    parts.append(lp.cone(f"{name}_chin", "grinch", 0.08, 0.0, 0.16, sides=6,
+                         loc=(0, hy - 0.04, head_z - 0.12), rot=(math.pi - 0.35, 0, 0)))
+    parts.append(lp.cone(f"{name}_nose", "grinchDark", 0.04, 0.01, 0.17, sides=6,
+                         loc=(0, hy - 0.12, head_z - 0.0), rot=(math.pi / 2 + 0.45, 0, 0.15)))
+    for side in (-1, 1):
+        # Short ears swept up and back, like horns of ice.
+        parts.append(lp.cone(f"{name}_ear{side}", "grinchDark", 0.045, 0.0, 0.17, sides=4,
+                             loc=(side * 0.1, hy + 0.03, head_z + 0.1),
+                             rot=(-0.55, side * 0.45, 0)))
+        parts.append(lp.box(f"{name}_brow{side}", "grinchDark", (0.09, 0.03, 0.025),
+                            loc=(side * 0.055, hy - 0.155, head_z + 0.07),
+                            rot=(0, side * 0.35, 0)))
+    parts.append(lp.box(f"{name}_mouth", "coal", (0.12, 0.02, 0.012),
+                        loc=(0, hy - 0.163, head_z - 0.1), rot=(0, 0, 0)))
+    body = lp.join(name, parts)
+    eyes = lp.join(f"{name}_Eyes", [
+        lp.ico(f"{name}_eye{side}", "grinchEye_glow", 0.028, 1,
+               loc=(side * 0.06, hy - 0.152, head_z + 0.02), scale=(1.2, 0.6, 0.8))
+        for side in (-1, 1)
+    ])
+    lp.parent(eyes, body)
+    return asset(body)
+
+
 def grinch_hand():
     rng = lp.rng_for("grinch")
     palm = lp.ico("Grinch_Hand", "grinch", 0.55, 1, loc=(0, 0, 0), scale=(1.0, 0.45, 1.1),
@@ -963,6 +1398,11 @@ def build():
     small_props()
     lakes_props()
     bridges_props()
+    cave_props()
+    mountain_props()
+    rng = lp.rng_for("grinch_figure")
+    grinch_figure("Grinch_Walk", False, rng)
+    grinch_figure("Grinch_Sit", True, rng)
     grinch_hand()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:

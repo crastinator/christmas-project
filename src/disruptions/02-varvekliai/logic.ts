@@ -10,6 +10,11 @@ export const TREMBLE_TICKS = 60;
 export const FALL_TICKS = 12;
 /** The elf's centre within this distance of the drop point when it lands is a hit. */
 export const HIT_RADIUS = 0.7;
+/**
+ * The elf counts for an icicle only this close (m) to the height of the ground it falls to: on a
+ * mountain, the turn above or below is within reach on the map but out of its way.
+ */
+export const HEIGHT_REACH = 0.6;
 export const STUN_TICKS = 30;
 const KNOCKBACK_SPEED = 6;
 /** A shattered icicle grows back after 20 s. */
@@ -25,8 +30,9 @@ export interface Icicle {
   /** Drop point on the ground; the icicle hangs straight above it. */
   readonly x: number;
   readonly z: number;
-  /** Height of the icicle's root under the overhang. */
+  /** Height of the icicle's root under the overhang, and of the ground it falls to. */
   readonly y: number;
+  readonly ground: number;
   readonly length: number;
   /** Unit vector from the rock centre outwards; knockback falls back to it. */
   readonly nx: number;
@@ -42,7 +48,11 @@ export interface IcicleHit {
   vz: number;
 }
 
-/** Icicles hang along each rock's overhang, spread around it, never over protected tiles. */
+/**
+ * Icicles hang along each rock's overhang, spread around it, never over protected tiles; and under
+ * every one of the world's overhangs (the ledges and the hall vault of globe 4), which the
+ * generator already keeps clear.
+ */
 export function placeIcicles(world: WorldData, rng: Rng): Icicle[] {
   const out: Icicle[] = [];
   const limit = world.grid.radius - 0.5 - PLAYER_RADIUS;
@@ -58,6 +68,21 @@ export function placeIcicles(world: WorldData, rng: Rng): Icicle[] {
       out.push(icicle);
     }
   }
+  for (const o of world.overhangs) {
+    if (world.grid.worldToIndex(o.x, o.z) < 0) continue;
+    out.push({
+      id: out.length,
+      x: o.x,
+      z: o.z,
+      y: o.y,
+      ground: o.ground,
+      length: Math.min(0.55, (o.y - o.ground) * 0.45),
+      nx: o.nx,
+      nz: o.nz,
+      state: 'hanging',
+      t: 0,
+    });
+  }
   return out;
 }
 
@@ -69,6 +94,7 @@ function icicleAt(rock: Rock, angle: number, id: number, length: number): Icicle
     x: rock.x + nx * rock.r * OVERHANG,
     z: rock.z + nz * rock.r * OVERHANG,
     y: rock.h * 0.6,
+    ground: 0,
     length,
     nx,
     nz,
@@ -78,20 +104,23 @@ function icicleAt(rock: Rock, angle: number, id: number, length: number): Icicle
 }
 
 /**
- * Advances every icicle by one tick. `triggered` holds the ids whose trigger area the elf stands in.
- * Returns the first icicle that landed on the elf this tick, with its knockback velocity.
+ * Advances every icicle by one tick. `triggered` holds the ids whose trigger area the elf stands in;
+ * `py` is the elf's height. Returns the first icicle that landed on the elf this tick, with its
+ * knockback velocity.
  */
 export function stepIcicles(
   icicles: readonly Icicle[],
   triggered: ReadonlySet<number>,
   px: number,
   pz: number,
+  py: number,
 ): IcicleHit | null {
   let hit: IcicleHit | null = null;
   for (const c of icicles) {
+    const level = Math.abs(py - c.ground) <= HEIGHT_REACH;
     switch (c.state) {
       case 'hanging':
-        if (triggered.has(c.id)) setState(c, 'trembling');
+        if (level && triggered.has(c.id)) setState(c, 'trembling');
         break;
       case 'trembling':
         if (++c.t >= TREMBLE_TICKS) setState(c, 'falling');
@@ -102,7 +131,7 @@ export function stepIcicles(
           const dx = px - c.x;
           const dz = pz - c.z;
           const d = Math.hypot(dx, dz);
-          if (!hit && d <= HIT_RADIUS) {
+          if (!hit && level && d <= HIT_RADIUS) {
             const [ux, uz] = d > 1e-3 ? [dx / d, dz / d] : [c.nx, c.nz];
             hit = { icicle: c, vx: ux * KNOCKBACK_SPEED, vz: uz * KNOCKBACK_SPEED };
           }
@@ -124,5 +153,5 @@ function setState(c: Icicle, state: IcicleState): void {
 /** Height of the icicle's root at a fractional tick into its fall. */
 export function fallDrop(c: Icicle, ticks: number): number {
   const k = Math.min(1, Math.max(0, ticks / FALL_TICKS));
-  return (c.y - c.length) * k * k;
+  return (c.y - c.length - c.ground) * k * k;
 }

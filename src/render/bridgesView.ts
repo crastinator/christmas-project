@@ -15,13 +15,24 @@ const SIDES = [
   { dx: 0, dz: 1, a: 3, b: 2, opposite: [1, 0] },
 ] as const;
 
-interface TerrainOptions {
+export interface TerrainOptions {
   tiles: readonly number[];
   rim?: boolean;
+  /** Ground the sides stop at instead of dropping to the abyss (default: walkable tiles). */
+  solid?: (idx: number) => boolean;
+  /** Colours of the tops and the cliffs (default: the bridges' snow and cold rock). */
+  colors?: (idx: number, top: THREE.Color) => void;
+  rock?: readonly [number, number, number];
 }
 
-/** Each pillar is one mesh: flat snow above, fractured ice and rock tapering into the mist. */
-function terrain(world: WorldData, { tiles, rim = false }: TerrainOptions) {
+/**
+ * Each pillar is one mesh: flat snow above, fractured ice and rock tapering into the mist. The
+ * cave globe builds its terraces with it too (its own colours and ground).
+ */
+export function terrain(
+  world: WorldData,
+  { tiles, rim = false, solid, colors, rock: rockColors }: TerrainOptions,
+) {
   const { grid, heights } = world;
   if (!heights) throw new Error('Cliffs need walkable heights');
   const pos: number[] = [];
@@ -52,6 +63,7 @@ function terrain(world: WorldData, { tiles, rim = false }: TerrainOptions) {
     const noise = hash32(world.seed, i);
     top.set(rim ? PALETTE.iceDeep : noise % 3 === 0 ? PALETTE.snowAlt : PALETTE.snow);
     if (!rim && heights.corners[i * 4] !== heights.corners[i * 4 + 3]) top.set(PALETTE.iceBridge);
+    if (!rim) colors?.(i, top);
     for (const k of [0, 2, 3, 0, 3, 1]) put(q[k] as Vertex, top);
     for (const s of SIDES) {
       const x = t.x + s.dx;
@@ -59,7 +71,11 @@ function terrain(world: WorldData, { tiles, rim = false }: TerrainOptions) {
       const j = grid.inGlobe(x, z) ? grid.idx(x, z) : -1;
       const a = q[s.a] as Vertex;
       const b = q[s.b] as Vertex;
-      const neighbour = rim ? grid.has(j, TileFlag.Blocked) : grid.has(j, TileFlag.Walkable);
+      const neighbour = rim
+        ? grid.has(j, TileFlag.Blocked)
+        : solid
+          ? j >= 0 && solid(j)
+          : grid.has(j, TileFlag.Walkable);
       const sameRock = neighbour && (heights.rails[j] ?? 0) === 0;
       if (rim && sameRock) continue;
       const loA = sameRock ? Math.min(a[1], corner(j, s.opposite[0])) : toe(a);
@@ -70,9 +86,14 @@ function terrain(world: WorldData, { tiles, rim = false }: TerrainOptions) {
       const bm = mid(b, loB);
       const al: Vertex = [a[0], loA, a[2]];
       const bl: Vertex = [b[0], loB, b[2]];
-      rock.set(noise % 4 === 0 ? PALETTE.rockViolet : PALETTE.rockColdLight);
+      const [lit, accent, deep] = rockColors ?? [
+        PALETTE.rockColdLight,
+        PALETTE.rockViolet,
+        PALETTE.rockCold,
+      ];
+      rock.set(noise % 4 === 0 ? accent : lit);
       for (const v of [a, b, am, b, bm, am]) put(v, rock);
-      rock.set(PALETTE.rockCold).lerp(dark, 0.35);
+      rock.set(deep).lerp(dark, 0.35);
       for (const v of [am, bm, al, bm, bl, al]) put(v, v === al || v === bl ? dark : rock);
     }
   }

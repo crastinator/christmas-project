@@ -53,6 +53,8 @@ export interface ViewHost {
 export interface PlayerView {
   readonly x: number;
   readonly z: number;
+  /** Height of the elf's feet (metres, world y). */
+  readonly y: number;
 }
 
 /** Everything registered through this context is undone when the rule is deactivated. */

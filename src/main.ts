@@ -447,9 +447,12 @@ function boot(app: HTMLElement): void {
     if (next === 'TransitionOut') roomSound.returnToRoom();
     if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
     if (next === 'Memory') {
-      memory.show(MEMORIES[runGlobe] ?? MEMORY_FOREST, () => {
-        states.go('Menu');
-      });
+      const scene = MEMORIES[runGlobe];
+      if (scene) {
+        memory.show(scene, () => {
+          states.go('Menu');
+        });
+      }
     }
     if (next === 'Menu') {
       room.setProgress(save.completed);
@@ -559,7 +562,9 @@ function boot(app: HTMLElement): void {
           room.endFly();
           states.go(leavingDone ? 'Sill' : 'Menu');
         }
-        if (states.current === 'Sill' && room.celebrationDone) states.go('Memory');
+        if (states.current === 'Sill' && room.celebrationDone) {
+          states.go(MEMORIES[runGlobe] ? 'Memory' : 'Menu');
+        }
       }
       curtain.update(frameDt);
     },
