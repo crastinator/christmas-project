@@ -19,7 +19,7 @@ describe('trukdis-01 view', () => {
       onFrame: (fn) => frames.push(fn),
     };
     const owned: (() => void)[] = [];
-    const player = { x: 0, z: 0 };
+    const player = { x: 0, z: 0, y: 0 };
     setupDriftView(
       view,
       world,

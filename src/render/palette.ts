@@ -56,6 +56,15 @@ export const PALETTE = {
   iceBridge: 0xa8d2ea,
   abyss: 0x080c1c,
   mist: 0x7d8cb8,
+  /** Globe 4: dark rock of the Ice Mountain, green-tinted ice, the Kūčių table's linen and wax. */
+  caveRock: 0x363c4d,
+  caveRockLight: 0x4d566b,
+  caveIce: 0x9fdcc8,
+  linen: 0xf2ede0,
+  wax: 0xf4e3bc,
+  ember: 0xff5a1f,
+  grinchEye: 0xc6ff4a,
+  grinchCloak: 0x3a2f2a,
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;
@@ -73,6 +82,14 @@ export const LIGHTING: GlobeLighting = {
   ground: PALETTE.night,
   moon: 0xdfe8ff,
   hemi: 1.6,
+};
+
+/** Globe 4: the dark mountain at night; the lantern, the ember and the candle bring the light. */
+export const CAVE_LIGHTING: GlobeLighting = {
+  sky: 0x6f8fa3,
+  ground: 0x1c2620,
+  moon: 0x9fc9c0,
+  hemi: 1.15,
 };
 
 /** Globe 3: colder and dimmer over the abyss. */

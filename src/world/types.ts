@@ -164,11 +164,70 @@ export interface BridgeSites {
 }
 
 /**
+ * A place where something hangs over walkable ground (globe 4): the lip of a terrace above a
+ * ledge, or the cave ceiling. Rules hang icicles here (trukdis #2).
+ */
+export interface Overhang extends Point {
+  /** Height of the lip (metres, world y) the thing hangs from. */
+  y: number;
+  /** Height of the ground under it. */
+  ground: number;
+  /** Unit vector away from the rock (a push from here goes this way). */
+  nx: number;
+  nz: number;
+}
+
+/** Goal sites of the cave globe (docs/ISTORIJA.md, Grinčo ola). */
+export interface CaveSites {
+  /** The summit the ledge winds round; the hall is carved into the rock under it. */
+  summit: Point;
+  /** The ramp tiles up the ledge, from the foot (ramp k climbs from level k to k + 1). */
+  ramps: number[];
+  /** The old campfire at the foot (where the ember glows). */
+  fire: Point;
+  /** The big unlit lantern at the cave mouth (an obstacle). */
+  lantern: Point;
+  /** Torches on the cliff along the way up, in climbing order (facing out from the rock). */
+  torches: Facing[];
+  /** Tiles of the icicle curtain closing the mouth (in `WorldData.laterFloor`). */
+  curtain: number[];
+  /** First tile outside the mouth, on the top ring, and the unit way into the cave. */
+  mouth: Point;
+  inX: number;
+  inZ: number;
+  /** Walkable tiles inside the cave (the corridor and the curtain included). */
+  interior: number[];
+  /** Floor height of the cave, its vault above that floor and the hall's radius (metres). */
+  floor: number;
+  ceiling: number;
+  hallRadius: number;
+  /** The empty Kūčių table (an obstacle), facing the mouth, and the seat behind it. */
+  table: Facing;
+  seat: Point;
+  /** The crooked little spruce (an obstacle). */
+  spruce: Point;
+  /** Where the three Kūčių items lie on the terraces, and where a shake may slide one to. */
+  items: Point[];
+  itemSpots: Point[];
+  /** Where the three straw ornaments lie on distant ledges, and cave floor spots one falls to. */
+  straws: Point[];
+  strawFloor: Point[];
+  /** Where a snow slab may slide down and block the way for a moment (ramp feet). */
+  slabSpots: Point[];
+  /** The Grinch's eyes glow here, deep in the cave's back wall (view only). */
+  eyes: Point;
+  /** Shortest walk from the spawn to the cave, tile indices (snow mounds, footprints). */
+  path: number[];
+  /** Where each goal's shard comes down: the lantern's, the table's, the spruce's. */
+  shards: { lantern: Point; table: Point; spruce: Point };
+}
+
+/**
  * A narrow way a rule may close (trukdis #5 puts its gate here): a bridge entrance, a ramp, a
  * door or a goal site. `guards` are the goals whose targets lie only behind it.
  */
 export interface Chokepoint extends Point {
-  kind: 'bridge' | 'ramp' | 'door' | 'site';
+  kind: 'bridge' | 'ramp' | 'door' | 'site' | 'mouth';
   tile: number;
   /** Unit direction of the way through. */
   dirX: number;
@@ -176,7 +235,7 @@ export interface Chokepoint extends Point {
   guards: readonly string[];
 }
 
-export type WorldTheme = 'forest' | 'lakes' | 'bridges';
+export type WorldTheme = 'forest' | 'lakes' | 'bridges' | 'cave';
 
 export interface WorldData {
   seed: number;
@@ -201,6 +260,10 @@ export interface WorldData {
   lakes: LakeSites | null;
   /** Goal sites of the bridges globe; null elsewhere. */
   bridges: BridgeSites | null;
+  /** Goal sites of the cave globe; null elsewhere. */
+  cave: CaveSites | null;
+  /** Lips over walkable ground icicles may hang from (globe 4); empty elsewhere. */
+  overhangs: readonly Overhang[];
   /** Narrow ways rules may close (bridge entrances, ramps, doors, goal sites). */
   chokepoints: readonly Chokepoint[];
   /** Tiles that goals turn into floor later (the broken bridge's gaps): not walkable yet. */

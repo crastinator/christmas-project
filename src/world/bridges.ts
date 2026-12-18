@@ -705,6 +705,8 @@ function finish(d: Draft, seed: number, fallback: boolean): WorldData {
     sites: null,
     lakes: null,
     bridges: sites,
+    cave: null,
+    overhangs: [],
     chokepoints: chokepoints(d),
     laterFloor: d.gaps,
     heights: d.heights,

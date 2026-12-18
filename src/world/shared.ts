@@ -199,6 +199,14 @@ export function worldHash(w: WorldData): number {
       parts.push(p.x, p.z);
     }
   }
+  if (w.cave) {
+    const c = w.cave;
+    for (const p of [...c.items, ...c.straws, c.lantern, c.fire, c.table, c.spruce]) {
+      parts.push(p.x, p.z);
+    }
+    parts.push(...c.ramps, ...c.curtain);
+    for (const o of w.overhangs) parts.push(o.x, o.z, o.y);
+  }
   if (w.heights) {
     w.heights.corners.forEach((c) => parts.push(c));
     w.heights.drops.forEach((d, i) => {

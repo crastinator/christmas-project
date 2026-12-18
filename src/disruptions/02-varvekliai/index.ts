@@ -37,7 +37,7 @@ const varvekliai: RuleDef = {
         const id = byZone.get(z.id);
         if (id !== undefined) triggered.add(id);
       }
-      const hit = stepIcicles(icicles, triggered, ctx.player.x, ctx.player.z);
+      const hit = stepIcicles(icicles, triggered, ctx.player.x, ctx.player.z, ctx.player.y);
       if (hit) {
         stunTicks = STUN_TICKS;
         lastHit = ctx.clock.tick;

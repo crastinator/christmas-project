@@ -2,7 +2,14 @@ import type { Rng } from '../core/rng';
 import type { PresentColor, EventBus } from '../events/bus';
 import type { StringKey } from '../i18n';
 import type { Interactable } from '../sim/interact';
-import type { BridgeSites, GoalSites, LakeSites, Point, WorldData } from '../world/types';
+import type {
+  BridgeSites,
+  CaveSites,
+  GoalSites,
+  LakeSites,
+  Point,
+  WorldData,
+} from '../world/types';
 
 export type GoalKind =
   | 'light'
@@ -13,7 +20,10 @@ export type GoalKind =
   | 'letter'
   | 'repair'
   | 'beacons'
-  | 'farLetter';
+  | 'farLetter'
+  | 'ember'
+  | 'kucios'
+  | 'ornaments';
 
 interface GoalBase {
   id: string;
@@ -74,6 +84,21 @@ export interface FarLetterGoalDef extends GoalBase {
   kind: 'farLetter';
 }
 
+/** Carry the ember from the old campfire up the mountain and light the big lantern (globe 4). */
+export interface EmberGoalDef extends GoalBase {
+  kind: 'ember';
+}
+
+/** Carry the three Kūčių items to the empty table in the cave. */
+export interface KuciosGoalDef extends GoalBase {
+  kind: 'kucios';
+}
+
+/** Carry the three straw ornaments from the far ledges and hang them on the crooked spruce. */
+export interface OrnamentsGoalDef extends GoalBase {
+  kind: 'ornaments';
+}
+
 export type GoalDef =
   | LightGoalDef
   | DeliverGoalDef
@@ -83,7 +108,10 @@ export type GoalDef =
   | LetterGoalDef
   | RepairGoalDef
   | BeaconsGoalDef
-  | FarLetterGoalDef;
+  | FarLetterGoalDef
+  | EmberGoalDef
+  | KuciosGoalDef
+  | OrnamentsGoalDef;
 
 export type GoalStatus = 'locked' | 'active' | 'solved' | 'done';
 
@@ -198,6 +226,40 @@ export interface FarLetterState {
   taken: boolean;
 }
 
+export interface EmberState {
+  kind: 'ember';
+  /** Glowing where a new one can be taken, in the elf's hands, or burning in the lantern. */
+  ember: 'fire' | 'carried' | 'lit';
+  /** Torches up the mountain the carried ember has lit (in climbing order, any of them). */
+  torches: boolean[];
+}
+
+/** The Kūčių items, in table order: a bowl of kūčiukai, a candle, hay for under the cloth. */
+export type KuciosItem = 'bowl' | 'candle' | 'hay';
+
+/** Something the elf carries to one place in the cave (a Kūčių item, a straw ornament). */
+export interface CarryState {
+  x: number;
+  z: number;
+  /** Where it lay at the start: a carried one lost in a fall is back here. */
+  home: Point;
+  state: 'ground' | 'carried' | 'placed';
+}
+
+export interface KuciosState {
+  kind: 'kucios';
+  items: (CarryState & { item: KuciosItem })[];
+  /** Items on the table so far. */
+  placed: number;
+}
+
+export interface OrnamentsState {
+  kind: 'ornaments';
+  straws: CarryState[];
+  /** Ornaments on the spruce so far. */
+  placed: number;
+}
+
 export type GoalState =
   | LightState
   | DeliverState
@@ -207,7 +269,10 @@ export type GoalState =
   | LetterState
   | RepairState
   | BeaconsState
-  | FarLetterState;
+  | FarLetterState
+  | EmberState
+  | KuciosState
+  | OrnamentsState;
 
 export interface ShardSpawn extends Point {
   /** Where it flies from (star, chimney, reindeer), for the view. */
@@ -226,10 +291,14 @@ export interface GoalContext {
   readonly lakes: LakeSites | null;
   /** Bridges goal sites (null elsewhere). */
   readonly bridges: BridgeSites | null;
+  /** Cave goal sites (null elsewhere). */
+  readonly cave: CaveSites | null;
   readonly rng: Rng;
   readonly events: EventBus;
-  readonly player: { readonly x: number; readonly z: number };
+  readonly player: { readonly x: number; readonly y: number; readonly z: number };
   isActive(): boolean;
+  /** Whether the elf already carries something for any goal (he has two hands, one thing). */
+  handsFull(): boolean;
   interact(item: Interactable): void;
   progress(n: number, total: number): void;
   cheer(amount: number): void;
@@ -241,4 +310,6 @@ export interface GoalRuntime {
   progress(): { n: number; total: number };
   /** Runs every tick after the elf moved (goals that react to where he is). */
   update?(): void;
+  /** What the elf carries for this goal (an index), null when nothing. */
+  carried?(): number | null;
 }

@@ -59,8 +59,10 @@ function floorReach(
 
 /** Check the effect with the bridge mended: one unsolved goal must really sit beyond the gate. */
 function blocksGoal(world: WorldData, gate: GateLayout['gate'], closed: Uint8Array): boolean {
-  const { bridges, grid, lakes } = world;
+  const { bridges, cave, grid, lakes } = world;
   const reach = (p: Point, radius = GOAL_REACH): boolean => canReach(grid, closed, p, radius);
+  // The cave: the gate shuts the hall (table and spruce); a ramp gate would cut the climb itself.
+  if (cave) return gate.kind === 'mouth' && !reach(cave.table) && !reach(cave.spruce);
   if (bridges) {
     if (gate.guards.includes('bridge') && !reach(bridges.bridgeShard, 0.9)) return true;
     if (gate.guards.includes('beacons') && bridges.beacons.some((b) => !reach(b))) return true;

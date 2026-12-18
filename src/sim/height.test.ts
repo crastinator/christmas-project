@@ -52,6 +52,8 @@ function heightWorld(): WorldData {
     sites: null,
     lakes: null,
     bridges: null,
+    cave: null,
+    overhangs: [],
     chokepoints: [],
     laterFloor: [],
     heights,

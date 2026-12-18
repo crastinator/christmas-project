@@ -21,7 +21,7 @@ async function peak(page: Page, ms: number): Promise<{ calls: number; triangles:
   }, ms);
 }
 
-for (const globe of [1, 3]) {
+for (const globe of [1, 3, 4]) {
   test(`high quality: globe ${globe} stays within the draw call and triangle budget`, async ({
     page,
   }) => {
@@ -44,7 +44,7 @@ for (const globe of [1, 3]) {
       (event) => {
         window.__game?.debug.forceShake(event);
       },
-      globe === 3 ? 'span-collapse' : 'elf-tumble',
+      globe === 3 ? 'span-collapse' : globe === 4 ? 'snow-slab' : 'elf-tumble',
     );
     const shake = await peak(page, 2000);
     test.expect(shake.calls).toBeLessThanOrEqual(MAX_CALLS);

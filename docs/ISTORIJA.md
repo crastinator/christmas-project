@@ -54,6 +54,17 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   Ledinio kalno jo žemėlapyje nėra. Plačiau –
   [„Griūvantys ledo tiltai“](../lore/Vietos/3%20Gri%C5%ABvantys%20ledo%20tiltai.md).
 
+- **Grinčo ola ant Ledinio kalno (2026-12-11).** Ketvirtas gaublys atsirakina įveikus tiltus.
+  Visą gaublį užpildo aukštas, tamsus Ledinis kalnas: vienintelis kelias du kartus apsivija jį
+  siaura atbraila, kas ketvirtį apsukimo – siaura rampa aukštyn, tarp vijų – keturių metrų uolos.
+  Šiaudinukas neša žariją nuo seno laužo papėdėje iki didžiojo žibinto po viršūne. Pakeliui žarija
+  uždega fakelus ant uolų; užgesus nauja rusena prie paskutinio uždegto fakelo. Uždegtas žibintas
+  ištirpdo varveklių uždangą, ir ola atsiveria. Ola – atskira vieta: įėjus ekranas trumpam
+  patamsėja, kalnas, stiklas ir sniegas dingsta, kamera priartėja prie Grinčo salės (tuščias Kūčių
+  stalas, kreiva eglutė, šiaudų guolis, skrynia, pilna neatsakytų laiškų, švytintys ledo
+  kristalai). Išėjus – vėl gaublys. Plačiau –
+  [„Grinčo ola“](../lore/Vietos/4%20Grin%C4%8Do%20ola.md).
+
 - **Šukės išvaizda (K24).** Auksiškai balta kristalo šukė (žvaigždės spindulio gabalas), lėtai
   sukasi ir mirga; iš jos į viršų kyla silpnas šviesos stulpas, matomas iš toli (orientyras).
   Paėmus – įskrenda į elfo žibintą.

@@ -67,6 +67,14 @@ describe('StateMachine', () => {
     expect(sm.can('Memory')).toBe(false);
   });
 
+  it('a globe without a memory scene goes from the sill to the room', () => {
+    const sm = new StateMachine();
+    for (const s of ['TransitionIn', 'Playing', 'TransitionOut', 'Sill', 'Menu'] as const) {
+      sm.go(s);
+    }
+    expect(sm.current).toBe('Menu');
+  });
+
   it('does not notify after unsubscribing', () => {
     const sm = new StateMachine();
     let calls = 0;

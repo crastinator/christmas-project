@@ -67,6 +67,8 @@ export function createFlatWorld(seed: number, radius = 11): WorldData {
     sites: null,
     lakes: null,
     bridges: null,
+    cave: null,
+    overhangs: [],
     chokepoints: [],
     laterFloor: [],
     heights: null,

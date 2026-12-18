@@ -119,7 +119,22 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
     completed: ['forest', 'lakes', 'bridges'],
   });
 
-  // All three done: the forest pulses and „Žaisti“ starts it again.
+  // The cave opens after the bridges; it has no memory scene yet, the sill leads to the room.
+  expect(await page.evaluate(() => window.__game?.pulsingGlobes())).toEqual([3]);
+  await tapPlay(page);
+  await page.waitForFunction(() => window.__game?.state === 'Playing');
+  expect(await page.evaluate(() => window.__game?.sim.world.theme)).toBe('cave');
+  await expect(page.locator('.hud-goals li[data-goal="lantern"]')).toBeVisible();
+  await page.evaluate(() => window.__game?.debug.solveAll());
+  await expect(page.locator('.hud-shards')).toHaveText(/Šukės 3\/3/);
+  await expect.poll(() => state(page), { timeout: 60_000 }).toBe('Menu');
+  const save4 = await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'));
+  expect(JSON.parse(save4 ?? '{}')).toEqual({
+    version: 1,
+    completed: ['forest', 'lakes', 'bridges', 'cave'],
+  });
+
+  // All four done: the forest pulses and „Žaisti“ starts it again.
   expect(await page.evaluate(() => window.__game?.pulsingGlobes())).toEqual([0]);
   await tapPlay(page);
   await page.waitForFunction(() => window.__game?.state === 'Playing');

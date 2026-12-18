@@ -40,3 +40,52 @@ it('the kit has the bridges globe models (art/blender/kit.py)', () => {
     expect(nodes, name).toContain(name);
   }
 });
+
+it('the kit has the cave globe models and the Grinch (art/blender/kit.py)', () => {
+  const nodes = kitNodes();
+  for (const name of [
+    'Old_Campfire',
+    'Old_Campfire_Ember',
+    'Ember_Pot',
+    'Ember_Pot_Glow',
+    'Big_Lantern',
+    'Big_Lantern_Glass',
+    'Big_Lantern_Flame',
+    'Icicle_Curtain',
+    'Cave_Arch',
+    'Overhang_Lip',
+    'Kucios_Table',
+    'Grinch_Stool',
+    'Kucios_Bowl',
+    'Kucios_Candle',
+    'Kucios_Candle_Flame',
+    'Kucios_Hay',
+    'Crooked_Spruce',
+    'Straw_Ornament',
+    'Snow_Slab',
+    'Grinch_Walk',
+    'Grinch_Walk_Eyes',
+    'Grinch_Sit',
+    'Grinch_Sit_Eyes',
+  ]) {
+    expect(nodes, name).toContain(name);
+  }
+});
+
+it('the kit has the Ice Mountain models (art/blender/kit.py, mountain_props)', () => {
+  const nodes = kitNodes();
+  for (const name of [
+    'Summit_Crown',
+    'Crag_A',
+    'Crag_B',
+    'Crag_C',
+    'Wall_Torch',
+    'Wall_Torch_Flame',
+    'Ice_Crystals',
+    'Stalagmite',
+    'Grinch_Bed',
+    'Grinch_Trunk',
+  ]) {
+    expect(nodes, name).toContain(name);
+  }
+});

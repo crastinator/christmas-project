@@ -64,6 +64,27 @@ export type Events = {
   'beacon:lit': { index: number; lit: number; total: number };
   /** The letter on the far pillar was taken. */
   'letter:taken': { x: number; z: number };
+  /** Globe 4: the ember from the old campfire, carried up to the big lantern. */
+  'ember:taken': Record<string, never>;
+  /** It went out (a fall into the abyss, a shake): a new one glows at the campfire. */
+  'ember:lost': { reason: 'fell' | 'shake' };
+  'torch:lit': { index: number; x: number; z: number };
+  /** The big lantern burns: the icicle curtain over the cave mouth melts. */
+  'lantern:lit': { x: number; z: number };
+  /** Kūčių items carried to the table and straw ornaments hung on the spruce. */
+  'item:pickup': { index: number };
+  'item:placed': { index: number; n: number; total: number };
+  'item:lost': { index: number };
+  /** A shake slid an item off the table onto a lower terrace. */
+  'item:slid': { index: number; x: number; z: number };
+  'straw:pickup': { index: number };
+  'straw:placed': { index: number; n: number; total: number };
+  'straw:lost': { index: number };
+  /** A shake knocked an ornament off the spruce onto the cave floor. */
+  'straw:fell': { index: number; x: number; z: number };
+  /** A shake slid a snow slab off a ledge onto (x, z); it melts away after `time` s. */
+  'slab:fell': { x: number; z: number; r: number; time: number };
+  'slab:cleared': { x: number; z: number };
   /** Trukdis #5: a key part picked up (`n` held of `total`) and the gate unlocked at (x, z). */
   'key:part': { index: number; n: number; total: number };
   'gate:unlocked': { x: number; z: number };

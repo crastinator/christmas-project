@@ -145,6 +145,8 @@ function finish(d: Draft, seed: number, fallback: boolean): WorldData {
     sites: null,
     lakes: d.lakes,
     bridges: null,
+    cave: null,
+    overhangs: [],
     // The star's points: the pattern needs every one of them.
     chokepoints: d.lakes.star.points.map((p) =>
       chokepointToward(d.grid, 'site', p, d.lakes.star, ['star']),

@@ -72,6 +72,9 @@ export const lt = {
   'act.read': 'Skaityti',
   'act.lay': 'Pakloti',
   'act.unlock': 'Atrakinti',
+  'act.takeEmber': 'Paimti žariją',
+  'act.set': 'Padėti ant stalo',
+  'act.hang': 'Pakabinti',
   'act.keyHint': 'Tarpas',
   'act.none': 'Veiksmas',
   'goal.lights.title': 'Žiburių kelias',
@@ -105,6 +108,18 @@ export const lt = {
   'goal.farLetter.hint':
     'Tas pats senas laiškas, kurį vėjas nešė per ežerus, užstrigo ant tolimiausios uolos. Trapius tiltus pereik nesustodamas.',
   'goal.farLetter.hintCompact': 'Pasiek tolimiausią uolą ir paimk laišką.',
+  'goal.lantern.title': 'Grinčo žiburys',
+  'goal.lantern.hint':
+    'Sename lauže kalno papėdėje dar rusena žarija. Nunešk ją keliu aplink kalną aukštyn iki didžiojo žibinto prie olos. Pakeliui ji uždega fakelus ant uolų. Įkritus į plyšį ar Grinčui supurčius, žarija užgęsta – naują paimsi prie paskutinio uždegto fakelo.',
+  'goal.lantern.hintCompact': 'Nešk žariją nuo laužo iki žibinto prie olos.',
+  'goal.table.title': 'Kūčių stalas',
+  'goal.table.hint':
+    'Oloje stovi tuščias stalas. Ant viršutinių atbrailų surask dubenėlį kūčiukų, žvakę ir šieno saują ir nunešk juos ant stalo.',
+  'goal.table.hintCompact': 'Nešk kūčiukus, žvakę ir šieną ant stalo oloje.',
+  'goal.spruce.title': 'Kreiva eglutė',
+  'goal.spruce.hint':
+    'Ant tolimų atbrailų vėjas išmėtė tris šiaudinukus. Parnešk juos ir pakabink ant kreivos eglutės oloje.',
+  'goal.spruce.hintCompact': 'Parnešk šiaudinukus ir pakabink juos ant eglutės.',
   'goal.progress': '{n}/{total}',
   'goal.done': 'Atlikta',
   'goal.takeShard': '✦ Pasiimk šukę',
@@ -114,6 +129,7 @@ export const lt = {
   'hud.shardGo': 'Prieik prie šviečiančios šukės – tik ją paėmus atsiras kita užduotis',
   'hud.shardCollected': 'Šukė {n}/{total}!',
   'hud.lampLit': 'Žibintas uždegtas ({n}/{total})',
+  'hud.torchLit': 'Fakelas uždegtas – čia rusens nauja žarija',
   'hud.starLit': 'Eglės žvaigždė vėl šviečia!',
   'hud.presentPicked': 'Neši {color} dovaną',
   'hud.presentDelivered': 'Dovana įteikta!',
