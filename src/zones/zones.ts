@@ -48,6 +48,17 @@ export class ZoneSystem implements ZoneQuery {
     return zone;
   }
 
+  /** Moves a circle or rect zone to a new middle (a drifting cloud); tile zones cannot move. */
+  move(id: string, x: number, z: number): void {
+    const e = this.entries.get(id);
+    if (!e) throw new Error(`Unknown zone: ${id}`);
+    const s = e.zone.shape;
+    if (s.kind === 'tiles') throw new Error(`Tile zone ${id} cannot move`);
+    if (s.x === x && s.z === z) return;
+    e.zone = { ...e.zone, shape: { ...s, x, z } };
+    this.version++;
+  }
+
   remove(id: string): boolean {
     const ok = this.entries.delete(id);
     if (ok) this.version++;

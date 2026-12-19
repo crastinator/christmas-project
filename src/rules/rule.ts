@@ -68,6 +68,8 @@ export interface RuleContext {
   readonly zones: ZoneQuery & {
     add(spec: Omit<ZoneSpec, 'source'>): Zone;
     remove(id: string): void;
+    /** Moves one of the rule's own circle or rect zones. */
+    move(id: string, x: number, z: number): void;
   };
   readonly view: RuleViewContext | undefined;
   /** Registers a namespaced action, shared by keyboard and touch. */

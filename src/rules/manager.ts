@@ -123,6 +123,12 @@ export class RuleManager {
           }
           sim.zones.remove(zoneId);
         },
+        move: (zoneId, x, z) => {
+          if (!ownedZones.has(zoneId)) {
+            throw new Error(`Rule ${id} cannot move zone ${zoneId} it does not own`);
+          }
+          sim.zones.move(zoneId, x, z);
+        },
         at: (x, z, tag) => sim.zones.at(x, z, tag),
         any: (x, z, tag) => sim.zones.any(x, z, tag),
       },

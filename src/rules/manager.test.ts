@@ -137,6 +137,26 @@ describe('a deactivated rule context', () => {
     }).toThrow(/not active/);
   });
 
+  it('moves only the zones a rule owns', () => {
+    let move: ((id: string) => void) | undefined;
+    let own = '';
+    const mover = rule('mover', (ctx) => {
+      own = ctx.zones.add({ tags: ['m'], shape: { kind: 'circle', x: 0, z: 0, r: 1 } }).id;
+      move = (id) => {
+        ctx.zones.move(id, 2, 0);
+      };
+    });
+    const sim = new Simulation({ seed: 1, rules: [mover], activeRules: ['mover'] });
+    const other = sim.zones.add({
+      tags: ['o'],
+      shape: { kind: 'circle', x: 0, z: 0, r: 1 },
+      source: 'x',
+    });
+    move?.(own);
+    expect(sim.zones.any(2, 0, 'm')).toBe(true);
+    expect(() => move?.(other.id)).toThrow(/does not own/);
+  });
+
   it('refuses new registrations, so nothing outlives the rule', () => {
     let saved: Parameters<RuleDef['setup']>[0] | undefined;
     let lateTimer: unknown = null;
