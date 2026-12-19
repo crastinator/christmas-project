@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
+import { hashNoise as noise } from '../../render/noise';
 import type { RuleViewContext } from '../../rules/rule';
 import type { SimClock } from '../../sim/clock';
 import { FLIGHT_TICKS, lumpPosition, type CoalRain } from './logic';
@@ -13,12 +14,6 @@ const BIT_FLY = 0.45;
 const PUFFS_PER_IMPACT = 10;
 const PUFF_POOL = PUFFS_PER_IMPACT * 6;
 const PUFF_LIFE = 2.6;
-
-/** Deterministic 0..1 noise so particle bursts need no RNG. */
-function noise(n: number): number {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
 
 export function setupCoalView(
   view: RuleViewContext,

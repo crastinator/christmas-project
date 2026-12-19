@@ -2,6 +2,7 @@ import type { Rng } from '../../core/rng';
 import { PLAYER_RADIUS } from '../../sim/simulation';
 import type { WorldData } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
+import { nearProtected } from '../claimed';
 
 export const DRIFT_FACTOR = 0.5;
 export const EASE_TICKS = 9;
@@ -18,17 +19,7 @@ export function stepFactor(current: number, target: number): number {
 /** Tiles where a drift may never lie: protected tiles, their neighbours, and tiles the elf can't stand on. */
 export function forbiddenTiles(world: WorldData): Set<number> {
   const { grid } = world;
-  const out = new Set<number>();
-  // Elevated worlds already enumerate their margins (cliff edges and narrow crossings).
-  const margin = world.heights ? 0 : 1;
-  for (const idx of world.protectedTiles) {
-    const p = grid.pos(idx);
-    for (let dz = -margin; dz <= margin; dz++) {
-      for (let dx = -margin; dx <= margin; dx++) {
-        if (grid.inGlobe(p.x + dx, p.z + dz)) out.add(grid.idx(p.x + dx, p.z + dz));
-      }
-    }
-  }
+  const out = nearProtected(world);
   for (const idx of grid.indices()) {
     const p = grid.pos(idx);
     const c = grid.tileCenter(p.x, p.z);

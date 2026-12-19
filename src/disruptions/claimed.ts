@@ -26,3 +26,23 @@ export function leastClaimed(tiles: readonly number[], claim: (i: number) => Cla
   const free = tiles.filter((i) => claim(i) === 0);
   return free.length > 0 ? free : tiles.filter((i) => claim(i) === 1);
 }
+
+/**
+ * Protected tiles (spawn, doorsteps, goal sites) with a one-tile border on the flat globes, where a
+ * curse's thing would crowd the way in. The terraced globes already protect their whole goal paths,
+ * cliff edges and narrow crossings: there only the tiles themselves are kept.
+ */
+export function nearProtected(world: WorldData): Set<number> {
+  const { grid } = world;
+  const out = new Set<number>();
+  const margin = world.heights ? 0 : 1;
+  for (const idx of world.protectedTiles) {
+    const p = grid.pos(idx);
+    for (let dz = -margin; dz <= margin; dz++) {
+      for (let dx = -margin; dx <= margin; dx++) {
+        if (grid.inGlobe(p.x + dx, p.z + dz)) out.add(grid.idx(p.x + dx, p.z + dz));
+      }
+    }
+  }
+  return out;
+}

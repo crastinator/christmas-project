@@ -2,7 +2,7 @@ import type { Rng } from '../../core/rng';
 import { EDGE_MARGIN, PLAYER_RADIUS } from '../../sim/simulation';
 import type { WorldData } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
-import { leastClaimed, type Claim } from '../claimed';
+import { leastClaimed, nearProtected, type Claim } from '../claimed';
 
 export const SIGN_COUNT = 3;
 export const REVERSE_TICKS = 5 * 60;
@@ -26,16 +26,7 @@ export function placeSigns(
   claim: (i: number) => Claim = () => 0,
 ): Sign[] {
   const { grid } = world;
-  const near = new Set<number>();
-  const margin = world.heights ? 0 : 1;
-  for (const idx of world.protectedTiles) {
-    const p = grid.pos(idx);
-    for (let dz = -margin; dz <= margin; dz++) {
-      for (let dx = -margin; dx <= margin; dx++) {
-        if (grid.inGlobe(p.x + dx, p.z + dz)) near.add(grid.idx(p.x + dx, p.z + dz));
-      }
-    }
-  }
+  const near = nearProtected(world);
   const allowed = (i: number): boolean => {
     if (!grid.has(i, TileFlag.Walkable) || near.has(i) || claim(i) === 2) return false;
     const p = grid.pos(i);
