@@ -57,20 +57,21 @@ tiek reaguoja garsu ir judesiu.
 
 Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZIAI.md).
 
-| #   | Data       | Pavadinimas                                                        | Kas žaidime                                                                                                                     | Būsena          |
-| --- | ---------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | 2026-12-02 | Klampios pusnys                                                    | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau                                                                   | gilinama        |
-| 2   | 2026-12-03 | Varvekliai                                                         | Grinčo oloje (nuo 4-ojo gaublio) priėjus prie uolos varveklis sudreba ir po sekundės nukrenta; pataikęs apsvaigina              | atlikta (plona) |
-| 3   | 2026-12-04 | Anglių lietus                                                      | Grinčas mėto anglis; šalia sudužusi anglis pakelia dūmus ir ekranas 3 s aptemsta                                                | atlikta (plona) |
-| 4   | 2026-12-05 | Apversti ženklai                                                   | Užlipus ant apversto kelio ženklo kairė ir dešinė 5 s susikeičia                                                                | atlikta (plona) |
-| 5   | 2026-12-06 | [Trys rakto dalys](docs/TRUKDZIAI.md#5--trys-rakto-dalys)          | Surink tris paslėptas dalis ir atrakink vartus. Nuo 3-iojo gaublio arba per „Išbandyti“.                                        | atlikta (plona) |
-| 8   | 2026-12-09 | [Pūga](docs/TRUKDZIAI.md#8--pūga)                                  | Pūgos metu ant kelių išauga sniego kauburiai – priėjęs juos peršok. Nuo 2-ojo gaublio arba per „Išbandyti“.                     | atlikta (plona) |
-| 9   | 2026-12-10 | [Žalias rūkas](docs/TRUKDZIAI.md#9--žalias-rūkas)                  | Žalio rūko debesys slenka per gaublį; užėjęs į juos elfas atsiduria pradžioje. Nuo 4-ojo gaublio arba per „Išbandyti“.          | atlikta (plona) |
-| 11  | 2026-12-12 | [Ledo kerai](docs/TRUKDZIAI.md#11--ledo-kerai)                     | Užkerėtos eglės prie takų sustingsta į ledą ir šauna ledo adatas – pasitrauk į šoną. 1-ajame gaublyje.                          | atlikta (plona) |
-| 12  | 2026-12-13 | [Sniego seniai sargai](docs/TRUKDZIAI.md#12--sniego-seniai-sargai) | Sniego seniai užtveria kelią ir klausia apie Kalėdas: teisingai – pasitraukia, neteisingai – atgal į pradžią. 2-ajame gaublyje. | atlikta (plona) |
-| 14  | 2026-12-15 | [Grinčo juokas](docs/TRUKDZIAI.md#14--grinčo-juokas)               | Grinčas kvatoja, iš dangaus krenta raidės „CHA CHA CHA“ – išsisuk, jos 10 s užstoja kelią. 4-ajame gaublyje.                    | atlikta (plona) |
-| 15  | 2026-12-16 | [Užburtos eglės](docs/TRUKDZIAI.md#15--užburtos-eglės)             | Eglių lemputės mirksi tvarka – paliesk egles ta pačia seka; seka ilgėja, 5 eglės atrakina kelią. 1-ajame gaublyje.              | atlikta (plona) |
-| 16  | 2026-12-17 | [Sugadintos dovanos](docs/TRUKDZIAI.md#16--sugadintos-dovanos)     | Grinčo dovana rankose sunkėja kas 4 s ir lėtina elfą – nunešk ją į roges toli nuo pradžios. 3-iajame gaublyje.                  | atlikta (plona) |
+| #   | Data       | Pavadinimas                                                        | Kas žaidime                                                                                                                        | Būsena          |
+| --- | ---------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | 2026-12-02 | Klampios pusnys                                                    | Ant kelių supustytos pusnys, kuriose elfas juda perpus lėčiau                                                                      | gilinama        |
+| 2   | 2026-12-03 | Varvekliai                                                         | Grinčo oloje (nuo 4-ojo gaublio) priėjus prie uolos varveklis sudreba ir po sekundės nukrenta; pataikęs apsvaigina                 | atlikta (plona) |
+| 3   | 2026-12-04 | Anglių lietus                                                      | Grinčas mėto anglis; šalia sudužusi anglis pakelia dūmus ir ekranas 3 s aptemsta                                                   | atlikta (plona) |
+| 4   | 2026-12-05 | Apversti ženklai                                                   | Užlipus ant apversto kelio ženklo kairė ir dešinė 5 s susikeičia                                                                   | atlikta (plona) |
+| 5   | 2026-12-06 | [Trys rakto dalys](docs/TRUKDZIAI.md#5--trys-rakto-dalys)          | Surink tris paslėptas dalis ir atrakink vartus. Nuo 3-iojo gaublio arba per „Išbandyti“.                                           | atlikta (plona) |
+| 8   | 2026-12-09 | [Pūga](docs/TRUKDZIAI.md#8--pūga)                                  | Pūgos metu ant kelių išauga sniego kauburiai – priėjęs juos peršok. Nuo 2-ojo gaublio arba per „Išbandyti“.                        | atlikta (plona) |
+| 9   | 2026-12-10 | [Žalias rūkas](docs/TRUKDZIAI.md#9--žalias-rūkas)                  | Žalio rūko debesys slenka per gaublį; užėjęs į juos elfas atsiduria pradžioje. Nuo 4-ojo gaublio arba per „Išbandyti“.             | atlikta (plona) |
+| 11  | 2026-12-12 | [Ledo kerai](docs/TRUKDZIAI.md#11--ledo-kerai)                     | Užkerėtos eglės prie takų sustingsta į ledą ir šauna ledo adatas – pasitrauk į šoną. 1-ajame gaublyje.                             | atlikta (plona) |
+| 12  | 2026-12-13 | [Sniego seniai sargai](docs/TRUKDZIAI.md#12--sniego-seniai-sargai) | Sniego seniai užtveria kelią ir klausia apie Kalėdas: teisingai – pasitraukia, neteisingai – atgal į pradžią. 2-ajame gaublyje.    | atlikta (plona) |
+| 14  | 2026-12-15 | [Grinčo juokas](docs/TRUKDZIAI.md#14--grinčo-juokas)               | Grinčas kvatoja, iš dangaus krenta raidės „CHA CHA CHA“ – išsisuk, jos 10 s užstoja kelią. 4-ajame gaublyje.                       | atlikta (plona) |
+| 15  | 2026-12-16 | [Užburtos eglės](docs/TRUKDZIAI.md#15--užburtos-eglės)             | Eglių lemputės mirksi tvarka – paliesk egles ta pačia seka; seka ilgėja, 5 eglės atrakina kelią. 1-ajame gaublyje.                 | atlikta (plona) |
+| 16  | 2026-12-17 | [Sugadintos dovanos](docs/TRUKDZIAI.md#16--sugadintos-dovanos)     | Grinčo dovana rankose sunkėja kas 4 s ir lėtina elfą – nunešk ją į roges toli nuo pradžios. 3-iajame gaublyje.                     | atlikta (plona) |
+| 17  | 2026-12-18 | [Lavina](docs/TRUKDZIAI.md#17--lavina)                             | Nuo šlaito virš elfo rieda eglutės žaisliukai, atšoka nuo kliūčių; pataikęs sudūžta ir atima vieną iš 3 gyvybių. 4-ajame gaublyje. | atlikta (plona) |
 
 ## Technologijos
 
