@@ -198,6 +198,16 @@ export class RuleManager {
         live();
         sim.knockback(vx, vz);
       },
+      hop: (x, z) => {
+        live();
+        return sim.hopTo(x, z);
+      },
+      actionNear: (x, z, radius) => {
+        for (const it of sim.interactions.all()) {
+          if (Math.hypot(it.x - x, it.z - z) <= radius && it.enabled()) return true;
+        }
+        return false;
+      },
       own: (fn) => {
         live();
         d.add(fn);

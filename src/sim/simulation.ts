@@ -43,6 +43,10 @@ const FALL_TICKS = Math.round(FALL_TIME / DT);
 const FALL_GRAVITY = 22;
 /** The respawn spot after a fall keeps this many tiles of solid ground on every side. */
 const SAFE_RING = 1;
+/** Seconds and peak height (metres) of a hop over an obstacle. */
+export const HOP_TIME = 0.5;
+export const HOP_HEIGHT = 0.7;
+const HOP_TICKS = Math.round(HOP_TIME / DT);
 
 export { IDLE, type InputFrame };
 
@@ -71,6 +75,17 @@ export interface FallState {
   tick: number;
   /** Ground height he fell from. */
   fromY: number;
+}
+
+/** A scripted jump: the elf flies from (fromX, fromZ) to (toX, toZ) over whatever is between. */
+export interface HopState {
+  tick: number;
+  fromX: number;
+  fromZ: number;
+  fromY: number;
+  toX: number;
+  toZ: number;
+  toY: number;
 }
 
 export interface SimOptions {
@@ -123,6 +138,8 @@ export class Simulation {
   focus: Interactable | null = null;
   /** Set while the elf falls into the abyss. */
   fall: FallState | null = null;
+  /** Set while the elf hops over an obstacle. */
+  hop: HopState | null = null;
   /** Where a fall puts the elf back: the last spot with solid ground all around he stood on. */
   lastSafe: Point;
   /** Tiles the elf has stood on in this run (a shake only collapses bridges he has not crossed). */
@@ -204,14 +221,15 @@ export class Simulation {
     this.input = this.inputTransforms.apply(input, this.clock);
     this.runTick('pre');
     // The Grinch has the globe: for a moment the elf only tumbles.
-    const locked = this.shake.locked || this.stunned || this.fall !== null;
+    const locked = this.shake.locked || this.stunned || this.airborne;
     if (this.stunTicks > 0) this.stunTicks--;
     if (this.fall) this.falling();
+    else if (this.hop) this.hopping();
     else this.move(locked ? IDLE : this.input);
     const underfoot = this.world.grid.worldToIndex(this.player.x, this.player.z);
     this.fragile.update(this.fall ? -1 : underfoot);
-    if (!this.fall && this.fragile.isBroken(underfoot)) this.checkGround();
-    this.focus = this.fall ? null : this.nearbyAction();
+    if (!this.airborne && this.fragile.isBroken(underfoot)) this.checkGround();
+    this.focus = this.airborne ? null : this.nearbyAction();
     if (wasPressed(this.input, 'interact') && !locked && this.focus) {
       const used = this.focus;
       used.act();
@@ -253,7 +271,32 @@ export class Simulation {
     this.fragile.leave();
     this.stunTicks = 0;
     this.fall = null;
+    this.hop = null;
     this.home = -1;
+  }
+
+  /**
+   * Jumps to (x, z) over anything in between, in HOP_TIME with the controls locked. The caller
+   * picks a landing spot the elf may stand on; a hole there still starts a fall. Refused (false)
+   * while he falls, hops or is pushed.
+   */
+  hopTo(x: number, z: number): boolean {
+    const p = this.player;
+    if (this.fall || this.hop || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+    p.pushX = p.pushZ = 0;
+    p.vx = p.vz = 0;
+    p.facing = Math.atan2(x - p.x, z - p.z);
+    this.hop = {
+      tick: this.clock.tick,
+      fromX: p.x,
+      fromZ: p.z,
+      fromY: p.y,
+      toX: x,
+      toZ: z,
+      toY: heightAt(this.world, x, z),
+    };
+    this.events.emit('player:hop', { fromX: p.x, fromZ: p.z, x, z });
+    return true;
   }
 
   /** Whether the tile is a hole the elf falls into: the abyss (globe 3) or broken fragile ice. */
@@ -271,6 +314,11 @@ export class Simulation {
   stun(seconds: number): void {
     if (!Number.isFinite(seconds) || seconds <= 0) return;
     this.stunTicks = Math.max(this.stunTicks, Math.round(seconds / DT));
+  }
+
+  /** Falling into the abyss or hopping: off the ground, so nothing underfoot or in reach counts. */
+  get airborne(): boolean {
+    return this.fall !== null || this.hop !== null;
   }
 
   get stunned(): boolean {
@@ -315,6 +363,26 @@ export class Simulation {
     const t = k * DT;
     p.y = f.fromY - 0.5 * FALL_GRAVITY * t * t;
     if (k >= FALL_TICKS) this.respawn('fell');
+  }
+
+  /** One tick of a hop: a straight line on the ground, a parabola in height. */
+  private hopping(): void {
+    const p = this.player;
+    const h = this.hop;
+    if (!h) return;
+    p.prevX = p.x;
+    p.prevZ = p.z;
+    p.prevY = p.y;
+    const k = Math.min(1, (this.clock.tick - h.tick + 1) / HOP_TICKS);
+    p.x = h.fromX + (h.toX - h.fromX) * k;
+    p.z = h.fromZ + (h.toZ - h.fromZ) * k;
+    p.y = h.fromY + (h.toY - h.fromY) * k + 4 * HOP_HEIGHT * k * (1 - k);
+    p.speed = Math.hypot(p.x - p.prevX, p.z - p.prevZ) / DT;
+    if (k < 1) return;
+    this.hop = null;
+    this.touching.clear();
+    this.home = -1;
+    this.checkGround();
   }
 
   /** After a move: a hole underfoot starts a fall; solid ground all around is the new safe spot. */

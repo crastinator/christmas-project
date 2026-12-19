@@ -88,6 +88,13 @@ export interface RuleContext {
   readonly scheduler: Scheduler;
   readonly hooks: { tap<K extends HookKey>(key: K, priority: number, fn: HookFn<K>): void };
   onTick(fn: () => void, phase?: TickPhase): void;
+  /**
+   * Jumps the elf to (x, z) over anything in between (Simulation.hopTo); the rule picks a spot he
+   * may stand on. False while he falls or already hops.
+   */
+  hop(x: number, z: number): boolean;
+  /** Whether an enabled action (a goal's, any rule's) lies within `radius` of (x, z). */
+  actionNear(x: number, z: number, radius: number): boolean;
   /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */
   knockback(vx: number, vz: number): void;
   own(dispose: () => void): void;
