@@ -324,6 +324,13 @@ export const lt = {
     '16 Grinčo trukdis: Sugadintos dovanos. Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.',
   'hud.giftHeavy': 'Dovana sunkėja: greitis {p} %',
   'hud.giftDelivered': 'Dovana rogėse – prakeiksmas nuimtas!',
+  'rules.trukdis17.name': 'Lavina',
+  'rules.trukdis17.description':
+    'Kas 15–20 s nuo šlaito viršaus su sniegu rieda šeši dideli eglutės žaisliukai. Jie atšoka nuo sienų, uolų ir kliūčių į šalis; pataikęs į elfą žaisliukas sudūžta ir atima vieną gyvybę iš trijų.',
+  'rules.trukdis17.task':
+    '17 Grinčo trukdis: Žaisliukų lavina. Kartu su sniegu nuo kalno rieda dideli eglutės žaisliukai. Užduotis: žaisliukai atšoka nuo kliūčių į šalis, o pataikęs į veikėją žaisliukas sudūžta ir atima vieną gyvybę.',
+  'hud.avalanche': 'Lavina! Nuo šlaito rieda žaisliukai',
+  'hud.baubleHit': 'Dzin! Žaisliukas sudužo – −1 gyvybė',
 } as const;
 
 export type StringKey = keyof typeof lt;

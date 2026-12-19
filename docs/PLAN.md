@@ -139,7 +139,7 @@ Grinčo sale (olos prisiminimas ir finalas dar kuriami:
 | 1 Eglių miškas  | #1 Klampios pusnys, #11 Ledo kerai, #15 Užburtos eglės                |
 | 2 Užšalę ežerai | #1, #4 Apversti ženklai, #8 Pūga, #12 Sniego seniai sargai            |
 | 3 Ledo tiltai   | #1, #3 Anglių lietus, #4, #5 Trys rakto dalys, #16 Sugadintos dovanos |
-| 4 Grinčo ola    | #2 Varvekliai, #4, #5, #8, #9 Žalias rūkas, #14 Grinčo juokas         |
+| 4 Grinčo ola    | #2 Varvekliai, #5, #8, #9 Žalias rūkas, #14 Grinčo juokas, #17 Lavina |
 
 Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
 `?debug=1&globe=3&curse=trukdis-NN` leidžia pasirinkti tiltus ir vieną prakeiksmą. Bandomasis
