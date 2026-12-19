@@ -11,7 +11,7 @@ const raktoDalys: RuleDef = {
   name: 'rules.trukdis05.name',
   description: 'rules.trukdis05.description',
   task: 'rules.trukdis05.task',
-  activation: { fromGlobe: 3 },
+  activation: { globes: [3, 4] },
   setup(ctx) {
     const layout = layOutGate(ctx.world, ctx.rng, ctx.player, (i) =>
       claimOf(ctx.world, ctx.zones, i, true),

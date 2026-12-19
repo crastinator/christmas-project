@@ -7,7 +7,7 @@ export const lt = {
   'menu.cursesIntro':
     'Kiekvieną rytą Grinčas sugalvoja naują išdaigą. Purtydamas gaublį jis paleidžia ją į pasaulį.',
   'menu.taskSignature': '{task} – G.',
-  'menu.curseFrom': 'Gaubliuose nuo {globe}-ojo',
+  'menu.curseIn': 'Gaubliuose: {globes}',
   'menu.tryCurse': 'Išbandyti',
   'menu.tryCurseLabel': 'Išbandyti „{name}“ 1-ajame gaublyje',
   'menu.about': 'Apie',
