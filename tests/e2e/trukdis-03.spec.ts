@@ -26,7 +26,8 @@ test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never full
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await page.goto('./?seed=12345&debug=1');
+  // #3 now falls in the bridges globe: the pinned trial runs it alone in globe 1.
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-03');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await expect(page.locator('.hud-curses')).toContainText('Anglių lietus');
@@ -66,7 +67,7 @@ test('#3 Anglių lietus: coal shatters nearby and the screen darkens, never full
 test('#3 Anglių lietus: leaving the globe in the smoke does not keep the menu dark', async ({
   page,
 }) => {
-  await page.goto('./?seed=12345&debug=1');
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-03');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   const dim = page.locator('.screen-dim');

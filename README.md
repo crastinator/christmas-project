@@ -69,6 +69,7 @@ Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZ
 | 11  | 2026-12-12 | [Ledo kerai](docs/TRUKDZIAI.md#11--ledo-kerai)                     | Užkerėtos eglės prie takų sustingsta į ledą ir šauna ledo adatas – pasitrauk į šoną. 1-ajame gaublyje.                          | atlikta (plona) |
 | 12  | 2026-12-13 | [Sniego seniai sargai](docs/TRUKDZIAI.md#12--sniego-seniai-sargai) | Sniego seniai užtveria kelią ir klausia apie Kalėdas: teisingai – pasitraukia, neteisingai – atgal į pradžią. 2-ajame gaublyje. | atlikta (plona) |
 | 14  | 2026-12-15 | [Grinčo juokas](docs/TRUKDZIAI.md#14--grinčo-juokas)               | Grinčas kvatoja, iš dangaus krenta raidės „CHA CHA CHA“ – išsisuk, jos 10 s užstoja kelią. 4-ajame gaublyje.                    | atlikta (plona) |
+| 15  | 2026-12-16 | [Užburtos eglės](docs/TRUKDZIAI.md#15--užburtos-eglės)             | Eglių lemputės mirksi tvarka – paliesk egles ta pačia seka; seka ilgėja, 5 eglės atrakina kelią. 1-ajame gaublyje.              | atlikta (plona) |
 
 ## Technologijos
 

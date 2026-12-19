@@ -46,3 +46,8 @@ export function nearProtected(world: WorldData): Set<number> {
   }
   return out;
 }
+
+/** Near a spruce another curse already holds (#11's ice spell reaches 2.2 m): one spell per tree. */
+export function treeTaken(zones: ZoneQuery, x: number, z: number): boolean {
+  return zones.any(x, z, 'ice-spell');
+}
