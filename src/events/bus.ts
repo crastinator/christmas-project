@@ -1,6 +1,6 @@
 import mitt from 'mitt';
 
-export type RespawnReason = 'manual' | 'fell' | 'stuck' | 'hazard';
+export type RespawnReason = 'manual' | 'fell' | 'stuck' | 'hazard' | 'fainted';
 
 /** A present's colour: the roof (and bow) of the house it belongs to. */
 export type PresentColor = 'red' | 'blue' | 'green';
@@ -14,6 +14,10 @@ export type Events = {
   'player:respawn': { reason: RespawnReason; x: number; z: number };
   /** The elf stepped into a hole at (x, z) from ground at height y; he respawns after FALL_TIME. */
   'player:fall': { x: number; z: number; y: number };
+  /** The elf took a hit at (x, z); `hearts` left (0: he faints). */
+  'player:hurt': { hearts: number; x: number; z: number };
+  /** Out of hearts at (x, z): he drops what he carries and wakes at the start. */
+  'player:faint': { x: number; z: number };
   /** The elf jumps from (fromX, fromZ) over an obstacle to (x, z) (Simulation.hopTo). */
   'player:hop': { fromX: number; fromZ: number; x: number; z: number };
   /** A shake knocks the elf over: he slides along (dirX, dirZ) and lies stunned for `time` s. */
@@ -69,7 +73,7 @@ export type Events = {
   /** Globe 4: the ember from the old campfire, carried up to the big lantern. */
   'ember:taken': Record<string, never>;
   /** It went out (a fall into the abyss, a shake): a new one glows at the campfire. */
-  'ember:lost': { reason: 'fell' | 'shake' };
+  'ember:lost': { reason: 'fell' | 'shake' | 'faint' };
   'torch:lit': { index: number; x: number; z: number };
   /** The big lantern burns: the icicle curtain over the cave mouth melts. */
   'lantern:lit': { x: number; z: number };

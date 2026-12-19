@@ -165,11 +165,12 @@ describe('trukdis-11 in the game', () => {
     }
     const sim = run();
     const hooks = sim.tickHookCount();
+    const goalListeners = new Simulation({ seed: 1, rules: [] }).events.listenerCount();
     sim.advance(10);
     sim.rules.deactivate(ID);
     expect(sim.tickHookCount()).toBe(hooks - 1);
     expect(sim.stats.modifierCount()).toBe(0);
     expect(sim.zones.all(SPELL_TAG)).toHaveLength(0);
-    expect(sim.events.listenerCount()).toBe(0);
+    expect(sim.events.listenerCount()).toBe(goalListeners);
   });
 });

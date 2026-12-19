@@ -101,6 +101,8 @@ export interface RuleContext {
    * chosen index. False while another question is open. Switching the rule off withdraws it.
    */
   ask(prompt: Prompt, onAnswer: (index: number) => void): boolean;
+  /** Costs the elf a heart (Simulation.hurt); false within the grace after the last hit. */
+  hurt(): boolean;
   /** Sends the elf back to the start (Simulation.respawn with reason 'hazard'). */
   respawn(): void;
   /** Whether an enabled action (a goal's, any rule's) lies within `radius` of (x, z). */
