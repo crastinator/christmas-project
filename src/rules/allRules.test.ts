@@ -40,12 +40,13 @@ describe('all rules together', () => {
 
   it('tear down to the same baseline in any order', () => {
     const sim = new Simulation({ seed: 4, rules: DISRUPTIONS, activeRules: ids });
+    const goalListeners = new Simulation({ seed: 4, rules: [] }).events.listenerCount();
     sim.advance(120, { moveX: 1, moveZ: 0.2 });
     for (const id of [...ids].reverse()) sim.rules.deactivate(id);
     expect(sim.zones.all().length).toBe(0);
     expect(sim.stats.modifierCount()).toBe(0);
     expect(sim.tickHookCount()).toBe(0);
-    expect(sim.events.listenerCount()).toBe(0);
+    expect(sim.events.listenerCount()).toBe(goalListeners);
     expect(sim.hooks.tapCount()).toBe(0);
     expect(sim.scheduler.count()).toBe(0);
     expect(sim.inputTransforms.count()).toBe(0);

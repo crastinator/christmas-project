@@ -116,14 +116,16 @@ export function repairGoal(ctx: GoalContext): RepairRuntime {
       }
     },
   });
-  // Into the abyss with a plank: it is back on the camp, the elf on solid ground.
-  ctx.events.on('player:fall', () => {
+  // Into the abyss with a plank, or out of hearts: it is back on the camp.
+  const lose = () => {
     if (carried === null) return;
     const k = carried;
     carried = null;
     backHome(k);
     ctx.events.emit('plank:lost', { index: k });
-  });
+  };
+  ctx.events.on('player:fall', lose);
+  ctx.events.on('player:faint', lose);
 
   return {
     state,
