@@ -26,6 +26,10 @@ import { TickScheduler } from './scheduler';
 
 export const PLAYER_ID = 1;
 export const PLAYER_RADIUS = 0.35;
+/** Hearts a globe starts with; losing the last sends the elf back to the start with all of them. */
+export const MAX_HEARTS = 3;
+/** Ticks after a hit in which another one is not counted, so one blow never costs two hearts. */
+export const HURT_GRACE = 60;
 /** The elf stays this far inside the globe's tile radius. */
 export const EDGE_MARGIN = 0.5;
 /** Knockback velocity kept per tick; a push of v m/s carries the elf about v × 0.11 m. */
@@ -141,6 +145,8 @@ export class Simulation {
   fall: FallState | null = null;
   /** Set while the elf hops over an obstacle. */
   hop: HopState | null = null;
+  hearts = MAX_HEARTS;
+  private hurtAt = -Infinity;
   /** A question waiting for the player's answer; the world stands still meanwhile. */
   prompt: OpenPrompt | null = null;
   /** Where a fall puts the elf back: the last spot with solid ground all around he stood on. */
@@ -352,6 +358,24 @@ export class Simulation {
     if (!Number.isFinite(vx) || !Number.isFinite(vz) || this.fall) return;
     this.player.pushX += vx;
     this.player.pushZ += vz;
+  }
+
+  /**
+   * A hit costs the elf a heart, except within HURT_GRACE of the last one. On the last heart he
+   * faints: 'player:faint' listeners drop what he carries, he wakes at the start, hearts full.
+   */
+  hurt(): boolean {
+    const tick = this.clock.tick;
+    if (tick - this.hurtAt < HURT_GRACE) return false;
+    this.hurtAt = tick;
+    this.hearts--;
+    const { x, z } = this.player;
+    this.events.emit('player:hurt', { hearts: this.hearts, x, z });
+    if (this.hearts > 0) return true;
+    this.events.emit('player:faint', { x, z });
+    this.respawn('fainted');
+    this.hearts = MAX_HEARTS;
+    return true;
   }
 
   /**
