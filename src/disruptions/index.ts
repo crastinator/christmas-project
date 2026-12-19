@@ -10,6 +10,7 @@ import ledoKerai from './11-ledo-kerai';
 import sniegoSeniai from './12-sniego-seniai';
 import grincoJuokas from './14-grinco-juokas';
 import uzburtosEgles from './15-uzburtos-egles';
+import sugadintosDovanos from './16-sugadintos-dovanos';
 
 /** Every Grinch disruption, in day order. */
 export const DISRUPTIONS: readonly RuleDef[] = [
@@ -24,4 +25,5 @@ export const DISRUPTIONS: readonly RuleDef[] = [
   sniegoSeniai,
   grincoJuokas,
   uzburtosEgles,
+  sugadintosDovanos,
 ];

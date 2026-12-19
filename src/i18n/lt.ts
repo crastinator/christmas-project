@@ -75,6 +75,7 @@ export const lt = {
   'act.jump': 'Peršokti',
   'act.talk': 'Kalbinti',
   'act.touch': 'Paliesti',
+  'act.putDown': 'Padėti',
   'act.takeEmber': 'Paimti žariją',
   'act.set': 'Padėti ant stalo',
   'act.hang': 'Pakabinti',
@@ -315,6 +316,13 @@ export const lt = {
   'hud.groveRepeat': 'Paliesk egles ta pačia tvarka: {n}/{total}',
   'hud.groveWrong': 'Suklydai! Viskas iš naujo',
   'hud.groveOpen': 'Kelias per mišką atrakintas!',
+  'rules.trukdis16.name': 'Sugadintos dovanos',
+  'rules.trukdis16.description':
+    'Elfas pradeda su Grinčo dovana rankose – ją reikia nunešti į roges toli nuo pradžios. Kas 4 s nešama dovana sunkėja ir elfas eina lėčiau (iki 35 % greičio). Padėti galima, bet svoris lieka; įteikus prakeiksmas nuimamas.',
+  'rules.trukdis16.task':
+    '16 Grinčo trukdis: Sugadintos dovanos. Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.',
+  'hud.giftHeavy': 'Dovana sunkėja: greitis {p} %',
+  'hud.giftDelivered': 'Dovana rogėse – prakeiksmas nuimtas!',
 } as const;
 
 export type StringKey = keyof typeof lt;
