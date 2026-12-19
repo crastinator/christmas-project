@@ -624,6 +624,59 @@ canvas {
   background: var(--berry);
 }
 
+.prompt-card {
+  width: min(26rem, 100%);
+  outline: none;
+}
+
+.prompt-card .prompt-title {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--berry);
+}
+
+.prompt-card h2 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.prompt-answers {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.prompt-answers button,
+.prompt-answers button:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.9rem;
+  text-align: left;
+  background: var(--night);
+}
+
+.prompt-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid rgb(244 247 251 / 50%);
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+}
+
+@media (pointer: coarse) {
+  .prompt-key {
+    display: none;
+  }
+}
+
 .memory {
   overflow-y: auto;
   background: rgb(13 20 48 / 92%);

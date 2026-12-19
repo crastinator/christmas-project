@@ -21,6 +21,7 @@ import { ZoneSystem } from '../zones/zones';
 import { MutableClock } from './clock';
 import { FragileIce } from './fragile';
 import { Interactions, type Interactable } from './interact';
+import type { OpenPrompt } from './prompt';
 import { TickScheduler } from './scheduler';
 
 export const PLAYER_ID = 1;
@@ -140,6 +141,8 @@ export class Simulation {
   fall: FallState | null = null;
   /** Set while the elf hops over an obstacle. */
   hop: HopState | null = null;
+  /** A question waiting for the player's answer; the world stands still meanwhile. */
+  prompt: OpenPrompt | null = null;
   /** Where a fall puts the elf back: the last spot with solid ground all around he stood on. */
   lastSafe: Point;
   /** Tiles the elf has stood on in this run (a shake only collapses bridges he has not crossed). */
@@ -217,6 +220,7 @@ export class Simulation {
   }
 
   tick(input: InputFrame): void {
+    if (this.prompt) return;
     this.scheduler.run();
     this.input = this.inputTransforms.apply(input, this.clock);
     this.runTick('pre');
@@ -245,6 +249,8 @@ export class Simulation {
   }
 
   private nearbyAction(): Interactable | null {
+    // A question opened by an action hides every action until it is answered.
+    if (this.prompt) return null;
     const { x, y, z } = this.player;
     if (!this.world.heights) return this.interactions.nearest(x, z);
     // Objects a full terrace above or below the elf cannot be reached across a cliff.
@@ -273,6 +279,22 @@ export class Simulation {
     this.fall = null;
     this.hop = null;
     this.home = -1;
+  }
+
+  /** Puts a question to the player (one at a time); the world waits for answer(). */
+  ask(prompt: OpenPrompt): boolean {
+    if (this.prompt) return false;
+    this.prompt = prompt;
+    return true;
+  }
+
+  /** The player's choice for the open question; false if there is none or the index is wrong. */
+  answer(index: number): boolean {
+    const p = this.prompt;
+    if (!p || !Number.isInteger(index) || index < 0 || index >= p.answers.length) return false;
+    this.prompt = null;
+    p.onAnswer(index);
+    return true;
   }
 
   /**
