@@ -22,7 +22,7 @@ import {
 const BASE = 4;
 
 function simInDrift(seed = 3): { sim: Simulation; x: number; z: number } {
-  const sim = new Simulation({ seed, rules: [rule] });
+  const sim = new Simulation({ seed, rules: [rule], activeRules: [rule.id] });
   const zone = sim.zones.all(DRIFT_TAG)[0];
   if (zone?.shape.kind !== 'tiles') throw new Error('expected a tile drift');
   const tile = zone.shape.tiles[0];
@@ -38,8 +38,12 @@ function speed(sim: Simulation): number {
 }
 
 describe('trukdis-01 Klampios pusnys', () => {
-  it('is active from the first globe and creates drift zones', () => {
-    const sim = new Simulation({ seed: 1, rules: [rule] });
+  it('is active in the lakes and on the bridges, and creates drift zones', () => {
+    for (const globeIndex of [2, 3]) {
+      const own = new Simulation({ seed: 1, globeIndex, rules: [rule] });
+      expect(own.rules.activeIds()).toContain(rule.id);
+    }
+    const sim = new Simulation({ seed: 1, rules: [rule], activeRules: [rule.id] });
     expect(sim.rules.activeIds()).toEqual(['trukdis-01']);
     expect(sim.zones.all(DRIFT_TAG).length).toBeGreaterThanOrEqual(4);
   });
@@ -110,7 +114,7 @@ describe('trukdis-01 Klampios pusnys', () => {
 
   it('never covers spawn, doorsteps or obstacles across 200 seeds', () => {
     for (let seed = 0; seed < 200; seed++) {
-      const sim = new Simulation({ seed, rules: [rule] });
+      const sim = new Simulation({ seed, rules: [rule], activeRules: [rule.id] });
       const forbidden = forbiddenTiles(sim.world);
       const spawnTile = sim.world.grid.worldToIndex(sim.world.spawn.x, sim.world.spawn.z);
       for (const zone of sim.zones.all(DRIFT_TAG)) {
@@ -140,7 +144,7 @@ describe('trukdis-01 Klampios pusnys', () => {
     let onRoad = 0;
     let total = 0;
     for (let seed = 0; seed < 200; seed++) {
-      const sim = new Simulation({ seed, rules: [rule] });
+      const sim = new Simulation({ seed, rules: [rule], activeRules: [rule.id] });
       for (const z of sim.zones.all(DRIFT_TAG)) {
         if (z.shape.kind !== 'tiles') continue;
         total++;

@@ -43,7 +43,7 @@ test('desktop: the curses’ objects are in the level on the first run and on a 
   for (let run = 0; run < 2; run++) {
     await page.getByRole('button', { name: 'Žaisti' }).click();
     await page.waitForFunction(() => window.__game?.state === 'Playing');
-    // #1 drift mounds, footprints and puffs, #3 coal: all drawn, not just simulated.
+    // The forest's curses (#11 ice, #15 lights, #18 dog) are drawn, not just simulated.
     expect(await page.evaluate(() => window.__game?.ruleObjects())).toBeGreaterThanOrEqual(4);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Į meniu' }).click();
