@@ -216,6 +216,25 @@ canvas {
   font-size: 0.85rem;
 }
 
+.hud-goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hud-hearts {
+  display: flex;
+  gap: 0.1rem;
+  color: var(--berry);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.hud-heart.lost {
+  color: rgb(27 36 64 / 25%);
+}
+
 .hud-shards {
   margin-bottom: 0.35rem;
   color: #845a05;

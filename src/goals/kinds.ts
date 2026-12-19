@@ -131,6 +131,21 @@ export function deliverGoal(ctx: GoalContext, def: DeliverGoalDef): DeliverRunti
     });
   });
 
+  const dropCarried = (x: number, z: number): void => {
+    if (carried === null) return;
+    const p = state.presents[carried];
+    if (p) {
+      p.state = 'ground';
+      p.x = x;
+      p.z = z;
+      ctx.events.emit('present:dropped', { index: carried, x, z });
+    }
+    carried = null;
+  };
+  // Out of hearts: the present lies where he fell over.
+  ctx.events.on('player:faint', (e) => {
+    dropCarried(e.x, e.z);
+  });
   return {
     state,
     progress: () => ({ n: delivered(), total: colors.length }),
@@ -142,17 +157,7 @@ export function deliverGoal(ctx: GoalContext, def: DeliverGoalDef): DeliverRunti
       p.z = z;
       ctx.events.emit('present:moved', { index: i, x, z });
     },
-    dropCarried: (x, z) => {
-      if (carried === null) return;
-      const p = state.presents[carried];
-      if (p) {
-        p.state = 'ground';
-        p.x = x;
-        p.z = z;
-        ctx.events.emit('present:dropped', { index: carried, x, z });
-      }
-      carried = null;
-    },
+    dropCarried,
   };
 }
 
