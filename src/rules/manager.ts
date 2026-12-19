@@ -215,6 +215,15 @@ export class RuleManager {
         live();
         return sim.hopTo(x, z);
       },
+      ask: (prompt, onAnswer) => {
+        live();
+        const open = { ...prompt, onAnswer };
+        if (!sim.ask(open)) return false;
+        d.add(() => {
+          if (sim.prompt === open) sim.prompt = null;
+        });
+        return true;
+      },
       respawn: () => {
         live();
         sim.respawn('hazard');
