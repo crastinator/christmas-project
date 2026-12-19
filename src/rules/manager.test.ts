@@ -137,6 +137,34 @@ describe('a deactivated rule context', () => {
     }).toThrow(/not active/);
   });
 
+  it('asks the player through the simulation and withdraws the question when switched off', () => {
+    let ask: (() => boolean) | undefined;
+    const got: number[] = [];
+    const asker = rule('asker', (ctx) => {
+      ask = () =>
+        ctx.ask(
+          {
+            title: 'pause.title',
+            question: 'pause.title',
+            answers: ['pause.resume', 'pause.quit'],
+          },
+          (i) => got.push(i),
+        );
+    });
+    const sim = new Simulation({ seed: 1, rules: [asker], activeRules: ['asker'] });
+    expect(ask?.()).toBe(true);
+    expect(sim.prompt?.answers).toEqual(['pause.resume', 'pause.quit']);
+    expect(ask?.()).toBe(false);
+    sim.answer(0);
+    expect(got).toEqual([0]);
+    expect(ask?.()).toBe(true);
+    sim.rules.deactivate('asker');
+    expect(sim.prompt).toBeNull();
+    const at = sim.clock.tick;
+    sim.advance(1);
+    expect(sim.clock.tick).toBe(at + 1);
+  });
+
   it('moves only the zones a rule owns', () => {
     let move: ((id: string) => void) | undefined;
     let own = '';

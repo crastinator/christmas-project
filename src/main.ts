@@ -39,6 +39,7 @@ import {
 } from './ui/menuPreferences';
 import { canRequestVibration, MenuVibration, vibrationSupport } from './ui/menuVibration';
 import { PauseMenu } from './ui/pauseMenu';
+import { PromptDialog } from './ui/promptDialog';
 import { SnowCurtain } from './ui/snowCurtain';
 import { TouchControls } from './ui/touchControls';
 
@@ -73,6 +74,9 @@ function boot(app: HTMLElement): void {
   hud.setVisible(false);
   const goalHud = new GoalHud(app);
   goalHud.setVisible(false);
+  const promptDialog = new PromptDialog(app, (index) => {
+    if (states.current === 'Playing') sim.answer(index);
+  });
   const savedQuality = readQuality();
   let renderer: THREE.WebGLRenderer;
   try {
@@ -433,6 +437,7 @@ function boot(app: HTMLElement): void {
     touch.setPlaying(next === 'Playing');
     pause.setButtonVisible(next === 'Playing');
     pausedDrawn = false;
+    if (next !== 'Playing') promptDialog.update(null);
     if (next === 'Paused') pause.show(sim.seed, sim.world.tree ? 'pause.tree' : 'pause.fire');
     else pause.hide();
     if (next === 'Playing') {
@@ -535,6 +540,7 @@ function boot(app: HTMLElement): void {
         );
         stepFrom = { x: p.x, z: p.z };
         touch.setAction(sim.focus ? t(sim.focus.verb) : null);
+        promptDialog.update(sim.prompt);
         curtain.set(curtain.value - frameDt / CURTAIN_FADE);
       } else if (states.current === 'Paused') {
         // Frozen: the last simulated pose, drawn once; the canvas keeps showing it.
