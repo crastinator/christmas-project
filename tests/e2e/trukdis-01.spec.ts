@@ -7,7 +7,7 @@ test('#1 Klampios pusnys: drift shows the indicator and halves speed', async ({ 
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await page.goto('./?seed=12345&debug=1');
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-01');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
 
@@ -42,7 +42,7 @@ test('#1 Klampios pusnys: walking through a drift and switching the curse off st
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await page.goto('./?seed=12345&debug=1');
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-01');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
 
