@@ -226,7 +226,7 @@ test('phone: the fullscreen button enters and leaves fullscreen', async ({ page 
 });
 
 test('phone: coal smoke darkens the screen but the stick still walks the elf', async ({ page }) => {
-  await page.goto('./?seed=12345&debug=1');
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-03');
   await page.getByRole('button', { name: 'Žaisti' }).tap();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await page.waitForFunction(
