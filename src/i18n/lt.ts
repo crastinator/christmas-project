@@ -74,6 +74,7 @@ export const lt = {
   'act.unlock': 'Atrakinti',
   'act.jump': 'Peršokti',
   'act.talk': 'Kalbinti',
+  'act.touch': 'Paliesti',
   'act.takeEmber': 'Paimti žariją',
   'act.set': 'Padėti ant stalo',
   'act.hang': 'Pakabinti',
@@ -305,6 +306,15 @@ export const lt = {
     '14 Grinčo trukdis: Grinčo juokas. Grinčas garsiai juokiasi iš savo olos. Užduotis: iš dangaus krenta didelės raidės „CHA CHA CHA“, kurios yra kliūtys, ir nuo jų reikia išsisukti.',
   'hud.grinchLaugh': 'CHA CHA CHA! Saugokis raidžių',
   'hud.letterHit': 'Bum! Raidė užkrito',
+  'rules.trukdis15.name': 'Užburtos eglės',
+  'rules.trukdis15.description':
+    'Grinčas užrakino kelią per mišką. Prieik prie eglučių – jų lemputės sumirksės tam tikra tvarka. Paliesk egles ta pačia tvarka; kiekvieną kartą seka ilgesnė viena egle, o suklydus viskas prasideda iš naujo. Penkių eglių seka atrakina kelią.',
+  'rules.trukdis15.task':
+    '15 Grinčo trukdis: Užburtos eglės. Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.',
+  'hud.groveWatch': 'Įsimink, kaip mirksi eglės ({n})',
+  'hud.groveRepeat': 'Paliesk egles ta pačia tvarka: {n}/{total}',
+  'hud.groveWrong': 'Suklydai! Viskas iš naujo',
+  'hud.groveOpen': 'Kelias per mišką atrakintas!',
 } as const;
 
 export type StringKey = keyof typeof lt;
