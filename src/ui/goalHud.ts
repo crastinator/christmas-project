@@ -1,5 +1,5 @@
 import { t, type StringKey } from '../i18n';
-import type { Simulation } from '../sim/simulation';
+import { MAX_HEARTS, type Simulation } from '../sim/simulation';
 import { el } from './dom';
 
 /** Seconds a toast stays on screen. */
@@ -12,6 +12,8 @@ const TOAST_TIME = 3.2;
 export class GoalHud {
   private readonly root = el('div', 'goal-hud');
   private readonly shards = el('div', 'hud-shards');
+  private readonly hearts = el('div', 'hud-hearts');
+  private shownHearts = -1;
   private readonly list = el('ol', 'hud-goals');
   private readonly prompt = el('div', 'hud-prompt');
   private readonly toasts = el('div', 'hud-toasts');
@@ -43,7 +45,10 @@ export class GoalHud {
     this.meter.setAttribute('aria-label', t('hud.grinch'));
     this.meter.setAttribute('aria-valuemin', '0');
     this.meter.setAttribute('aria-valuemax', '100');
-    goals.append(this.shards, this.meter, title, this.list);
+    this.hearts.setAttribute('role', 'img');
+    const head = el('div', 'hud-goal-head');
+    head.append(this.shards, this.hearts);
+    goals.append(head, this.meter, title, this.list);
     this.card.hidden = true;
     this.card.setAttribute('aria-live', 'assertive');
     this.bells.hidden = true;
@@ -130,6 +135,20 @@ export class GoalHud {
     this.card.classList.add('show');
   }
 
+  private updateHearts(n: number): void {
+    if (n === this.shownHearts) return;
+    this.shownHearts = n;
+    this.hearts.setAttribute('aria-label', t('hud.hearts', { n, total: MAX_HEARTS }));
+    this.hearts.replaceChildren(
+      ...Array.from({ length: MAX_HEARTS }, (_, i) => {
+        const heart = el('span', i < n ? 'hud-heart' : 'hud-heart lost');
+        heart.textContent = '♥';
+        heart.setAttribute('aria-hidden', 'true');
+        return heart;
+      }),
+    );
+  }
+
   private updateBells(): void {
     const entry = this.sim?.goals?.entries.find((e) => e.def.kind === 'sequence');
     const st = entry?.runtime.state.kind === 'sequence' ? entry.runtime.state : null;
@@ -167,6 +186,7 @@ export class GoalHud {
       this.meter.setAttribute('aria-valuenow', String(shaking ? 100 : m));
     }
     this.meter.classList.toggle('shaking', shaking);
+    this.updateHearts(sim.hearts);
     this.updateBells();
     const focus = sim.focus;
     // A landed shard waits for the elf: the next goal opens only once it is picked up.

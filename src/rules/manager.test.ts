@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Simulation } from '../sim/simulation';
+import { MAX_HEARTS, Simulation } from '../sim/simulation';
 import type { RuleDef } from './rule';
 
 function rule(id: string, setup: RuleDef['setup']): RuleDef {
@@ -115,6 +115,19 @@ describe('RuleManager', () => {
 });
 
 describe('a deactivated rule context', () => {
+  it('costs the elf a heart through the simulation, once per grace', () => {
+    let hit: (() => boolean) | undefined;
+    const hitter = rule('hitter', (ctx) => {
+      hit = () => ctx.hurt();
+    });
+    const sim = new Simulation({ seed: 1, rules: [hitter], activeRules: ['hitter'] });
+    expect(hit?.()).toBe(true);
+    expect(hit?.()).toBe(false);
+    expect(sim.hearts).toBe(MAX_HEARTS - 1);
+    sim.rules.deactivate('hitter');
+    expect(() => hit?.()).toThrow(/not active/);
+  });
+
   it('sends the elf back to the start as a hazard, past the respawn hook', () => {
     let send: (() => void) | undefined;
     const sender = rule('sender', (ctx) => {
