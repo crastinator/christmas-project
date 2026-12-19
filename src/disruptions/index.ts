@@ -4,6 +4,7 @@ import varvekliai from './02-varvekliai';
 import angliuLietus from './03-angliu-lietus';
 import apverstiZenklai from './04-apversti-zenklai';
 import raktoDalys from './05-rakto-dalys';
+import puga from './08-puga';
 
 /** Every Grinch disruption, in day order. */
 export const DISRUPTIONS: readonly RuleDef[] = [
@@ -12,4 +13,5 @@ export const DISRUPTIONS: readonly RuleDef[] = [
   angliuLietus,
   apverstiZenklai,
   raktoDalys,
+  puga,
 ];

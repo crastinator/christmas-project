@@ -72,6 +72,7 @@ export const lt = {
   'act.read': 'Skaityti',
   'act.lay': 'Pakloti',
   'act.unlock': 'Atrakinti',
+  'act.jump': 'Peršokti',
   'act.takeEmber': 'Paimti žariją',
   'act.set': 'Padėti ant stalo',
   'act.hang': 'Pakabinti',
@@ -230,6 +231,12 @@ export const lt = {
   'hud.keyParts': 'Rakto dalys: {n}/{total}',
   'hud.keyGateGo': 'Raktas surinktas – atrakink vartus!',
   'hud.keyGateOpen': 'Vartai atverti!',
+  'rules.trukdis08.name': 'Pūga',
+  'rules.trukdis08.description':
+    'Grinčas kas kelias dešimtis sekundžių sukelia pūgą. Jos metu ant kelių išauga sniego kauburiai: priėjęs juos peršok.',
+  'rules.trukdis08.task':
+    '8 Grinčo trukdis: Grinčas sukėlė pūgą, kuri užpusto kelią. Užduotis: pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.',
+  'hud.blizzard': 'Pūga! Kauburius peršok',
 } as const;
 
 export type StringKey = keyof typeof lt;

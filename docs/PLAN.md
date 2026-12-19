@@ -130,7 +130,7 @@ Dabartinė (12-11) versija: žaidžiami visi keturi gaubliai, ola – aukštas L
 Grinčo sale (olos prisiminimas ir finalas dar kuriami:
 įveikus olą, iš palangės grįžtama tiesiai į kambarį). „Žaisti“ veda į pirmą neįveiktą,
 įveiktus galima žaisti iš naujo. #1, #3 ir #4 aktyvūs nuo 1-ojo gaublio, #5 „Trys rakto dalys“ –
-nuo tiltų, #2 „Varvekliai“ – nuo 4-ojo (Grinčo ola, ledo uolos). Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
+nuo tiltų, #2 „Varvekliai“ – nuo 4-ojo (Grinčo ola, ledo uolos). #8 „Pūga“ – nuo 2-ojo (ežerai). Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
 `?debug=1&globe=3&curse=trukdis-NN` leidžia pasirinkti tiltus ir vieną prakeiksmą. Bandomasis
 ėjimas progreso nesaugo (žvaigždės ir prisiminimo nėra). Purtymas parodo dar nerodyto aktyvaus
 prakeiksmo kortelę; atrakinimas per purtymus – būsimo `CurseDirector` darbas.

@@ -6,10 +6,10 @@ import { DISRUPTIONS } from '.';
 
 /** The curses of globe 1 also run in the lakes (docs/ISTORIJA.md, Užšalę ežerai). */
 describe('curses in the frozen lakes', () => {
-  it('#1, #3 and #4 are active in globe 2; the icicles (#2) wait for the cave', () => {
+  it('#1, #3, #4 and the blizzard (#8) are active in globe 2; the icicles (#2) wait for the cave', () => {
     const sim = new Simulation({ seed: 5, globeIndex: 2, rules: DISRUPTIONS });
     expect(sim.world.theme).toBe('lakes');
-    expect(sim.rules.activeIds()).toEqual(['trukdis-01', 'trukdis-03', 'trukdis-04']);
+    expect(sim.rules.activeIds()).toEqual(['trukdis-01', 'trukdis-03', 'trukdis-04', 'trukdis-08']);
   });
 
   it('drifts (#1) and signs (#4) are laid out on the lakes for many seeds', () => {
