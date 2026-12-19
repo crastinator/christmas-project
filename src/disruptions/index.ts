@@ -6,6 +6,7 @@ import apverstiZenklai from './04-apversti-zenklai';
 import raktoDalys from './05-rakto-dalys';
 import puga from './08-puga';
 import zaliasRukas from './09-zalias-rukas';
+import ledoKerai from './11-ledo-kerai';
 
 /** Every Grinch disruption, in day order. */
 export const DISRUPTIONS: readonly RuleDef[] = [
@@ -16,4 +17,5 @@ export const DISRUPTIONS: readonly RuleDef[] = [
   raktoDalys,
   puga,
   zaliasRukas,
+  ledoKerai,
 ];
