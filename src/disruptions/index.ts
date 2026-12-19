@@ -12,6 +12,7 @@ import grincoJuokas from './14-grinco-juokas';
 import uzburtosEgles from './15-uzburtos-egles';
 import sugadintosDovanos from './16-sugadintos-dovanos';
 import lavina from './17-lavina';
+import grincoSuo from './18-grinco-suo';
 
 /** Every Grinch disruption, in day order. */
 export const DISRUPTIONS: readonly RuleDef[] = [
@@ -28,4 +29,5 @@ export const DISRUPTIONS: readonly RuleDef[] = [
   uzburtosEgles,
   sugadintosDovanos,
   lavina,
+  grincoSuo,
 ];

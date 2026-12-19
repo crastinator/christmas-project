@@ -72,6 +72,6 @@ test('#2 Varvekliai: not in globe 1, but the catalogue „Išbandyti“ starts g
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   const active = await page.evaluate(() => window.__game?.sim.rules.activeIds());
-  expect(active).toContain('trukdis-01');
+  expect(active).toContain('trukdis-18');
   expect(active).not.toContain('trukdis-02');
 });
