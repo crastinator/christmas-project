@@ -237,6 +237,12 @@ export const lt = {
   'rules.trukdis08.task':
     '8 Grinčo trukdis: Grinčas sukėlė pūgą, kuri užpusto kelią. Užduotis: pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.',
   'hud.blizzard': 'Pūga! Kauburius peršok',
+  'rules.trukdis09.name': 'Žalias rūkas',
+  'rules.trukdis09.description':
+    'Grinčas išleido žalio rūko debesis, kurie lėtai slenka per gaublį. Užėjęs į rūką elfas atsiduria pradžioje.',
+  'rules.trukdis09.task':
+    '9 Grinčo trukdis: Žalias rūkas. Grinčas leidžia žalią rūką. Užduotis: jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.',
+  'hud.fogBack': 'Žalias rūkas! Atgal į pradžią',
 } as const;
 
 export type StringKey = keyof typeof lt;

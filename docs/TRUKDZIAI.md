@@ -18,7 +18,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 | 6   | 2026-12-07 |                  | Saugu eiti tik žaliais Grinčo pėdsakais, o kitur ledas lūžta.                                                   |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              | planuojama      |
 | 7   | 2026-12-08 |                  | Paimta netikra šukė pavirsta anglimi, o šalia pasirodo raštelis su užuomina apie tai, kas nutiko prieš 50 metų. |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              | planuojama      |
 | 8   | 2026-12-09 | Pūga             | Pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.                                       | Kas 22–32 s Grinčas sukelia 14 s pūgą (snaigės, ekranas šiek tiek aptemsta); per ją ant kelių išauga 3 kauburiai, kurie stabdo kaip kliūtis; priėjus – „Peršokti“ (0,5 s šuolis į kitą pusę); po 30 s kauburys nugrimzta | Nuo 2-ojo gaublio; 1-ajame – katalogas → „Išbandyti“                                                             | `src/disruptions/08-puga/`             | –                                                                            | atlikta (plona) |
-| 9   | 2026-12-10 |                  |                                                                                                                 |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              |                 |
+| 9   | 2026-12-10 | Žalias rūkas     | Jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.                                             | Grinčas išleidžia du žalio rūko debesis (1,6 m spindulio), kurie 0,7 m/s slenka per gaublį ir niekada nepriartėja prie pradžios; nuo 6-os sekundės užėjus į debesį elfas tą pačią akimirką atsiduria pradžioje           | Nuo 4-ojo gaublio (Grinčo ola); 1-ajame – katalogas → „Išbandyti“                                                | `src/disruptions/09-zalias-rukas/`     | –                                                                            | atlikta (plona) |
 | 10  | 2026-12-11 |                  |                                                                                                                 |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              |                 |
 | 11  | 2026-12-12 |                  |                                                                                                                 |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              |                 |
 | 12  | 2026-12-13 |                  |                                                                                                                 |                                                                                                                                                                                                                          |                                                                                                                  |                                        |                                                                              |                 |
@@ -314,4 +314,31 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Failai:** `src/disruptions/08-puga/`, `src/sim/simulation.ts` (`hopTo`), `src/sim/hop.test.ts`,
   `tests/e2e/trukdis-08.spec.ts`, `tests/e2e/trukdis-08-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** vėjas, stumiantis elfą pūgos metu; kauburio garsas; šuolio garsas.
+- **Būsena:** atlikta (plona).
+
+## #9 – Žalias rūkas
+
+- **Data:** 2026-12-10
+- **Originali užduotis:**
+  > 9 Grinčo trukdis: Žalias rūkas. Grinčas leidžia žalią rūką. Užduotis: jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.
+- **Ką reikia padaryti pažodžiui:** gaublyje yra žalias rūkas; elfas, patekęs į jį, iš karto
+  perkeliamas į gaublio pradžią.
+- **Mūsų interpretacija:** Grinčas išleidžia du žalio rūko debesis (apskritimo zonos, 1,6 m
+  spindulio). Jie tiesiomis linijomis lėtai (0,7 m/s – elfas eina 4 m/s) slenka tarp atsitiktinių
+  vietų ir niekada nepriartėja prie pradžios arčiau nei 4,1 m. Pirmas 6 s rūkas dar tik
+  išleidžiamas (ryškėja) ir nieko nedaro. Toliau tą patį žingsnį, kai elfo pėdos debesyje, jis
+  grąžinamas į pradžią (bendras branduolio `respawn`, priežastis `hazard`), HUD 2,5 s rodo „Žalias
+  rūkas! Atgal į pradžią“. Nešami daiktai lieka rankose – grįžta tik kelias.
+- **Kad nebūtų užstrigimo:** debesys juda, todėl niekada ilgam neuždengia tikslo ar kelio; prie
+  pradžios jie neateina, o jei kada ir atklystų, pradžioje (2,5 m) elfas neliečiamas.
+- **Kur žaidime:** nuo 4-ojo gaublio – Grinčo oloje rūkas „jo paties“. Katalogas → „Išbandyti“
+  leidžia jį pamatyti 1-ajame gaublyje.
+- **Priėmimo kriterijus:** iki 6-os sekundės debesyje nieko neįvyksta; po to pirmas žingsnis debesyje
+  grąžina elfą tiksliai į pradžią su įvykiu `player:respawn` (`hazard`); vos už debesies krašto
+  nieko nevyksta. 4 gaubliai × 30 sėklų po 90 s: debesys juda ne greičiau nei 0,7 m/s ir prie
+  pradžios neartėja. Išjungus nelieka zonų, kabliukų ir rūko vaizdo.
+- **Failai:** `src/disruptions/09-zalias-rukas/`, `src/zones/zones.ts` (`move`),
+  `src/rules/manager.ts` (`respawn`, `zones.move`), `tests/e2e/trukdis-09.spec.ts`,
+  `tests/e2e/trukdis-09-mobile.spec.ts`, `src/i18n/lt.ts`.
+- **Gilinti vėliau:** Grinčas, iš olos pučiantis rūką; garsas; rūkas po purtymo.
 - **Būsena:** atlikta (plona).
