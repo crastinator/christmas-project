@@ -136,9 +136,9 @@ Grinčo sale (olos prisiminimas ir finalas dar kuriami:
 
 | Gaublys         | Prakeiksmai                                                   |
 | --------------- | ------------------------------------------------------------- |
-| 1 Eglių miškas  | #1 Klampios pusnys, #3 Anglių lietus, #11 Ledo kerai          |
+| 1 Eglių miškas  | #1 Klampios pusnys, #11 Ledo kerai, #15 Užburtos eglės        |
 | 2 Užšalę ežerai | #1, #4 Apversti ženklai, #8 Pūga, #12 Sniego seniai sargai    |
-| 3 Ledo tiltai   | #1, #3, #4, #5 Trys rakto dalys, #8                           |
+| 3 Ledo tiltai   | #1, #3 Anglių lietus, #4, #5 Trys rakto dalys, #8             |
 | 4 Grinčo ola    | #2 Varvekliai, #4, #5, #8, #9 Žalias rūkas, #14 Grinčo juokas |
 
 Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;

@@ -76,7 +76,7 @@ describe('trukdis-03 Anglių lietus', () => {
 
   it('calms down when the globe is complete', () => {
     const darkest = (complete: boolean): number => {
-      const sim = new Simulation({ seed: 5, rules: [rule] });
+      const sim = new Simulation({ seed: 5, rules: [rule], activeRules: [rule.id] });
       if (complete) sim.events.emit('globe:complete', {});
       let min = 1;
       for (let t = 0; t < FIRST_VOLLEY_TICKS + FLIGHT_TICKS * 3; t++) {
@@ -123,7 +123,7 @@ describe('trukdis-03 Anglių lietus', () => {
   });
 
   it('never takes visibility to 0: the stat stays at 0.35 or more and the screen is never black', () => {
-    const sim = new Simulation({ seed: 5, rules: [rule] });
+    const sim = new Simulation({ seed: 5, rules: [rule], activeRules: [rule.id] });
     let min = 1;
     for (let i = 0; i < 60 * 90; i++) {
       sim.tick({ moveX: Math.sin(i * 0.01), moveZ: Math.cos(i * 0.013) });
@@ -136,7 +136,7 @@ describe('trukdis-03 Anglių lietus', () => {
 
   it('throws the first volley at 6 s and its first lump lands 1.5–4 m from the elf', () => {
     for (let seed = 0; seed < 40; seed++) {
-      const sim = new Simulation({ seed, rules: [rule] });
+      const sim = new Simulation({ seed, rules: [rule], activeRules: [rule.id] });
       sim.advance(FIRST_VOLLEY_TICKS - 1);
       expect(visibility(sim)).toBe(1);
       // The elf stands still, so the first lump of the volley lands within 4 m and darkens.
@@ -162,7 +162,7 @@ describe('trukdis-03 Anglių lietus', () => {
 
   it('is deterministic per seed', () => {
     const run = (): number => {
-      const sim = new Simulation({ seed: 21, rules: [rule] });
+      const sim = new Simulation({ seed: 21, rules: [rule], activeRules: [rule.id] });
       let sum = 0;
       for (let i = 0; i < 3000; i++) {
         sim.tick({ moveX: Math.sin(i * 0.02), moveZ: 0.4 });
@@ -174,7 +174,7 @@ describe('trukdis-03 Anglių lietus', () => {
   });
 
   it('leaves nothing behind when switched off in the middle of the smoke', () => {
-    const sim = new Simulation({ seed: 5, rules: [rule] });
+    const sim = new Simulation({ seed: 5, rules: [rule], activeRules: [rule.id] });
     sim.advance(FIRST_VOLLEY_TICKS + FLIGHT_TICKS + 5);
     expect(visibility(sim)).toBeLessThan(1);
     sim.rules.deactivate('trukdis-03');
