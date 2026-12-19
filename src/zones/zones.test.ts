@@ -30,4 +30,31 @@ describe('ZoneSystem', () => {
     expect(zs.removeWhere((zone) => zone.source === 's')).toBe(1);
     expect(zs.all().length).toBe(1);
   });
+
+  it('moves circle and rect zones, bumping the version only on a real move', () => {
+    const zs = new ZoneSystem(grid);
+    const c = zs.add({ tags: ['a'], shape: { kind: 'circle', x: 0, z: 0, r: 1 }, source: 's' });
+    const r = zs.add({
+      tags: ['b'],
+      shape: { kind: 'rect', x: 0, z: 0, hw: 1, hd: 1 },
+      source: 's',
+    });
+    const t = zs.add({ tags: ['c'], shape: { kind: 'tiles', tiles: [0] }, source: 's' });
+    const v = zs.version;
+    zs.move(c.id, 3, 0);
+    zs.move(r.id, -3, 0);
+    expect(zs.version).toBe(v + 2);
+    zs.move(c.id, 3, 0);
+    expect(zs.version).toBe(v + 2);
+    expect(zs.any(0, 0, 'a')).toBe(false);
+    expect(zs.any(3.5, 0, 'a')).toBe(true);
+    expect(zs.any(-3.5, 0.5, 'b')).toBe(true);
+    expect(zs.all('a')[0]?.shape).toEqual({ kind: 'circle', x: 3, z: 0, r: 1 });
+    expect(() => {
+      zs.move(t.id, 1, 1);
+    }).toThrow(/cannot move/);
+    expect(() => {
+      zs.move('nope', 1, 1);
+    }).toThrow(/Unknown zone/);
+  });
 });
