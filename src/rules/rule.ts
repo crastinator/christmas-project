@@ -8,6 +8,7 @@ import type { StatModifier } from '../stats/stats';
 import type { Zone, ZoneQuery, ZoneSpec } from '../zones/zones';
 import type { Obstacle, WorldData } from '../world/types';
 import type { Interactable } from '../sim/interact';
+import type { Prompt } from '../sim/prompt';
 import type { SimClock } from '../sim/clock';
 import type { Scheduler } from '../sim/scheduler';
 
@@ -95,6 +96,11 @@ export interface RuleContext {
    * may stand on. False while he falls or already hops.
    */
   hop(x: number, z: number): boolean;
+  /**
+   * Asks the player a question; the world waits until it is answered, then `onAnswer` gets the
+   * chosen index. False while another question is open. Switching the rule off withdraws it.
+   */
+  ask(prompt: Prompt, onAnswer: (index: number) => void): boolean;
   /** Sends the elf back to the start (Simulation.respawn with reason 'hazard'). */
   respawn(): void;
   /** Whether an enabled action (a goal's, any rule's) lies within `radius` of (x, z). */
