@@ -25,8 +25,8 @@ export interface RuleDef {
   description: StringKey;
   /** The original task text from the Grinch post. */
   task?: StringKey;
-  /** Curses unlock over time: active from this globe on. */
-  activation?: { fromGlobe: number };
+  /** Globes this curse is picked for, by theme (each globe holds at most its cap, curseCap). */
+  activation?: { globes: readonly number[] };
   setup(ctx: RuleContext): void;
 }
 

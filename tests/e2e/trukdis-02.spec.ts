@@ -53,7 +53,7 @@ test('#2 Varvekliai: not in globe 1, but the catalogue „Išbandyti“ starts g
 
   await page.getByRole('button', { name: 'Grinčo trukdžiai' }).click();
   const catalog = page.getByRole('dialog', { name: 'Grinčo trukdžiai' });
-  await expect(catalog).toContainText('Gaubliuose nuo 4-ojo');
+  await expect(catalog).toContainText('Gaubliuose: 4');
   await catalog.getByRole('button', { name: 'Išbandyti „Varvekliai“ 1-ajame gaublyje' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   expect(await page.evaluate(() => window.__game?.sim.rules.activeIds())).toEqual(['trukdis-02']);

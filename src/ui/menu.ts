@@ -178,7 +178,7 @@ export class Menu {
       const row = el('div', 'curse-try');
       if (d.activation) {
         const from = el('span');
-        from.textContent = t('menu.curseFrom', { globe: String(d.activation.fromGlobe) });
+        from.textContent = t('menu.curseIn', { globes: d.activation.globes.join(', ') });
         row.append(from);
       }
       const tryIt = button(t('menu.tryCurse'));

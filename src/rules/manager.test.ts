@@ -71,11 +71,11 @@ describe('RuleManager', () => {
     expect(sim.world.obstacles).toEqual(original);
   });
 
-  it('defaults to at most five eligible curses in globe 3, keeping the newest', () => {
+  it('a globe over its cap of five lets its oldest picked curses sleep', () => {
     const rules: RuleDef[] = Array.from({ length: 7 }, (_, i) => ({
       ...rule(`curse-${i}`, () => undefined),
       kind: 'disruption',
-      activation: { fromGlobe: i === 6 ? 4 : 1 },
+      activation: { globes: i === 6 ? [4] : [3] },
     }));
     const sim = new Simulation({ seed: 0, globeIndex: 3, rules });
     expect(sim.rules.activeIds()).toEqual(['curse-1', 'curse-2', 'curse-3', 'curse-4', 'curse-5']);
