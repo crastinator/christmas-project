@@ -251,7 +251,7 @@ test('phone: coal smoke darkens the screen but the stick still walks the elf', a
 });
 
 test('phone: a reversed sign turns a stick drag right into a walk left', async ({ page }) => {
-  await page.goto('./?seed=12345&debug=1');
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-04');
   await page.getByRole('button', { name: 'Žaisti' }).tap();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await page.evaluate(() => {

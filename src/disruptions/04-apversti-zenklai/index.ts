@@ -15,7 +15,7 @@ const apverstiZenklai: RuleDef = {
   name: 'rules.trukdis04.name',
   description: 'rules.trukdis04.description',
   task: 'rules.trukdis04.task',
-  activation: { globes: [1, 2, 3, 4] },
+  activation: { globes: [2, 3, 4] },
   setup(ctx) {
     const signs = placeSigns(ctx.world, ctx.rng, undefined, (i) =>
       claimOf(ctx.world, ctx.zones, i),

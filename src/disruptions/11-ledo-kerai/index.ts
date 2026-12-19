@@ -1,0 +1,61 @@
+import type { RuleDef } from '../../rules/rule';
+import { PLAYER_ID } from '../../sim/simulation';
+import { IceSpell, pickTrees, SPELL_TAG, STUN_TICKS, TRIGGER, type SpellTree } from './logic';
+import { setupSpellView } from './view';
+
+/** How long the HUD shows the hit. */
+const HIT_NOTICE_TICKS = 60;
+
+const ledoKerai: RuleDef = {
+  id: 'trukdis-11',
+  kind: 'disruption',
+  day: 11,
+  released: '2026-12-12',
+  name: 'rules.trukdis11.name',
+  description: 'rules.trukdis11.description',
+  task: 'rules.trukdis11.task',
+  activation: { globes: [1] },
+  setup(ctx) {
+    const spell = new IceSpell(pickTrees(ctx.world, ctx.rng), ctx.world.grid.radius - 0.3);
+    const byZone = new Map(
+      spell.trees.map((t) => [
+        ctx.zones.add({ tags: [SPELL_TAG], shape: { kind: 'circle', x: t.x, z: t.z, r: TRIGGER } })
+          .id,
+        t,
+      ]),
+    );
+    const near = new Set<SpellTree>();
+    let stunTicks = 0;
+    let lastHit = -Infinity;
+    ctx.onTick(() => {
+      if (stunTicks > 0) stunTicks--;
+      near.clear();
+      for (const z of ctx.zones.at(ctx.player.x, ctx.player.z, SPELL_TAG)) {
+        const t = byZone.get(z.id);
+        if (t) near.add(t);
+      }
+      const hit = spell.step(ctx.player, ctx.world.obstacles, near);
+      if (!hit) return;
+      stunTicks = STUN_TICKS;
+      lastHit = ctx.clock.tick;
+      ctx.knockback(hit.vx, hit.vz);
+    }, 'post');
+    ctx.events.on('globe:complete', () => {
+      spell.calm();
+    });
+
+    ctx.stats.addModifier({
+      id: 'trukdis-11:stun',
+      stat: 'player.moveSpeed',
+      phase: 'final',
+      op: 'mul',
+      value: ({ entity }) => (entity === PLAYER_ID && stunTicks > 0 ? 0 : 1),
+    });
+
+    if (ctx.view) {
+      setupSpellView(ctx, spell, () => ctx.clock.tick - lastHit < HIT_NOTICE_TICKS);
+    }
+  },
+};
+
+export default ledoKerai;

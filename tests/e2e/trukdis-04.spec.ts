@@ -43,7 +43,8 @@ test('#4 Apversti ženklai: a sign swaps left and right for 5 s, then it all com
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await page.goto('./?seed=12345&debug=1');
+  // Not in the forest since #11 took its slot: the pinned trial runs it alone in globe 1.
+  await page.goto('./?seed=12345&debug=1&curse=trukdis-04');
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await expect(page.locator('.hud-curses')).toContainText('Apversti ženklai');

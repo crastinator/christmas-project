@@ -243,6 +243,12 @@ export const lt = {
   'rules.trukdis09.task':
     '9 Grinčo trukdis: Žalias rūkas. Grinčas leidžia žalią rūką. Užduotis: jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.',
   'hud.fogBack': 'Žalias rūkas! Atgal į pradžią',
+  'rules.trukdis11.name': 'Ledo kerai',
+  'rules.trukdis11.description':
+    'Grinčas užkerėjo egles prie takų. Praeinant pro eglę ji sudreba, sustingsta į ledą ir į visas puses paleidžia ledo adatas – pasitrauk į šoną.',
+  'rules.trukdis11.task':
+    '11 Grinčo trukdis: Ledo kerai. Grinčas užkerėjo eglių mišką. Užduotis: veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.',
+  'hud.needleHit': 'Ai! Ledo adata',
 } as const;
 
 export type StringKey = keyof typeof lt;

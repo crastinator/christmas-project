@@ -75,7 +75,7 @@ describe('trukdis-04 Apversti ženklai', () => {
 
   it('turns screen right into screen left for every camera angle, then gives it back', () => {
     for (let cam = 0; cam < 4; cam++) {
-      const sim = new Simulation({ seed: 7, rules: [rule] });
+      const sim = new Simulation({ seed: 7, rules: [rule], activeRules: [rule.id] });
       stepOnSign(sim);
       const a = isoAzimuth(cam);
       const right = screenToWorld(1, 0, a);
@@ -88,7 +88,7 @@ describe('trukdis-04 Apversti ženklai', () => {
   });
 
   it('leaves up and down alone while swapped', () => {
-    const sim = new Simulation({ seed: 7, rules: [rule] });
+    const sim = new Simulation({ seed: 7, rules: [rule], activeRules: [rule.id] });
     stepOnSign(sim);
     const a = isoAzimuth(0);
     const up = screenToWorld(0, 1, a);
@@ -138,7 +138,7 @@ describe('trukdis-04 Apversti ženklai', () => {
 
   it('is deterministic per seed', () => {
     const run = (): string => {
-      const sim = new Simulation({ seed: 33, rules: [rule] });
+      const sim = new Simulation({ seed: 33, rules: [rule], activeRules: [rule.id] });
       for (let i = 0; i < 4000; i++) sim.tick({ moveX: Math.sin(i * 0.01), moveZ: 0.5 });
       return `${sim.player.x},${sim.player.z}`;
     };
@@ -146,7 +146,7 @@ describe('trukdis-04 Apversti ženklai', () => {
   });
 
   it('leaves nothing behind when switched off mid-swap', () => {
-    const sim = new Simulation({ seed: 7, rules: [rule] });
+    const sim = new Simulation({ seed: 7, rules: [rule], activeRules: [rule.id] });
     stepOnSign(sim);
     expect(sim.inputTransforms.count()).toBe(1);
     sim.rules.deactivate('trukdis-04');
