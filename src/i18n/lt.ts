@@ -67,6 +67,7 @@ export const lt = {
   'hud.reversed': 'Kairė ↔ dešinė! {s} s',
   'act.light': 'Uždegti',
   'act.pickup': 'Paimti',
+  'act.putOnBoot': 'Apsiauti batą',
   'act.deliver': 'Įteikti',
   'act.ring': 'Skambinti',
   'act.read': 'Skaityti',
@@ -331,6 +332,14 @@ export const lt = {
     '17 Grinčo trukdis: Žaisliukų lavina. Kartu su sniegu nuo kalno rieda dideli eglutės žaisliukai. Užduotis: žaisliukai atšoka nuo kliūčių į šalis, o pataikęs į veikėją žaisliukas sudūžta ir atima vieną gyvybę.',
   'hud.avalanche': 'Lavina! Nuo šlaito rieda žaisliukai',
   'hud.baubleHit': 'Dzin! Žaisliukas sudužo – −1 gyvybė',
+  'rules.trukdis18.name': 'Grinčo šuo',
+  'rules.trukdis18.description':
+    'Po 5 s iš miško išbėga šuo ir uodžia elfo pėdsakus (2 m/s, ne toliau kaip 14 m atsilikęs). Stovint jis prieina; priėjęs pagriebia batą ir nubėga. Be bato elfas eina 60 % greičiu, kol batą susiranda ir apsiauna.',
+  'rules.trukdis18.task':
+    '18 Grinčo trukdis: Grinčo šuo. Šuo eina veikėjo pėdsakais. Užduotis: kuo ilgiau veikėjas stovi vietoje, tuo arčiau prieina šuo, todėl reikia nuolat judėti. Priėjęs šuo pagriebia veikėjo batą ir nubėga. Be bato veikėjas eina lėčiau, kol jo neatgauna.',
+  'hud.dogClose': 'Šuo uodžia tavo pėdsakus – judėk!',
+  'hud.bootGrabbed': 'Šuo pagriebė batą ir nubėgo!',
+  'hud.bootless': 'Be bato – eini lėčiau (60 %). Susirask jį!',
 } as const;
 
 export type StringKey = keyof typeof lt;

@@ -72,6 +72,7 @@ Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZ
 | 15  | 2026-12-16 | [Užburtos eglės](docs/TRUKDZIAI.md#15--užburtos-eglės)             | Eglių lemputės mirksi tvarka – paliesk egles ta pačia seka; seka ilgėja, 5 eglės atrakina kelią. 1-ajame gaublyje.                 | atlikta (plona) |
 | 16  | 2026-12-17 | [Sugadintos dovanos](docs/TRUKDZIAI.md#16--sugadintos-dovanos)     | Grinčo dovana rankose sunkėja kas 4 s ir lėtina elfą – nunešk ją į roges toli nuo pradžios. 3-iajame gaublyje.                     | atlikta (plona) |
 | 17  | 2026-12-18 | [Lavina](docs/TRUKDZIAI.md#17--lavina)                             | Nuo šlaito virš elfo rieda eglutės žaisliukai, atšoka nuo kliūčių; pataikęs sudūžta ir atima vieną iš 3 gyvybių. 4-ajame gaublyje. | atlikta (plona) |
+| 18  | 2026-12-19 | [Grinčo šuo](docs/TRUKDZIAI.md#18--grinčo-šuo)                     | Šuo uodžia elfo pėdsakus ir artėja, kai elfas stovi; priėjęs nuneša batą – be jo elfas lėtesnis. 1-ajame gaublyje.                 | atlikta (plona) |
 
 ## Technologijos
 
