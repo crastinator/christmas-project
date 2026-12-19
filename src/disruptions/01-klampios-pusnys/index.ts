@@ -14,7 +14,7 @@ const klampiosPusnys: RuleDef = {
   name: 'rules.trukdis01.name',
   description: 'rules.trukdis01.description',
   task: 'rules.trukdis01.task',
-  activation: { globes: [1, 2, 3] },
+  activation: { globes: [2, 3] },
   setup(ctx) {
     const drifts = generateDrifts(
       ctx.world,
