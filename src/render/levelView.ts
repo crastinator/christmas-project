@@ -26,7 +26,7 @@ const HOUSES = ['House_A', 'House_B', 'House_C'] as const;
 /** Tree_Big is modelled 1.55 m wide at the bottom; the tree obstacle is 1.25 m. */
 const TREE_SCALE = 0.9;
 /** Forest firs are modelled 2.5–3.5 m tall; smaller ones keep the village in view from above. */
-const FIR_SCALE = 0.6;
+export const FIR_SCALE = 0.6;
 const BELL_SCALES = [0.7, 0.9, 1.15] as const;
 
 /** Objects of the level the goals light up, ring or recolour later. */
