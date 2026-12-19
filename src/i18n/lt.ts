@@ -298,6 +298,13 @@ export const lt = {
   'rules.trukdis12.q10c': 'Eglutės',
   'hud.guardRight': 'Teisingai! Sargas pasitraukė',
   'hud.guardWrong': 'Neteisingai! Atgal į pradžią',
+  'rules.trukdis14.name': 'Grinčo juokas',
+  'rules.trukdis14.description':
+    'Grinčas kvatoja iš savo olos, o iš dangaus krenta didžiulės raidės „CHA CHA CHA“. Žiūrėk į šešėlius ir pasitrauk – raidės 10 s užstoja kelią, o užkritusi ant elfo jį pargriauna.',
+  'rules.trukdis14.task':
+    '14 Grinčo trukdis: Grinčo juokas. Grinčas garsiai juokiasi iš savo olos. Užduotis: iš dangaus krenta didelės raidės „CHA CHA CHA“, kurios yra kliūtys, ir nuo jų reikia išsisukti.',
+  'hud.grinchLaugh': 'CHA CHA CHA! Saugokis raidžių',
+  'hud.letterHit': 'Bum! Raidė užkrito',
 } as const;
 
 export type StringKey = keyof typeof lt;
