@@ -11,7 +11,7 @@ const angliuLietus: RuleDef = {
   name: 'rules.trukdis03.name',
   description: 'rules.trukdis03.description',
   task: 'rules.trukdis03.task',
-  activation: { globes: [1, 2, 3, 4] },
+  activation: { globes: [1, 3, 4] },
   setup(ctx) {
     const rain = new CoalRain(ctx.world, ctx.rng);
     ctx.onTick(() => {
