@@ -53,7 +53,7 @@ export function emberGoal(ctx: GoalContext): EmberRuntime {
     const k = state.torches.lastIndexOf(true);
     return k >= 0 ? (s.torches[k] ?? s.fire) : s.fire;
   };
-  const back = (reason: 'fell' | 'shake'): void => {
+  const back = (reason: 'fell' | 'shake' | 'faint'): void => {
     if (state.ember !== 'carried') return;
     state.ember = 'fire';
     ctx.events.emit('ember:lost', { reason });
@@ -94,6 +94,9 @@ export function emberGoal(ctx: GoalContext): EmberRuntime {
   });
   ctx.events.on('player:fall', () => {
     back('fell');
+  });
+  ctx.events.on('player:faint', () => {
+    back('faint');
   });
   return {
     state,
@@ -181,14 +184,16 @@ function carryGoal(
       }
     },
   });
-  // Into the abyss with it: it is back where it lay.
-  ctx.events.on('player:fall', () => {
+  // Into the abyss with it, or out of hearts: it is back where it lay.
+  const lose = () => {
     if (carried === null) return;
     const k = carried;
     carried = null;
     home(k);
     ctx.events.emit(`${name}:lost`, { index: k });
-  });
+  };
+  ctx.events.on('player:fall', lose);
+  ctx.events.on('player:faint', lose);
   return {
     carried: () => carried,
     drop: (k, at) => {

@@ -224,6 +224,10 @@ export class RuleManager {
         });
         return true;
       },
+      hurt: () => {
+        live();
+        return sim.hurt();
+      },
       respawn: () => {
         live();
         sim.respawn('hazard');
