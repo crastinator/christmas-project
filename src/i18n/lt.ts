@@ -128,6 +128,7 @@ export const lt = {
   'goal.done': 'Atlikta',
   'goal.takeShard': '✦ Pasiimk šukę',
   'hud.shards': 'Šukės {n}/{total}',
+  'hud.hearts': 'Gyvybės: {n} iš {total}',
   'hud.goals': 'Užduotys',
   'hud.shardAppeared': 'Atsirado žvaigždės šukė! Pasiimk ją.',
   'hud.shardGo': 'Prieik prie šviečiančios šukės – tik ją paėmus atsiras kita užduotis',

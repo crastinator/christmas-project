@@ -352,6 +352,12 @@ atvirkščiai, baigiasi `room.sill`, kur baigtas gaublys padedamas atgal ant pal
 `respawn:before`; taisyklės juos naudoja per `ctx.events` / `ctx.hooks` (išvaloma automatiškai).
 Likę įvykiai ir kabliukai pridedami kartu su jų sistemomis.
 
+**Gyvybės** (12-19, #17): gaublys prasideda su 3 širdelėmis (rodomos tikslų kortelėje šalia
+šukių). Taisyklė smūgį žymi `ctx.hurt()` (`Simulation.hurt`): −1 širdelė, bet ne dažniau kaip kas
+1 s (`HURT_GRACE`), įvykis `player:hurt`. Paskutinė – `player:faint`: tikslai numeta tai, ką elfas
+neša (dovana lieka ten, kur jis krito; lenta, žarija, šiaudai ir olos daiktai grįžta į vietas), elfas atsibunda
+prie pradžios (`player:respawn`, priežastis `fainted`), širdelės vėl 3. Žaidimas nesibaigia.
+
 `mitt` su tipizuotu įvykių žemėlapiu „iššauk ir pamiršk“ pranešimams, plius maža tvarkinga
 `HookBus` dalykams, kuriuos taisyklė turi galėti **pakeisti ar atšaukti**.
 
