@@ -66,6 +66,7 @@ Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZ
 | 5   | 2026-12-06 | [Trys rakto dalys](docs/TRUKDZIAI.md#5--trys-rakto-dalys) | Surink tris paslėptas dalis ir atrakink vartus. Nuo 3-iojo gaublio arba per „Išbandyti“.                               | atlikta (plona) |
 | 8   | 2026-12-09 | [Pūga](docs/TRUKDZIAI.md#8--pūga)                         | Pūgos metu ant kelių išauga sniego kauburiai – priėjęs juos peršok. Nuo 2-ojo gaublio arba per „Išbandyti“.            | atlikta (plona) |
 | 9   | 2026-12-10 | [Žalias rūkas](docs/TRUKDZIAI.md#9--žalias-rūkas)         | Žalio rūko debesys slenka per gaublį; užėjęs į juos elfas atsiduria pradžioje. Nuo 4-ojo gaublio arba per „Išbandyti“. | atlikta (plona) |
+| 11  | 2026-12-12 | [Ledo kerai](docs/TRUKDZIAI.md#11--ledo-kerai)            | Užkerėtos eglės prie takų sustingsta į ledą ir šauna ledo adatas – pasitrauk į šoną. 1-ajame gaublyje.                 | atlikta (plona) |
 
 ## Technologijos
 
