@@ -202,6 +202,10 @@ export class RuleManager {
         live();
         return sim.hopTo(x, z);
       },
+      respawn: () => {
+        live();
+        sim.respawn('hazard');
+      },
       actionNear: (x, z, radius) => {
         for (const it of sim.interactions.all()) {
           if (Math.hypot(it.x - x, it.z - z) <= radius && it.enabled()) return true;
