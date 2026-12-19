@@ -93,6 +93,8 @@ export interface RuleContext {
    * may stand on. False while he falls or already hops.
    */
   hop(x: number, z: number): boolean;
+  /** Sends the elf back to the start (Simulation.respawn with reason 'hazard'). */
+  respawn(): void;
   /** Whether an enabled action (a goal's, any rule's) lies within `radius` of (x, z). */
   actionNear(x: number, z: number, radius: number): boolean;
   /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */

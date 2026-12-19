@@ -115,6 +115,28 @@ describe('RuleManager', () => {
 });
 
 describe('a deactivated rule context', () => {
+  it('sends the elf back to the start as a hazard, past the respawn hook', () => {
+    let send: (() => void) | undefined;
+    const sender = rule('sender', (ctx) => {
+      send = () => {
+        ctx.respawn();
+      };
+    });
+    const sim = new Simulation({ seed: 1, rules: [sender], activeRules: ['sender'] });
+    const seen: string[] = [];
+    sim.events.on('player:respawn', (e) => seen.push(e.reason));
+    sim.teleport(sim.world.spawn.x + 3, sim.world.spawn.z);
+    send?.();
+    expect(sim.player.x).toBe(sim.world.spawn.x);
+    expect(sim.player.z).toBe(sim.world.spawn.z);
+    sim.advance(1);
+    expect(seen).toEqual(['hazard']);
+    sim.rules.deactivate('sender');
+    expect(() => {
+      send?.();
+    }).toThrow(/not active/);
+  });
+
   it('refuses new registrations, so nothing outlives the rule', () => {
     let saved: Parameters<RuleDef['setup']>[0] | undefined;
     let lateTimer: unknown = null;
