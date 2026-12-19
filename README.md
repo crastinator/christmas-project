@@ -70,6 +70,7 @@ Visas trukdžių žurnalas su interpretacijomis: [docs/TRUKDZIAI.md](docs/TRUKDZ
 | 12  | 2026-12-13 | [Sniego seniai sargai](docs/TRUKDZIAI.md#12--sniego-seniai-sargai) | Sniego seniai užtveria kelią ir klausia apie Kalėdas: teisingai – pasitraukia, neteisingai – atgal į pradžią. 2-ajame gaublyje. | atlikta (plona) |
 | 14  | 2026-12-15 | [Grinčo juokas](docs/TRUKDZIAI.md#14--grinčo-juokas)               | Grinčas kvatoja, iš dangaus krenta raidės „CHA CHA CHA“ – išsisuk, jos 10 s užstoja kelią. 4-ajame gaublyje.                    | atlikta (plona) |
 | 15  | 2026-12-16 | [Užburtos eglės](docs/TRUKDZIAI.md#15--užburtos-eglės)             | Eglių lemputės mirksi tvarka – paliesk egles ta pačia seka; seka ilgėja, 5 eglės atrakina kelią. 1-ajame gaublyje.              | atlikta (plona) |
+| 16  | 2026-12-17 | [Sugadintos dovanos](docs/TRUKDZIAI.md#16--sugadintos-dovanos)     | Grinčo dovana rankose sunkėja kas 4 s ir lėtina elfą – nunešk ją į roges toli nuo pradžios. 3-iajame gaublyje.                  | atlikta (plona) |
 
 ## Technologijos
 
