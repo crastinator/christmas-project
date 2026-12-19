@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
 import { hashNoise } from '../../render/noise';
+import { groundHeight } from '../../render/levelView';
 import type { RuleContext } from '../../rules/rule';
 import { heightAt } from '../../world/height';
 import { smoothstep } from '../../world/shared';
@@ -55,6 +56,7 @@ export function setupSpellView(ctx: RuleContext, spell: IceSpell, hitNotice: () 
   const rings = new THREE.InstancedMesh(ringGeo, ringMat, Math.max(1, trees.length));
   const needles = new THREE.InstancedMesh(needleGeo, needleMat, maxNeedles);
   shells.name = 'Ice_Spell_Shells';
+  rings.name = 'Ice_Spell_Rings';
   for (const mesh of [shells, rings, needles]) {
     mesh.frustumCulled = false;
     view.addToWorld(mesh);
@@ -94,7 +96,8 @@ export function setupSpellView(ctx: RuleContext, spell: IceSpell, hitNotice: () 
         since[i] = ctx.clock.tick;
       }
       const scale = ctx.world.trees[tr.index]?.scale ?? 1;
-      const ground = heightAt(ctx.world, tr.x, tr.z);
+      // Many spruces stand up on the wooded terraces: sit the ice where the tree itself stands.
+      const ground = groundHeight(ctx.world, tr.x, tr.z);
       const age = (tick - (since[i] ?? 0)) * DT;
       let ice: number;
       if (tr.state === 'freezing') ice = smoothstep(0, FREEZE_TICKS * DT, age);
