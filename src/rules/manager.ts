@@ -3,6 +3,11 @@ import type { Simulation } from '../sim/simulation';
 import type { Scheduler } from '../sim/scheduler';
 import type { RuleContext, RuleDef, ViewHost } from './rule';
 
+/** How many curses may run at once in a globe: 3 / 4 / 5 / 6 (PLAN §2). */
+export function curseCap(globeIndex: number): number {
+  return Math.max(3, Math.min(6, globeIndex + 2));
+}
+
 export class RuleManager {
   private readonly defs = new Map<string, RuleDef>();
   private readonly active = new Map<string, Disposer>();
@@ -30,20 +35,22 @@ export class RuleManager {
     return this.active.has(id);
   }
 
-  /** Rules whose curse has unlocked by this globe, in id order. */
+  /** Rules picked for this globe, in id order. */
   unlockedFor(globeIndex: number): string[] {
     return this.all()
-      .filter((d) => d.activation && d.activation.fromGlobe <= globeIndex)
+      .filter((d) => d.activation?.globes.includes(globeIndex))
       .map((d) => d.id)
       .sort();
   }
 
-  /** The newest eligible curses fit into 3/4/5/6 slots; other rules do not use a slot. */
+  /**
+   * The globe's picked rules. Curses beyond the globe's cap (a picking mistake) sleep, oldest
+   * first; other rules do not use a slot.
+   */
   defaultActiveFor(globeIndex: number): string[] {
     const unlocked = this.unlockedFor(globeIndex);
-    const limit = Math.max(3, Math.min(6, globeIndex + 2));
     const curses = unlocked.filter((id) => this.defs.get(id)?.kind === 'disruption');
-    const sleeping = new Set(curses.slice(0, Math.max(0, curses.length - limit)));
+    const sleeping = new Set(curses.slice(0, Math.max(0, curses.length - curseCap(globeIndex))));
     return unlocked.filter((id) => !sleeping.has(id));
   }
 

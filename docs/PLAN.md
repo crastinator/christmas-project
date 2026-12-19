@@ -118,8 +118,11 @@ Kiekvienas atliktas tikslas atveria vieną žvaigždės šukę: 4 gaubliai × 3 
   chronologiškai. 1 gaublys prasideda su #1.
 - **Kiekvienas purtymas atrakina 1–2 naujus prakeiksmus** (Grinčas juos paskelbia trumpa fraze ir
   kortele). Atrakinti prakeiksmai lieka aktyvūs ir kituose gaubliuose.
-- Vienu metu aktyvių prakeiksmų riba – 3 / 4 / 5 / 6 (pagal gaublį). Viršijus ribą seniausias
-  „užmiega“ (jo kortelė pilka). Prakeiksmai su `conflicts` niekada neaktyvūs kartu.
+- **Kiekvienam gaubliui prakeiksmai parinkti ranka pagal temą** (sprendimas 2026-12-19, vietoj
+  „naujausi išstumia seniausius“): `RuleDef.activation.globes` išvardija gaublius. Vienu metu
+  aktyvių prakeiksmų riba – 3 / 4 / 5 / 6 (`curseCap`), ir parinkta niekada nedaugiau
+  (`allRules.test.ts` tai tikrina); jei vis dėlto viršytų, seniausi „užmiega“. Prakeiksmai su
+  `conflicts` niekada neaktyvūs kartu.
 - Grinčo gaublyje garantuotai atrakinti visi išleisti prakeiksmai (jei ėjimo metu nespėta –
   likusieji atrakinami įėjus).
 - Meniu skiltis **„Grinčo trukdžiai“** (katalogas) rodo visus išleistus prakeiksmus su mygtuku
@@ -129,8 +132,16 @@ Kiekvienas atliktas tikslas atveria vieną žvaigždės šukę: 4 gaubliai × 3 
 Dabartinė (12-11) versija: žaidžiami visi keturi gaubliai, ola – aukštas Ledinis kalnas su atskira
 Grinčo sale (olos prisiminimas ir finalas dar kuriami:
 įveikus olą, iš palangės grįžtama tiesiai į kambarį). „Žaisti“ veda į pirmą neįveiktą,
-įveiktus galima žaisti iš naujo. #1, #3 ir #4 aktyvūs nuo 1-ojo gaublio, #5 „Trys rakto dalys“ –
-nuo tiltų, #2 „Varvekliai“ – nuo 4-ojo (Grinčo ola, ledo uolos). #8 „Pūga“ – nuo 2-ojo (ežerai), #9 „Žalias rūkas“ – nuo 4-ojo (oloje 6 vietos: seniausias #1 ten užmiega). Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
+įveiktus galima žaisti iš naujo. Prakeiksmai gaubliuose (riba 3 / 4 / 5 / 6):
+
+| Gaublys         | Prakeiksmai                                               |
+| --------------- | --------------------------------------------------------- |
+| 1 Eglių miškas  | #1 Klampios pusnys, #3 Anglių lietus, #4 Apversti ženklai |
+| 2 Užšalę ežerai | #1, #3, #4, #8 Pūga                                       |
+| 3 Ledo tiltai   | #1, #3, #4, #5 Trys rakto dalys, #8                       |
+| 4 Grinčo ola    | #2 Varvekliai, #3, #4, #5, #8, #9 Žalias rūkas            |
+
+Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
 `?debug=1&globe=3&curse=trukdis-NN` leidžia pasirinkti tiltus ir vieną prakeiksmą. Bandomasis
 ėjimas progreso nesaugo (žvaigždės ir prisiminimo nėra). Purtymas parodo dar nerodyto aktyvaus
 prakeiksmo kortelę; atrakinimas per purtymus – būsimo `CurseDirector` darbas.

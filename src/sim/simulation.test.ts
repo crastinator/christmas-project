@@ -79,7 +79,7 @@ describe('Simulation', () => {
       kind,
       name: 'game.title',
       description: 'game.title',
-      activation: { fromGlobe: 1 },
+      activation: { globes: [1, 2, 3, 4] },
       setup: () => undefined,
     });
     const rules = [
@@ -99,13 +99,13 @@ describe('Simulation', () => {
     );
   });
 
-  it('activates rules unlocked for the globe and tears them down cleanly', () => {
+  it('activates rules picked for the globe and tears them down cleanly', () => {
     const rule: RuleDef = {
       id: 'test-rule',
       kind: 'core',
       name: 'game.title',
       description: 'game.title',
-      activation: { fromGlobe: 2 },
+      activation: { globes: [2] },
       setup(ctx) {
         ctx.stats.addModifier({
           id: 'test:slow',

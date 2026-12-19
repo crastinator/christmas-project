@@ -13,7 +13,7 @@ const zaliasRukas: RuleDef = {
   name: 'rules.trukdis09.name',
   description: 'rules.trukdis09.description',
   task: 'rules.trukdis09.task',
-  activation: { fromGlobe: 4 },
+  activation: { globes: [4] },
   setup(ctx) {
     const fog = new Fog(ctx.world, ctx.rng.fork('fog'));
     const fogZones = fog.clouds.map((cloud) => ({

@@ -6,7 +6,8 @@ Vienas aplankas kiekvienam kasdieniam trukdžiui: `NN-pavadinimas/` (pvz. `01-kl
 
 ## Sutartis
 
-- `id: 'trukdis-NN'`, `day: NN`, `released: 'YYYY-MM-DD'`, `activation`; `name` / `description` /
+- `id: 'trukdis-NN'`, `day: NN`, `released: 'YYYY-MM-DD'`, `activation: { globes: [...] }` (gaubliai,
+  kuriems prakeiksmas parinktas pagal temą; gaublio riba – `curseCap`, lentelė – PLAN §2); `name` / `description` /
   `task` – i18n raktai `rules.trukdisNN.*` faile `src/i18n/lt.ts` (`task` – originalus Grinčo
   įrašas pažodžiui).
 - `setup(ctx)` viską registruoja per `ctx` (stat'ų modifikatoriai, zonos, `onTick`, `own`, vaizdo

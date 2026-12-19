@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISRUPTIONS } from '../disruptions';
 import { Simulation } from '../sim/simulation';
+import { curseCap } from './manager';
 
 /** Regression net: every disruption at once, many seeds, scripted input. New rules join automatically. */
 describe('all rules together', () => {
@@ -15,6 +16,13 @@ describe('all rules together', () => {
       expect(d.id).toBe(`trukdis-${String(d.day).padStart(2, '0')}`);
       expect(d.task).toBeDefined();
       expect(d.activation).toBeDefined();
+    }
+  });
+
+  it('each globe picks no more curses than its cap, so none of them sleeps', () => {
+    for (const globe of [1, 2, 3, 4]) {
+      const picked = DISRUPTIONS.filter((d) => d.activation?.globes.includes(globe));
+      expect(picked.length, `globe ${globe}`).toBeLessThanOrEqual(curseCap(globe));
     }
   });
 
