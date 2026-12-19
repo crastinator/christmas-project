@@ -25,7 +25,7 @@ const puga: RuleDef = {
   name: 'rules.trukdis08.name',
   description: 'rules.trukdis08.description',
   task: 'rules.trukdis08.task',
-  activation: { globes: [2, 3, 4] },
+  activation: { globes: [2, 4] },
   setup(ctx) {
     const storms = new Storms(ctx.rng.fork('storms'));
     const tiles = moundTiles(ctx.world);
