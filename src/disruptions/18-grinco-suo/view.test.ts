@@ -48,6 +48,8 @@ function host(world: THREE.Group): { view: ViewHost; frame: () => void; shown: (
         indicators.push(def);
         return () => undefined;
       },
+      addButton: () => () => undefined,
+      addShot: () => () => undefined,
       hideTree: () => () => undefined,
       lowDetail: () => false,
       onFrame: (fn) => {

@@ -16,6 +16,8 @@ describe('trukdis-01 view', () => {
     const view: RuleViewContext = {
       addToWorld: (obj) => objects.push(obj),
       addIndicator: () => undefined,
+      addButton: () => undefined,
+      addShot: () => undefined,
       onFrame: (fn) => frames.push(fn),
       lowDetail: () => false,
       hideTree: () => () => undefined,

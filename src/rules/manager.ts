@@ -1,6 +1,6 @@
 import { Disposer } from '../core/disposer';
 import type { Simulation } from '../sim/simulation';
-import type { Scheduler } from '../sim/scheduler';
+import type { Scheduler, TickScheduler } from '../sim/scheduler';
 import type { RuleContext, RuleDef, ViewHost } from './rule';
 
 /** How many curses may run at once in a globe: 3 / 4 / 5 / 6 (PLAN §2). */
@@ -94,17 +94,23 @@ export class RuleManager {
     d.add(() => {
       for (const zoneId of ownedZones) sim.zones.remove(zoneId);
       ownedZones.clear();
+      sim.leaveStage(id);
     });
     return {
       ruleId: id,
-      scheduler: ownedScheduler(sim.scheduler, d, live),
+      scheduler: ownedScheduler(sim.scheduler, d, live, () => sim.frozen(id)),
       input: {
         get current() {
           return sim.input;
         },
         addTransform: (t) => {
           live();
-          d.add(sim.inputTransforms.add(t));
+          d.add(
+            sim.inputTransforms.add({
+              ...t,
+              apply: (frame, clock) => (sim.frozen(id) ? frame : t.apply(frame, clock)),
+            }),
+          );
         },
       },
       rng: sim.rng.fork(`rule:${id}`),
@@ -153,6 +159,7 @@ export class RuleManager {
           radius: item.radius,
           verb: item.verb,
           ...(item.marker === undefined ? {} : { marker: item.marker }),
+          ...(item.icon === undefined ? {} : { icon: item.icon }),
           enabled: () => item.enabled(),
           act: () => {
             item.act();
@@ -182,6 +189,10 @@ export class RuleManager {
           live();
           d.add(view.addIndicator(ind));
         },
+        addButton: (button) => {
+          live();
+          d.add(view.addButton(button));
+        },
         onFrame: (fn) => {
           live();
           d.add(view.onFrame(fn));
@@ -190,6 +201,19 @@ export class RuleManager {
         hideTree: (index) => {
           live();
           return d.add(view.hideTree(index));
+        },
+        addShot: (fn) => {
+          live();
+          d.add(view.addShot(fn));
+        },
+      },
+      stage: {
+        take: (mode) => {
+          live();
+          return sim.takeStage(id, mode);
+        },
+        leave: () => {
+          sim.leaveStage(id);
         },
       },
       events: {
@@ -210,7 +234,11 @@ export class RuleManager {
       },
       onTick: (fn, phase = 'pre') => {
         live();
-        d.add(sim.onTick(fn, phase));
+        d.add(
+          sim.onTick(() => {
+            if (!sim.frozen(id)) fn();
+          }, phase),
+        );
       },
       knockback: (vx, vz) => {
         live();
@@ -252,7 +280,12 @@ export class RuleManager {
 }
 
 /** Cancels the rule's pending timers on teardown without keeping fired one-shots around. */
-function ownedScheduler(base: Scheduler, d: Disposer, live: () => void): Scheduler {
+function ownedScheduler(
+  base: TickScheduler,
+  d: Disposer,
+  live: () => void,
+  frozen: () => boolean,
+): Scheduler {
   const pending = new Set<() => void>();
   d.add(() => {
     for (const cancel of pending) cancel();
@@ -261,10 +294,14 @@ function ownedScheduler(base: Scheduler, d: Disposer, live: () => void): Schedul
   return {
     after: (seconds, fn) => {
       live();
-      const cancel = base.after(seconds, () => {
-        pending.delete(cancel);
-        fn();
-      });
+      const cancel = base.after(
+        seconds,
+        () => {
+          pending.delete(cancel);
+          fn();
+        },
+        frozen,
+      );
       pending.add(cancel);
       return () => {
         pending.delete(cancel);
@@ -273,7 +310,7 @@ function ownedScheduler(base: Scheduler, d: Disposer, live: () => void): Schedul
     },
     every: (seconds, fn) => {
       live();
-      const cancel = base.every(seconds, fn);
+      const cancel = base.every(seconds, fn, frozen);
       pending.add(cancel);
       return () => {
         pending.delete(cancel);

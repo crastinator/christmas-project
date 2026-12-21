@@ -13,6 +13,8 @@ interface Timer {
   /** Ticks between runs; 0 for a one-shot timer. */
   interval: number;
   fn: () => void;
+  /** While true the timer waits: its due tick moves on with the clock. */
+  frozen: (() => boolean) | undefined;
 }
 
 /** Whole ticks, at least one, so a timer never fires in the tick that created it. */
@@ -28,17 +30,18 @@ export class TickScheduler implements Scheduler {
 
   constructor(private readonly clock: SimClock) {}
 
-  after(seconds: number, fn: () => void): () => void {
-    return this.add(secondsToTicks(seconds), 0, fn);
+  after(seconds: number, fn: () => void, frozen?: () => boolean): () => void {
+    return this.add(secondsToTicks(seconds), 0, fn, frozen);
   }
 
-  every(seconds: number, fn: () => void): () => void {
+  every(seconds: number, fn: () => void, frozen?: () => boolean): () => void {
     const ticks = secondsToTicks(seconds);
-    return this.add(ticks, ticks, fn);
+    return this.add(ticks, ticks, fn, frozen);
   }
 
   run(): void {
     const now = this.clock.tick;
+    for (const t of this.timers) if (t.frozen?.()) t.due++;
     const due = this.timers
       .filter((t) => t.due <= now)
       .sort((a, b) => a.due - b.due || a.id - b.id);
@@ -54,8 +57,8 @@ export class TickScheduler implements Scheduler {
     return this.timers.length;
   }
 
-  private add(delay: number, interval: number, fn: () => void): () => void {
-    const t: Timer = { id: this.counter++, due: this.clock.tick + delay, interval, fn };
+  private add(delay: number, interval: number, fn: () => void, frozen?: () => boolean): () => void {
+    const t: Timer = { id: this.counter++, due: this.clock.tick + delay, interval, fn, frozen };
     this.timers.push(t);
     return () => {
       this.cancel(t);
