@@ -1,14 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { repeatTrees } from './trukdis-15';
+import { solveGlade } from './trukdis-15';
 
-test('#15 Užburtos eglės: touch – the action button touches the spruces', async ({ page }) => {
-  const action = page.locator('.touch-action');
-  await repeatTrees(
-    page,
-    (name) => page.getByRole('button', { name }).tap(),
-    async () => {
+test('#15 Užburtos eglės: the glade is found, left, watched twice and solved by touch', async ({
+  page,
+}) => {
+  test.slow();
+  const tapNamed = async (name: string) => {
+    const button = page.getByRole('button', { name });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    await button.tap();
+  };
+  await solveGlade(page, {
+    tap: (target) => target.tap(),
+    act: async () => {
+      const action = page.locator('.touch-action');
       await expect(action).toBeEnabled();
       await action.tap();
     },
-  );
+    replay: () => tapNamed('Rodyti dar kartą'),
+    leave: tapNamed,
+  });
 });

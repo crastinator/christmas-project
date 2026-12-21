@@ -50,6 +50,10 @@ The finale:
   Santa_Sleigh, Sleigh_Deer (+ Deer_Front, Deer_Hind: its legs), Table_Lantern
   (+ Table_Lantern_Glass, Table_Lantern_Flame; held by its ring, 0.335 up),
   Cave_Mouth (opening 1.7 x 2.4 m towards -y), Mountain_Terrace
+Trukdis #15, the enchanted spruces:
+  Charm_Fir_Heart / _Star / _Snowflake / _Moon (+ *_Bulbs: the garland's glass, *_Top: the symbol
+  on the tip, *_Rim: its dark edge), Charm_Gate (half of the barrier, from its middle out to +x;
+  + Charm_Gate_Magic: the glowing threads), Charm_Lock (+ Charm_Lock_Crystal_1..3)
 """
 
 import math
@@ -1375,6 +1379,191 @@ def mountain_props():
     asset(lp.join("Grinch_Trunk", trunk))
 
 
+def skirt(name, material, r, h, z, points, rng, droop=0.0, thick=True):
+    """A tier of a spruce: a cone whose hem runs out in branch tips."""
+    bm = bmesh.new()
+    apex = bm.verts.new((0, 0, z + h))
+    hem = []
+    for i in range(points * 2):
+        a = i / (points * 2) * math.tau
+        tip = i % 2 == 0
+        rr = r * (rng.uniform(0.95, 1.05) if tip else 0.74)
+        hem.append(bm.verts.new((math.cos(a) * rr, math.sin(a) * rr, z - (droop if tip else 0))))
+    under = bm.verts.new((0, 0, z + h * 0.12))
+    n = len(hem)
+    for i in range(n):
+        bm.faces.new((hem[i], hem[(i + 1) % n], apex))
+        if thick:
+            bm.faces.new((hem[(i + 1) % n], hem[i], under))
+    ob = lp.new_object(name, bm, material)
+    return ob
+
+
+def symbol(kind, s):
+    """Outline (x, z) of a treetop symbol about its centre; s is half its height."""
+    if kind == "Star":
+        return [(math.cos(math.pi / 2 + i * math.pi / 5) * s * (1 if i % 2 == 0 else 0.45),
+                 math.sin(math.pi / 2 + i * math.pi / 5) * s * (1 if i % 2 == 0 else 0.45))
+                for i in range(10)]
+    if kind == "Heart":
+        pts = []
+        for i in range(20):
+            t = i / 20 * math.tau
+            x = 16 * math.sin(t) ** 3
+            z = (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+            pts.append((x / 16 * s, (z + 2.5) / 15 * s))
+        return pts
+    if kind == "Moon":
+        outer = [(math.cos(a) * s, math.sin(a) * s)
+                 for a in (math.radians(50 + k * 26) for k in range(11))]
+        inner = [(s * 0.42 + math.cos(a) * s * 0.8, math.sin(a) * s * 0.8)
+                 for a in (math.radians(285 - k * 23) for k in range(1, 9))]
+        return outer + inner
+    # Snowflake: six arms, each with a pair of side twigs, in one outline.
+    pts = []
+    for k in range(6):
+        a = math.pi / 2 - k * math.pi / 3
+        for along, side in ((0.18, 0.1), (0.46, 0.1), (0.62, 0.32), (0.78, 0.24), (0.68, 0.1),
+                            (1.0, 0.1), (1.0, -0.1), (0.68, -0.1), (0.78, -0.24), (0.62, -0.32),
+                            (0.46, -0.1)):
+            x = math.cos(a) * along - math.sin(a) * side
+            z = math.sin(a) * along + math.cos(a) * side
+            pts.append((x * s, z * s))
+    return pts
+
+
+def charm_fir(kind, glass, rng):
+    name = f"Charm_Fir_{kind}"
+    tiers = [(0.8, 0.86, 0.24), (0.64, 0.8, 0.66), (0.47, 0.72, 1.08), (0.29, 0.5, 1.48)]
+    parts = [lp.cone(f"{name}_trunk", "woodDark", 0.13, 0.1, 0.4, sides=6)]
+    for k, (r, h, z) in enumerate(tiers):
+        parts.append(skirt(f"{name}_t{k}", "pine" if k % 2 else "pineDark", r, h, z, 8, rng,
+                           droop=0.07))
+        # Snow on the upper part of the tier, its hem in tongues between the branch tips.
+        parts.append(skirt(f"{name}_s{k}", "snow", r * 0.78, h * 0.64, z + h * 0.39, 8, rng,
+                           droop=0.05))
+
+    def surface(z):
+        return max([r * (1 - (z - z0) / h) for r, h, z0 in tiers if z0 <= z <= z0 + h] + [0.05])
+
+    # The garland winds round from the lowest branches up to the tip.
+    turns, steps = 4.2, 58
+    path = []
+    for k in range(steps + 1):
+        t = k / steps
+        z = 0.3 + 1.4 * t
+        a = t * turns * math.tau
+        r = surface(z) + 0.035
+        path.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+    for k in range(steps):
+        parts.append(stick(f"{name}_wire{k}", "coal", path[k], path[k + 1], 0.012))
+    bulbs = []
+    for k in range(1, steps, 2):
+        p = path[k]
+        out = Vector((p.x, p.y, 0)).normalized()
+        at = p + out * 0.05
+        parts.append(lp.cone(f"{name}_cap{k}", "gold", 0.03, 0.026, 0.05, sides=5,
+                             loc=(at.x, at.y, at.z + 0.03)))
+        bulbs.append(lp.uvsphere(f"{name}_bulb{k}", glass, 0.062, 6, 4,
+                                 loc=(at.x, at.y, at.z - 0.035), scale=(1, 1, 1.35)))
+    # Baubles hang from the branch tips of the three lower tiers.
+    for k in range(9):
+        r, _, z = tiers[k % 3]
+        a = (k * 3 % 8) * math.tau / 8
+        parts.append(lp.uvsphere(f"{name}_bauble{k}", "silver" if k % 2 else "bronze", 0.07, 7, 5,
+                                 loc=(math.cos(a) * r * 0.95, math.sin(a) * r * 0.95, z - 0.1)))
+    body = lp.join(name, parts)
+    glass_ob = lp.join(f"{name}_Bulbs", bulbs)
+    lp.parent(glass_ob, body)
+    top_z = 2.2
+    top = lp.prism(f"{name}_Top", glass, symbol(kind, 0.27), 0.12, loc=(0, -0.02, top_z))
+    lp.parent(top, body)
+    rim = lp.prism(f"{name}_Rim", "coal", [(x * 1.2, z * 1.2) for x, z in symbol(kind, 0.27)],
+                   0.06, loc=(0, 0.03, top_z))
+    lp.parent(rim, body)
+    return asset(body)
+
+
+def bent_branch(name, points, r, rng, snow=True):
+    """A thick thorny branch along `points`, thinning towards its end, with snow lying on it."""
+    parts = []
+    for k in range(len(points) - 1):
+        a, b = Vector(points[k]), Vector(points[k + 1])
+        rr = r * (1 - 0.55 * k / max(1, len(points) - 1))
+        parts.append(stick(f"{name}_{k}", "woodDark" if k % 2 else "wood", a, b, rr))
+        parts.append(lp.ico(f"{name}_k{k}", "woodDark", rr * 1.12, 1, loc=b))
+        mid = (a + b) / 2
+        side = Vector((rng.uniform(-1, 1), -1, rng.uniform(-0.3, 0.8))).normalized()
+        parts.append(stick(f"{name}_th{k}", "woodDark", mid, mid + side * (rr + 0.1), rr * 0.3))
+        if snow and abs((b - a).normalized().z) < 0.85:
+            parts.append(lp.ico(f"{name}_sn{k}", "snow", 1, 1,
+                                loc=mid + Vector((0, 0, rr * 0.75)),
+                                scale=((b - a).length * 0.42, rr * 1.15, rr * 0.7)))
+    return parts
+
+
+def charm_props():
+    rng = lp.rng_for("charm")
+    for kind, glass in (("Heart", "charmRed"), ("Star", "charmGold"),
+                        ("Snowflake", "charmBlue"), ("Moon", "charmViolet")):
+        charm_fir(kind, glass, rng)
+
+    gate = []
+    # Branches from the side arch over to the middle and down again, woven at three depths.
+    weave = [
+        ((1.95, 0.05, 0), (1.8, 0.02, 0.7), (1.35, 0.0, 1.35), (0.7, -0.02, 1.72), (0.02, 0, 1.8)),
+        ((1.7, -0.12, 0), (1.3, -0.14, 0.55), (0.75, -0.1, 0.95), (0.05, -0.12, 1.45)),
+        ((1.2, 0.12, 0), (1.35, 0.14, 0.6), (0.95, 0.12, 1.2), (0.4, 0.1, 1.5), (0.0, 0.1, 1.3)),
+        ((0.75, -0.02, 0), (0.55, -0.05, 0.5), (0.85, -0.04, 1.0), (1.25, 0.0, 1.6)),
+        ((0.25, 0.08, 0), (0.45, 0.06, 0.45), (0.2, 0.05, 0.95), (0.55, 0.04, 1.55)),
+        ((1.9, -0.05, 0.4), (1.25, -0.08, 0.28), (0.6, -0.1, 0.36), (0.02, -0.08, 0.25)),
+        ((1.95, 0.08, 0.95), (1.3, 0.1, 0.85), (0.65, 0.1, 0.68), (0.02, 0.1, 0.75)),
+    ]
+    for k, pts in enumerate(weave):
+        gate += bent_branch(f"CG_{k}", pts, 0.085 if k < 2 else 0.065, rng)
+    for k, (x, z) in enumerate(((1.75, 0.95), (1.2, 1.55), (0.5, 1.75), (1.5, 0.35), (0.9, 0.62))):
+        gate.append(skirt(f"CG_fir{k}", "pineDark", 0.2, 0.34, z, 5, rng, droop=0.04))
+        lp.transform_object(gate[-1], (x, -0.12, 0))
+    body = lp.join("Charm_Gate", gate)
+    threads = []
+    for k in range(3):
+        last = None
+        for i in range(9):
+            t = i / 8
+            p = Vector((0.03 + 1.8 * t, -0.2 - 0.05 * math.cos(i * 2.1 + k),
+                        0.35 + k * 0.45 + 0.17 * math.sin(i * 1.3 + k * 2)))
+            if last:
+                threads.append(stick(f"CG_m{k}{i}", "charmGreen_glow", last, p, 0.02))
+            last = p
+    magic = lp.join("Charm_Gate_Magic", threads)
+    lp.parent(magic, body)
+    asset(body)
+
+    # The padlock stands out in front of the branches; its origin is its middle.
+    lock = lp.join("Charm_Lock", [
+        lp.prism("CL_body", "brass", [(-0.4, -0.38), (0.4, -0.38), (0.46, -0.28), (0.46, 0.2),
+                                      (0.36, 0.3), (-0.36, 0.3), (-0.46, 0.2), (-0.46, -0.28)],
+                 0.24),
+        lp.prism("CL_face", "gold", [(-0.31, -0.29), (0.31, -0.29), (0.36, -0.2), (0.36, 0.13),
+                                     (0.28, 0.21), (-0.28, 0.21), (-0.36, 0.13), (-0.36, -0.2)],
+                 0.06, loc=(0, -0.12, 0)),
+        lp.cone("CL_hole", "coal", 0.07, 0.07, 0.05, sides=8, loc=(0, -0.13, -0.13),
+                rot=(math.pi / 2, 0, 0)),
+        lp.box("CL_slot", "coal", (0.05, 0.05, 0.13), loc=(0, -0.156, -0.27)),
+        *[stick(f"CL_sh{k}", "iron",
+                (math.cos(a) * 0.27, 0, 0.34 + math.sin(a) * 0.27),
+                (math.cos(b) * 0.27, 0, 0.34 + math.sin(b) * 0.27), 0.06)
+          for k, (a, b) in enumerate([(j * math.pi / 6, (j + 1) * math.pi / 6)
+                                      for j in range(6)])],
+        lp.ico("CL_snow", "snow", 1, 1, loc=(0, 0, 0.62), scale=(0.2, 0.1, 0.06)),
+    ])
+    for k, (x, z) in enumerate(((-0.21, 0.06), (0.0, 0.11), (0.21, 0.06))):
+        gem = lp.ico(f"Charm_Lock_Crystal_{k + 1}", "caveIce", 0.1, 0, loc=(x, -0.17, z),
+                     scale=(0.85, 0.7, 1.2))
+        lp.parent(gem, lock)
+    asset(lock)
+
+
 def tuft(name, material, base, direction, length, r, sides=4):
     """A lock of fur: a cone from `base` along `direction`."""
     rot = Vector((0, 0, 1)).rotation_difference(Vector(direction).normalized()).to_euler()
@@ -2190,6 +2379,7 @@ def build():
     grinch_body("Grinch_Sit", True)
     grinch_head()
     grinch_arm()
+    charm_props()
     grinch_hand()
     memory_props()
     desk_props()

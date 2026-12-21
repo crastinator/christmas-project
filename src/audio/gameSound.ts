@@ -94,6 +94,8 @@ const GAINS: Record<Cue, number> = {
 const CREAK_EVERY = 3;
 /** Metres within which an enchanted spruce is heard (trukdis #11). */
 const ICE_HEARD = 7;
+/** Each enchanted spruce's own note (trukdis #15): far enough apart to tell by ear. */
+const SPRUCE_CUES = ['star-0', 'star-1', 'star-3', 'star-4'] as const;
 const STAR_CUES = ['star-0', 'star-1', 'star-2', 'star-3', 'star-4'] as const;
 
 /**
@@ -170,6 +172,22 @@ export class GameSound {
       }),
       ev.on('gate:unlocked', () => {
         this.play('gate-unlock');
+      }),
+      ev.on('glade:found', () => {
+        this.play('wind');
+      }),
+      ev.on('glade:lit', (e) => {
+        this.play(SPRUCE_CUES[e.tree] ?? 'star-0');
+      }),
+      ev.on('glade:touched', (e) => {
+        this.play(e.right ? (SPRUCE_CUES[e.tree] ?? 'star-0') : 'star-melt');
+      }),
+      ev.on('glade:round', () => {
+        this.play('key-part');
+      }),
+      ev.on('glade:open', () => {
+        this.play('gate-unlock');
+        this.play('solved');
       }),
       ev.on('plank:laid', () => {
         this.play('plank-lay');

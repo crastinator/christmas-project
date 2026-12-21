@@ -53,6 +53,10 @@ validate`. Taisyklės įsiterpia etape `rules` (pagal taisyklės id) per `WorldG
   ≥ 2; aplink kiekvieną `r + 1,9` m laisvos grindys (varveklio smūgis turi kur nublokšti elfą).
   Savo `fork('rocks')`. Tiltuose ir oloje uolų nėra: #2 veikia tik nuo 4-ojo gaublio, oloje
   varvekliai kabo po `overhangs`.
+- `sites.glade` (miškas) – proskyna prie vienišo namelio (`houses[0]`): `barrier` – kliūtys, kurios
+  kartu užveria vienintelį taką, `trees` – keturių eglių vietos. Generatorius vietas tik palaiko laisvas; be #15 takas atviras. Aplink kiemą – miško siena
+  (`gladeTiles.wall`), pro kurią neina nei keliai, nei uolų iškirtimai. `validate` tikrina abi
+  būsenas, `generate.test.ts` – 10 cm žingsniais, kad užtvaros apeiti negalima.
 - `TileFlag.Ice` – tik piešiama kaip ledas (miško tvenkinys). `TileFlag.Slippery` – slidus ledas
   (ežerai): elfas įsibėgėja ir slysta pagal `ice.accel` / `ice.friction`; tą patį daro zona su
   žyma `ice`.

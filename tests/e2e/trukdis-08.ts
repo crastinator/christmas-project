@@ -24,9 +24,20 @@ export async function jumpMound(
   await expect(hud).toBeVisible();
   const side = await page.evaluate(() => {
     const game = window.__game;
-    const it = [...(game?.sim.interactions.all() ?? [])].find(
-      (i) => i.id.startsWith('trukdis-08/mound:') && i.enabled(),
-    );
+    // A mound with nothing else to use beside it (a lamp's „Uždegti“ would be nearer).
+    const lone = () => {
+      const all = [...(game?.sim.interactions.all() ?? [])].filter((i) => i.enabled());
+      return all.find(
+        (i) =>
+          i.id.startsWith('trukdis-08/mound:') &&
+          all.every((o) => o === i || Math.hypot(o.x - i.x, o.z - i.z) > 2.6),
+      );
+    };
+    let it = lone();
+    for (let i = 0; i < 60 * 90 && !it; i++) {
+      game?.sim.advance(1);
+      it = lone();
+    }
     if (!game || !it) throw new Error('no mound');
     // Stand on the mound's side towards the middle of the globe, just inside jumping reach.
     const d = Math.hypot(it.x, it.z) || 1;
