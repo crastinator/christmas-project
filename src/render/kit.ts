@@ -3,7 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { markShared } from './dispose';
+import { disposeTree, markShared } from './dispose';
 
 /** Emissive materials end with this suffix in the Blender scripts (art/blender/lowpoly.py). */
 const GLOW = '_glow';
@@ -342,6 +342,62 @@ function mergeOrEmpty(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   // mergeGeometries only refuses a mix of indexed and non-indexed parts.
   const mixed = list.some((g) => g.index) && list.some((g) => !g.index);
   return mergeGeometries(mixed ? list.map((g) => (g.index ? g.toNonIndexed() : g)) : list, false);
+}
+
+/** A skinned model of its own (the dog of trukdis #18): its clips by name, freed with dispose(). */
+export interface Actor {
+  scene: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  actions: Map<string, THREE.AnimationAction>;
+  dispose(): void;
+}
+
+/**
+ * Loads `models/<file>` once (its geometry shared, like the elf's) and makes a fresh actor per
+ * call: own skeleton, materials and mixer. A failed load is retried on the next call.
+ */
+export function actorLoader(file: string): () => Promise<Actor> {
+  let asset: Promise<GLTF> | null = null;
+  return async () => {
+    asset ??= loadGltf(`${import.meta.env.BASE_URL}models/${file}`).then(
+      (gltf) => {
+        mergeSkinnedParts(gltf.scene);
+        gltf.scene.traverse((o) => {
+          if (isMesh(o)) markShared(o.geometry);
+        });
+        return gltf;
+      },
+      (err: unknown) => {
+        asset = null;
+        throw err;
+      },
+    );
+    const gltf = await asset;
+    const scene = cloneSkinned(gltf.scene);
+    scene.traverse((o) => {
+      if (!isMesh(o)) return;
+      o.material = Array.isArray(o.material)
+        ? o.material.map(styleMaterial)
+        : styleMaterial(o.material);
+      o.castShadow = true;
+      o.frustumCulled = false;
+    });
+    const mixer = new THREE.AnimationMixer(scene);
+    const actions = new Map(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)]));
+    return {
+      scene,
+      mixer,
+      actions,
+      dispose() {
+        mixer.stopAllAction();
+        mixer.uncacheRoot(scene);
+        scene.traverse((o) => {
+          if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+        });
+        disposeTree(scene);
+      },
+    };
+  };
 }
 
 export interface ElfRig {

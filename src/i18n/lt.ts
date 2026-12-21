@@ -71,7 +71,6 @@ export const lt = {
   'hud.reversed': 'Kairė ↔ dešinė! {s} s',
   'act.light': 'Uždegti',
   'act.pickup': 'Paimti',
-  'act.putOnBoot': 'Apsiauti batą',
   'act.deliver': 'Įteikti',
   'act.ring': 'Skambinti',
   'act.read': 'Skaityti',
@@ -351,12 +350,13 @@ export const lt = {
   'hud.baubleHit': 'Dzin! Žaisliukas sudužo – −1 gyvybė',
   'rules.trukdis18.name': 'Grinčo šuo',
   'rules.trukdis18.description':
-    'Po 5 s iš miško išbėga šuo ir uodžia elfo pėdsakus (2 m/s, ne toliau kaip 14 m atsilikęs). Stovint jis prieina; priėjęs pagriebia batą ir nubėga. Be bato elfas eina 60 % greičiu, kol batą susiranda ir apsiauna.',
+    'Po 20 s šuo ima sekti tavo pėdsakais. Jei stovi bent 3 s, priėjęs jis gali nugvelbti batą. Be bato eini 80 % greičiu. Priartėk prie šuns ar bato – apsiausi automatiškai, o šuo 90 s paliks tave ramybėje.',
   'rules.trukdis18.task':
     '18 Grinčo trukdis: Grinčo šuo. Šuo eina veikėjo pėdsakais. Užduotis: kuo ilgiau veikėjas stovi vietoje, tuo arčiau prieina šuo, todėl reikia nuolat judėti. Priėjęs šuo pagriebia veikėjo batą ir nubėga. Be bato veikėjas eina lėčiau, kol jo neatgauna.',
-  'hud.dogClose': 'Šuo uodžia tavo pėdsakus – judėk!',
+  'hud.dogClose': 'Šuo taikosi į batą – judėk!',
   'hud.bootGrabbed': 'Šuo pagriebė batą ir nubėgo!',
-  'hud.bootless': 'Be bato – eini lėčiau (60 %). Susirask jį!',
+  'hud.bootless': 'Batas',
+  'hud.bootReturned': 'Batą atgavai!',
 } as const;
 
 export type StringKey = keyof typeof lt;

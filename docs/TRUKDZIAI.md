@@ -27,7 +27,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 | 15  | 2026-12-16 | Užburtos eglės       | Eglių lemputės sumirksi tvarka, veikėjas jas paliečia ta pačia seka; seka ilgėja viena egle, suklydus – iš naujo.                                            | Žalia užkardos siena užrakina duris; keturios eglės šalia – su spalvotomis lemputėmis; priėjus jos parodo 2 eglių seką (0,6 s kiekviena), „Paliesti“ ta pačia tvarka; kiekvienas teisingas ratas +1 eglė; 5 eglių seka atrakina; suklydus – nuo 2 su nauja seka                    | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/15-uzburtos-egles/`     | –                                                                            | atlikta (plona) |
 | 16  | 2026-12-17 | Sugadintos dovanos   | Dovaną reikia nunešti iki lygio pabaigos; kas kelias sekundes ji sunkėja ir veikėjas juda vis sunkiau.                                                       | Elfas pradeda su Grinčo dovana rankose; kas 4 s nešama ji sunkėja (−8 % greičio, iki 35 %); „Padėti“ – svoris lieka; „Įteikti“ prie rogių toli nuo pradžios (3-iajame – už sutaisyto tilto) nuima prakeiksmą                                                                       | 3-iasis gaublys (Ledo tiltai)                                                                                    | `src/disruptions/16-sugadintos-dovanos/` | –                                                                            | atlikta (plona) |
 | 17  | 2026-12-18 | Lavina               | Su sniegu nuo kalno rieda dideli eglutės žaisliukai; jie atšoka nuo kliūčių į šalis, pataikęs į veikėją sudūžta ir atima vieną gyvybę.                       | Elfas turi 3 gyvybes (širdelės). Kas 15–20 s šlaitas virš elfo (8–14 m aukštyn keliu) 1,5 s dunda ir ima riedėti 6 žaisliukai; jie rieda keliu žemyn, atšoka nuo sienų, skardžių ir kliūčių; pataikęs sudūžta ir atima 1 gyvybę; netekus visų – atgal į pradžią                    | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/17-lavina/`             | –                                                                            | atlikta (plona) |
-| 18  | 2026-12-19 | Grinčo šuo           | Šuo eina veikėjo pėdsakais; kuo ilgiau veikėjas stovi, tuo arčiau prieina; priėjęs pagriebia batą ir nubėga; be bato veikėjas eina lėčiau, kol jo neatgauna. | Po 5 s iš miško išbėga šuo ir uodžia elfo pėdsakus 2 m/s (ne toliau kaip 14 m atsilikęs); per 0,8 m pagriebia batą, nubėga 10–14 plytelių ir jį numeta; be bato elfas eina 60 % greičiu, kol „Apsiauti batą“                                                                       | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/18-grinco-suo/`         | –                                                                            | atlikta (plona) |
+| 18  | 2026-12-19 | Grinčo šuo           | Šuo eina veikėjo pėdsakais; kuo ilgiau veikėjas stovi, tuo arčiau prieina; priėjęs pagriebia batą ir nubėga; be bato veikėjas eina lėčiau, kol jo neatgauna. | Po 20 s šuo uodžia elfo pėdsakus 1,5 m/s; elfui stovint 3 s, perspėjęs pagriebia batą ir nubėga 5–7 plyteles; be bato elfas eina 80 % greičiu; priėjus prie šuns ar bato batas grįžta pats, o šuo 90 s žaidžia šalia ir nesiveja                                                   | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/18-grinco-suo/`         | –                                                                            | pagilinta       |
 | 19  | 2026-12-20 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
 | 20  | 2026-12-21 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
 | 21  | 2026-12-22 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
@@ -520,23 +520,31 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   > 18 Grinčo trukdis: Grinčo šuo. Šuo eina veikėjo pėdsakais. Užduotis: kuo ilgiau veikėjas stovi vietoje, tuo arčiau prieina šuo, todėl reikia nuolat judėti. Priėjęs šuo pagriebia veikėjo batą ir nubėga. Be bato veikėjas eina lėčiau, kol jo neatgauna.
 - **Ką reikia padaryti pažodžiui:** šuo seka elfo pėdsakais; stovint jis artėja; priėjęs pagriebia
   batą ir nubėga; be bato elfas lėtesnis, kol batą atgauna.
-- **Mūsų interpretacija:** po 5 s iš miško (10–14 plytelių nuo elfo) išbėga šuo ir eina elfo
-  pėdsakais – jie matyti sniege ir išnyksta, kai šuo juos uodžia. Pėdsakais jis eina 2 m/s; elfas
-  eina 4 m/s, todėl einant šuo atsilieka, bet niekada ne daugiau nei 14 m (tada bėga 4,5 m/s).
-  Stovint jis kas žingsnį priartėja lygiai 2 m/s × 1/60 s (HUD „Šuo uodžia tavo pėdsakus –
-  judėk!“). Per 0,8 m – pagriebia batą („Šuo pagriebė batą ir nubėgo!“) ir 5 m/s nubėga 10–14
-  plytelių keliu, kuriuo galėtų eiti elfas; numeta batą ant tvirto pagrindo ir atsisėda šalia. Be
-  bato elfas eina 60 % greičiu („Be bato – eini lėčiau (60 %). Susirask jį!“). „Apsiauti batą“
-  prie bato – greitis grįžta, šuo nubėga toliau ir vėl pradeda uosti. Šuoliai ir grįžimai į
-  pradžią pėdsakų nepalieka: šuo randa kelią aplink. Užbaigus gaublį šuo nurimsta.
+- **Mūsų interpretacija:** po 20 s iš miško (10–14 plytelių nuo elfo) išbėga šuo (Blender'io
+  modelis su skeletu ir animacijomis) ir eina elfo pėdsakais – jie matyti sniege ir išnyksta, kai
+  šuo juos uodžia. Pėdsakais jis eina 1,5 m/s, įsibėgėja ir stabdo sklandžiai; elfas eina 4 m/s,
+  todėl einant šuo atsilieka, bet niekada ne daugiau nei 14 m (tada bėga 4,5 m/s). Stovint jis
+  artėja; kai elfas stovi 2 s ir šuo jau šalia, jis pritupia (HUD „Šuo taikosi į batą – judėk!“),
+  o po 3 s stovėjimo – ne anksčiau nei po 1 s pritūpimo – pagriebia kairįjį batą: batas dingsta
+  nuo kojos, matyti dryžuota kojinė, sniege lieka kitokie pėdsakai. Vienas žingsnis atšaukia
+  bandymą. Šuo pašoka ir nubėga 5–7 plytelių keliu, kuriuo galėtų eiti elfas, paleidžia batą
+  ant tvirto pagrindo ir atsisėda už jo. Be bato elfas eina 80 % greičiu; batui už ekrano HUD
+  rodo rodyklę. Priėjus prie šuns (ir bėgančio) ar prie bato batas grįžta pats; šuo pavizgina
+  uodegą, pažiūri į elfą ir 90 s žaidžia šalia: uosto sniegą, sėdi, dairosi, bet nesiveja. Tada
+  vėl ima uosti pėdsakus ir dar 5 s negali pagriebti. Šuoliai ir grįžimai į pradžią pėdsakų
+  nepalieka: šuo randa kelią aplink. Užbaigus gaublį šuo nurimsta ir batas grįžta.
 - **Kur žaidime:** 1-asis gaublys (Eglių miškas – pėdsakai sniege); ten jis užėmė #1 vietą
   (riba 3), #1 lieka 2 ir 3 gaubliuose.
-- **Priėmimo kriterijus:** šuo pasirodo lygiai 300-ajame žingsnyje 10–14 plytelių nuo elfo,
-  pėdsakai baigiasi ties elfu; stovint atstumas pėdsakais kas žingsnį mažėja lygiai 2/60 m, kol
-  šuo pagriebia batą; nuolat einančio elfo nepagauna ir neatsilieka daugiau nei 14 m; bėga ne
-  greičiau 5 m/s ir batą numeta ant vaikščiojamos, ne trapios plytelės; be bato greitis lygiai
-  60 %, apsiavus – vėl 100 %. Išjungus nelieka stat'ų, veiksmų, žingsnio kabliuko ir klausytojų.
-- **Failai:** `src/disruptions/18-grinco-suo/`, `tests/e2e/trukdis-18.spec.ts`,
+- **Priėmimo kriterijus:** šuo pasirodo lygiai 1200-ajame žingsnyje 10–14 plytelių nuo elfo,
+  pėdsakai baigiasi ties elfu; stovint jis artėja ne greičiau 1,5 m/s, greitis kinta ne daugiau
+  9 m/s²; pritupia ne mažiau 1 s prieš griebdamas ir griebia tik elfui išstovėjus 3 s; vienas
+  žingsnis tai atšaukia; nuolat einančio elfo neapvagia ir neatsilieka daugiau nei 14 m; bėga ne
+  greičiau 5 m/s, batą numeta 5–7 plytelės kelio toliau ant vaikščiojamos, ne trapios plytelės;
+  be bato greitis lygiai 80 %, priėjus prie bato ar šuns – vėl 100 %, ir 90 s stovinčio elfo
+  šuo neapvagia. Išjungus nelieka stat'ų, žingsnio kabliuko, klausytojų, modelio, garsų, o elfo
+  batas vėl matomas.
+- **Failai:** `src/disruptions/18-grinco-suo/`, `art/blender/dog.py`, `art/audio/dog.py`,
+  `public/models/dog.glb`, `public/audio/dog.mp3`, `tests/e2e/trukdis-18.spec.ts`,
   `tests/e2e/trukdis-18-mobile.spec.ts`, `src/i18n/lt.ts`.
-- **Gilinti vėliau:** šuns lojimas ir uostymo garsas; elfas su viena kojine; šuns modelis Blender'yje.
-- **Būsena:** atlikta (plona).
+- **Gilinti vėliau:** šuns lojimas iš tikro įrašo; šuo neša batą tiesiai iš burnos į elfo rankas.
+- **Būsena:** pagilinta.

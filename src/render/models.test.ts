@@ -177,9 +177,9 @@ describe('models have no z-fighting', () => {
     );
   });
 
-  it('elf.glb: in the bind pose', async () => {
+  it.each(['elf.glb', 'dog.glb'])('%s: in the bind pose', async (file) => {
     const set = new FaceSet();
-    for (const node of await topNodes('elf.glb')) {
+    for (const node of await topNodes(file)) {
       addNode(set, node, new THREE.Matrix4(), () => false);
     }
     expect(
