@@ -37,6 +37,13 @@ describe('CutscenePlayer', () => {
     expect(p.advance(2)).toEqual([]);
   });
 
+  it('a first advance(0) fires the start cue, and the next frame does not repeat it', () => {
+    const p = new CutscenePlayer(DEF);
+    expect(p.advance(0)).toEqual(['a']);
+    expect(p.advance(0)).toEqual([]);
+    expect(p.advance(0.1)).toEqual([]);
+  });
+
   it('a long frame or a seek fires all the cues it jumps over', () => {
     const p = new CutscenePlayer(DEF);
     expect(p.seek(9)).toEqual(['a', 'b', 'c']);

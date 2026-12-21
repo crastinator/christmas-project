@@ -92,6 +92,8 @@ export class CutsceneOverlay {
     this.root.classList.add('playing');
     this.black.style.opacity = frame.blackout.toFixed(3);
     this.note.classList.toggle('shown', frame.note);
+    // Read out only while it is on screen.
+    this.note.setAttribute('aria-hidden', String(!frame.note));
     if (frame.line !== this.shownLine) {
       this.shownLine = frame.line;
       // Screen readers get the whole line at once; the eyes get it typed.

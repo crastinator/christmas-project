@@ -20,6 +20,8 @@ export class MenuSound {
   private activated = false;
   private inRoom = true;
   private fireOn = true;
+  /** The music box's level now: dimmed from the star going out until the prologue ends. */
+  private musicLevel = MUSIC;
   private lastClockHalf: boolean | undefined;
 
   constructor(
@@ -54,7 +56,7 @@ export class MenuSound {
     };
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
-      this.startLoop(this.music, MUSIC);
+      this.startLoop(this.music, this.musicLevel);
     });
     this.fire.on('load', () => {
       this.startLoop(this.fire, this.fireGain);
@@ -97,8 +99,9 @@ export class MenuSound {
   /** A prologue moment (src/cutscene/prologue.ts); the music dims when the star goes out. */
   prologue(cue: PrologueCue): void {
     if (!this.inRoom) return;
-    if (cue === 'starShatter' && this.music.playing()) {
-      this.music.fade(this.music.volume(), MUSIC_DARK, 900);
+    if (cue === 'starShatter') {
+      this.musicLevel = MUSIC_DARK;
+      if (this.music.playing()) this.music.fade(this.music.volume(), MUSIC_DARK, 900);
     }
     const sound = this.prologueCues[cue];
     // Each globe's shards land a step higher.
@@ -108,6 +111,7 @@ export class MenuSound {
 
   /** The music box back at its room volume (a replayed prologue that ends in the room). */
   endPrologue(): void {
+    this.musicLevel = MUSIC;
     if (this.music.playing()) this.music.fade(this.music.volume(), MUSIC, 900);
   }
 
@@ -121,6 +125,8 @@ export class MenuSound {
   enterGlobe(): void {
     if (!this.inRoom) return;
     this.inRoom = false;
+    // A prologue that leads into a globe ends here; the room is back to normal on return.
+    this.musicLevel = MUSIC;
     for (const loop of [this.fire, this.music]) {
       if (loop.playing()) loop.fade(loop.volume(), 0, 620);
       else loop.stop();
@@ -156,7 +162,7 @@ export class MenuSound {
   }
 
   private startRoom(): void {
-    this.startLoop(this.music, MUSIC);
+    this.startLoop(this.music, this.musicLevel);
     this.startLoop(this.fire, this.fireGain);
   }
 

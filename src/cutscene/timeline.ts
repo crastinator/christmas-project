@@ -109,6 +109,8 @@ const scratchB: CameraFrame = { position: new Vector3(), target: new Vector3(), 
 export class CutscenePlayer<Id extends string = string> {
   private t = 0;
   private skipped = false;
+  /** Cues at 0 are fired by the first advance, even advance(0); never again. */
+  private started = false;
 
   constructor(
     readonly def: CutsceneDef<Id>,
@@ -132,9 +134,11 @@ export class CutscenePlayer<Id extends string = string> {
   advance(dt: number): Id[] {
     if (this.done) return [];
     const from = this.t;
+    const first = !this.started;
+    this.started = true;
     this.t = Math.min(this.def.duration, this.t + Math.max(0, dt));
     return this.def.cues
-      .filter((c) => (from === 0 ? c.at >= 0 : c.at > from) && c.at <= this.t)
+      .filter((c) => (first ? c.at >= from : c.at > from) && c.at <= this.t)
       .sort((a, b) => a.at - b.at)
       .map((c) => c.id);
   }

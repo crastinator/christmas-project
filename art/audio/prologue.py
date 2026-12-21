@@ -34,7 +34,8 @@ def star_shatter():
 
 def shards_fly():
     """The shards coming in through the window: a rising shimmer over a soft whoosh."""
-    fly = buffer(3.6)
+    # The last note starts by ~3.19 s and rings for 0.7 s; a shorter buffer would wrap it.
+    fly = buffer(4.0)
     noise(fly, 0, 3.4, 41, (700, 6400), lambda t: 0.55 * sin(pi * t / 3.4) ** 2)
     rng = Random(4112)
     # A glittering arpeggio that climbs as they come close, in the music box's key.

@@ -229,14 +229,25 @@ function boot(app: HTMLElement): void {
       showFatal(app, t('menu.startFailed'));
     });
   const room = new RoomView(renderer, postFx);
+  let roomLoading = true;
+  /** „Žaisti“ pressed before the room (the prologue's stage) loaded: started once it settles. */
+  let startWhenLoaded: { globe: number; trial: string | null } | null = null;
+  const roomSettled = (): void => {
+    roomLoading = false;
+    const pending = startWhenLoaded;
+    startWhenLoaded = null;
+    if (pending) startGlobe(pending.globe, pending.trial);
+  };
   room
     .load(`${import.meta.env.BASE_URL}models/room.glb`, models)
     .then(() => {
       room.setProgress(save.completed);
+      roomSettled();
     })
     .catch((err: unknown) => {
       // The menu still works without the room model; only the backdrop is missing.
       console.warn('Room model failed to load', err);
+      roomSettled();
     });
   const memory = new MemoryScene(app);
   /** A memory watched again from „Istorija“; null = the one for the globe just finished. */
@@ -285,7 +296,14 @@ function boot(app: HTMLElement): void {
     if (states.current !== 'Menu' || menu.panelOpen) return;
     // The first way into a fresh game goes through the prologue; tests and trials do not.
     const story = trialId === null && pinnedGlobe === null;
-    if (story && shouldPlayPrologue(save, prologueSeen) && playPrologue(globe)) return;
+    if (story && shouldPlayPrologue(save, prologueSeen)) {
+      // Still loading: wait for the stage rather than silently skipping the prologue.
+      if (roomLoading) {
+        startWhenLoaded = { globe, trial: trialId };
+        return;
+      }
+      if (playPrologue(globe)) return;
+    }
     enterGlobe(globe, trialId);
   };
 
