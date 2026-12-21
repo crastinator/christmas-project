@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import type { ViewHost } from '../../rules/rule';
+import { Simulation } from '../../sim/simulation';
+import rule from '.';
+
+vi.mock('howler', () => ({
+  Howl: class {
+    state = () => 'unloaded';
+    unload = vi.fn();
+  },
+}));
+
+const disposed = vi.fn();
+vi.mock('../../render/kit', () => ({
+  actorLoader: () => () => {
+    const scene = new THREE.Group();
+    const head = new THREE.Group();
+    head.name = 'Head';
+    const jaw = new THREE.Group();
+    jaw.name = 'Jaw';
+    head.add(jaw);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    shoe.name = 'LooseBoot';
+    scene.add(head, shoe);
+    return Promise.resolve({
+      scene,
+      mixer: new THREE.AnimationMixer(scene),
+      actions: new Map(),
+      dispose: disposed,
+    });
+  },
+}));
+
+function host(world: THREE.Group): { view: ViewHost; frame: () => void } {
+  const frames = new Set<(alpha: number) => void>();
+  return {
+    view: {
+      addToWorld: (o) => {
+        world.add(o);
+        return () => o.removeFromParent();
+      },
+      addIndicator: () => () => undefined,
+      onFrame: (fn) => {
+        frames.add(fn);
+        return () => frames.delete(fn);
+      },
+    },
+    frame: () => {
+      for (const fn of frames) fn(0);
+    },
+  };
+}
+
+describe('trukdis-18 view', () => {
+  it("hides the elf's own boot while the dog has it, and puts it back when switched off", async () => {
+    const world = new THREE.Group();
+    const elf = new THREE.Group();
+    const elfBoot = new THREE.Group();
+    elfBoot.name = 'LeftBoot';
+    elf.add(elfBoot);
+    world.add(elf);
+    const { view, frame } = host(world);
+    const sim = new Simulation({
+      seed: 12345,
+      globeIndex: 1,
+      rules: [rule],
+      activeRules: [rule.id],
+      view,
+    });
+    await Promise.resolve();
+    const base = sim.stats.get('player.moveSpeed', 1);
+    for (let tick = 0; tick < 60 * 40 && sim.stats.get('player.moveSpeed', 1) === base; tick++) {
+      sim.advance(1);
+    }
+    frame();
+    expect(elfBoot.scale.x).toBeLessThan(0.01);
+    expect(world.getObjectByName('Grinch_Dog_Boot')?.visible).toBe(true);
+
+    sim.rules.deactivate(rule.id);
+    expect(elfBoot.scale.x).toBe(1);
+    expect(disposed).toHaveBeenCalledTimes(1);
+    expect(world.children).toEqual([elf]);
+  });
+});

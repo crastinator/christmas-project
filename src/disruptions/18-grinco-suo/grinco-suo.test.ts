@@ -5,17 +5,7 @@ import { Simulation } from '../../sim/simulation';
 import { createFlatWorld } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
 import type { Point } from '../../world/types';
-import {
-  AWAY_MAX,
-  AWAY_MIN,
-  BOOTLESS,
-  Dog,
-  ENTER_TICKS,
-  GRAB_REACH,
-  MAX_LAG,
-  RUN_SPEED,
-  TRAIL_SPEED,
-} from './logic';
+import { BOOT_GAP, Dog } from './logic';
 import rule from '.';
 
 const ID = rule.id;
@@ -27,121 +17,208 @@ function run(seed = 12345, globeIndex = 1): Simulation {
 
 /** Tiles (4-neighbour steps) between two points of an open flat world. */
 const tiles = (a: Point, b: Point) => Math.round(Math.abs(a.x - b.x) + Math.abs(a.z - b.z));
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** A dog that has just come out, 20 s into an open flat globe, the elf standing at the centre. */
+function arrived(seed: number): { dog: Dog; elf: { x: number; z: number } } {
+  const dog = new Dog(createFlatWorld(seed), createRng(seed));
+  const elf = { x: 0, z: 0 };
+  for (let tick = 0; tick < 20 * 60; tick++) dog.step(elf, []);
+  return { dog, elf };
+}
 
 describe('trukdis-18 Grinčo šuo', () => {
-  it('comes out 5 s in, 10–14 tiles away, with the footprints leading to the elf', () => {
+  it('comes out exactly 20 s in, 10–14 tiles away, the footprints leading to the elf', () => {
     const dog = new Dog(createFlatWorld(1), createRng(1));
     const elf = { x: 0, z: 0 };
-    for (let tick = 1; tick < ENTER_TICKS; tick++) dog.step(elf, []);
+    for (let tick = 1; tick < 20 * 60; tick++) dog.step(elf, []);
     expect(dog.state).toBe('away');
     dog.step(elf, []);
     expect(dog.state).toBe('following');
-    const away = tiles(dog, elf);
-    expect(away).toBeGreaterThanOrEqual(AWAY_MIN);
-    expect(away).toBeLessThanOrEqual(AWAY_MAX);
+    expect(tiles(dog, elf)).toBeGreaterThanOrEqual(10);
+    expect(tiles(dog, elf)).toBeLessThanOrEqual(14);
     expect(dog.trail.at(-1)).toEqual(elf);
   });
 
-  it('the longer the elf stands, the closer it comes: 2 m/s along his footprints, then the boot', () => {
-    const dog = new Dog(createFlatWorld(2), createRng(2));
-    const elf = { x: 0, z: 0 };
-    for (let tick = 0; tick < ENTER_TICKS; tick++) dog.step(elf, []);
+  it('the longer the elf stands, the closer it sniffs: at most 1.5 m/s, speeding up smoothly', () => {
+    const { dog, elf } = arrived(2);
     let lag = dog.lag(elf);
-    expect(lag).toBeLessThanOrEqual(MAX_LAG);
-    let ticks = 0;
-    for (;;) {
-      ticks++;
-      if (dog.step(elf, []).grabbed) break;
+    let pace = dog.pace;
+    for (let tick = 0; tick < 60 * 15 && !dog.warning; tick++) {
+      dog.step(elf, []);
       const now = dog.lag(elf);
-      expect(lag - now).toBeCloseTo(TRAIL_SPEED * DT, 9);
+      expect(lag - now).toBeLessThanOrEqual(1.5 * DT + 1e-9);
+      expect(lag - now).toBeLessThanOrEqual(dog.pace * DT + 1e-9);
+      // 9 m/s²: never a jump in speed.
+      expect(Math.abs(dog.pace - pace)).toBeLessThanOrEqual(9 * DT + 1e-9);
+      pace = dog.pace;
       lag = now;
     }
-    // It grabs the boot on the tick it comes within reach.
-    expect(lag - TRAIL_SPEED * DT).toBeLessThan(GRAB_REACH);
-    // Up to 14 m at 2 m/s: seconds of standing still.
-    expect(ticks * DT).toBeGreaterThan(4);
+    expect(lag).toBeLessThan(0.8);
+  });
+
+  it('crouches (the warning) at least 1 s before the grab, and only after 3 s of standing', () => {
+    const { dog, elf } = arrived(3);
+    let stood = 20 * 60;
+    let warned = -1;
+    let grabbedAt = -1;
+    for (let tick = 0; tick < 60 * 30 && grabbedAt < 0; tick++) {
+      stood++;
+      if (dog.step(elf, []).grabbed) grabbedAt = tick;
+      else if (dog.warning && warned < 0) warned = tick;
+    }
+    expect(grabbedAt - warned).toBeGreaterThanOrEqual(60);
+    expect(stood).toBeGreaterThanOrEqual(3 * 60);
     expect(dog.bootless).toBe(true);
     expect(dog.state).toBe('stealing');
   });
 
-  it('never catches an elf who keeps walking, and never falls more than 14 m behind', () => {
-    const world = createFlatWorld(3);
-    const dog = new Dog(world, createRng(3));
+  it('a single step cancels the grab, even right within reach', () => {
+    const { dog, elf } = arrived(4);
+    for (let tick = 0; tick < 60 * 30 && !dog.warning; tick++) dog.step(elf, []);
+    expect(dog.warning).toBe(true);
+    elf.x += 0.01;
+    expect(dog.step(elf, []).grabbed).toBe(false);
+    expect(dog.warning).toBe(false);
+    // The 3 s start over from the step.
+    for (let tick = 1; tick < 3 * 60; tick++) expect(dog.step(elf, []).grabbed).toBe(false);
+    expect(dog.step(elf, []).grabbed).toBe(true);
+  });
+
+  it('never steals from an elf who keeps walking, and never falls more than 14 m behind', () => {
+    const dog = new Dog(createFlatWorld(5), createRng(5));
     const elf = { x: 0, z: 0 };
-    for (let tick = 0; tick < 60 * 60; tick++) {
+    for (let tick = 0; tick < 60 * 90; tick++) {
       // A 6 m circle round the plaza at walking pace.
       const a = (tick * DT * ELF_SPEED) / 6;
       elf.x = Math.cos(a) * 6;
       elf.z = Math.sin(a) * 6;
       expect(dog.step(elf, []).grabbed).toBe(false);
-      if (dog.state === 'following' && tick > ENTER_TICKS + 60) {
-        expect(dog.lag(elf)).toBeLessThanOrEqual(MAX_LAG + 0.1);
+      expect(dog.bootless).toBe(false);
+      if (dog.state === 'following' && tick > 20 * 60 + 60) {
+        expect(dog.lag(elf)).toBeLessThanOrEqual(14 + 0.1);
       }
     }
   });
 
-  it('runs off with the boot at 5 m/s and drops it 10–14 tiles away on firm ground', () => {
+  it('runs off at most 5 m/s, 5–7 tiles, and drops the boot on firm ground it sits behind', () => {
     for (let seed = 0; seed < 10; seed++) {
-      const sim = run(seed);
-      const world = sim.world;
+      const world = run(seed).world;
       const dog = new Dog(world, createRng(seed));
       const elf = { ...world.spawn };
-      let grabbed: Point | null = null;
-      for (let tick = 0; tick < 60 * 40 && dog.state !== 'waiting'; tick++) {
-        const prev = { x: dog.x, z: dog.z };
-        if (dog.step(elf, world.obstacles).grabbed) grabbed = { ...elf };
-        if (dog.state === 'stealing' && grabbed) {
-          expect(Math.hypot(dog.x - prev.x, dog.z - prev.z)).toBeLessThanOrEqual(
-            RUN_SPEED * DT + 1e-9,
-          );
-        }
+      let ran = 0;
+      let pace = 0;
+      for (let tick = 0; tick < 60 * 60 && dog.state !== 'waiting'; tick++) {
+        const before = { x: dog.x, z: dog.z };
+        dog.step(elf, world.obstacles);
+        if (dog.state !== 'stealing') continue;
+        const now = distance(before, dog);
+        expect(now).toBeLessThanOrEqual(5 * DT + 1e-9);
+        expect(now).toBeLessThanOrEqual(dog.pace * DT + 1e-9);
+        expect(Math.abs(dog.pace - pace)).toBeLessThanOrEqual(9 * DT + 1e-9);
+        pace = dog.pace;
+        // Along its path (corners make the chord shorter): what it meant to walk.
+        ran += Math.min(dog.pace * DT, now + 0.03);
       }
       expect(dog.state, `seed ${seed}`).toBe('waiting');
       const boot = dog.boot;
-      if (!boot || !grabbed) throw new Error('no boot');
+      if (!boot) throw new Error('no boot');
       const i = world.grid.worldToIndex(boot.x, boot.z);
       expect(world.grid.has(i, TileFlag.Walkable)).toBe(true);
       expect(world.grid.has(i, TileFlag.Fragile)).toBe(false);
-      expect(Math.hypot(boot.x - grabbed.x, boot.z - grabbed.z)).toBeGreaterThan(2);
+      // Tile centres 5–7 steps away; the elf stood up to half a tile off his centre.
+      expect(ran + BOOT_GAP).toBeGreaterThanOrEqual(5 - 0.75);
+      expect(ran + BOOT_GAP).toBeLessThanOrEqual(7 + 0.75);
+      expect(distance(dog, boot)).toBeLessThanOrEqual(BOOT_GAP + 1e-9);
     }
   });
 
+  it('coming back to the running dog or to the dropped boot puts it back on', () => {
+    const chase = arrived(6);
+    for (let tick = 0; tick < 60 * 30 && !chase.dog.bootless; tick++) {
+      chase.dog.step(chase.elf, []);
+    }
+    // Standing where it grabbed the boot does not take it back: only a new approach does.
+    chase.dog.step(chase.elf, []);
+    expect(chase.dog.bootless).toBe(true);
+    for (let tick = 0; tick < 3 * 60 && distance(chase.dog, chase.elf) < 1.2; tick++) {
+      chase.dog.step(chase.elf, []);
+    }
+    chase.elf.x = chase.dog.x;
+    chase.elf.z = chase.dog.z;
+    chase.dog.step(chase.elf, []);
+    expect(chase.dog.bootless).toBe(false);
+    expect(chase.dog.state).toBe('resting');
+
+    const fetch = arrived(7);
+    for (let tick = 0; tick < 60 * 40 && !fetch.dog.boot; tick++) fetch.dog.step(fetch.elf, []);
+    const boot = fetch.dog.boot;
+    if (!boot) throw new Error('no boot');
+    fetch.dog.step({ x: boot.x + 0.9, z: boot.z }, []);
+    expect(fetch.dog.bootless).toBe(false);
+  });
+
+  it('after the boot is back it leaves the elf be for exactly 90 s, then sniffs 5 s first', () => {
+    const { dog, elf } = arrived(8);
+    for (let tick = 0; tick < 60 * 40 && !dog.boot; tick++) dog.step(elf, []);
+    const boot = dog.boot;
+    if (!boot) throw new Error('no boot');
+    elf.x = boot.x;
+    elf.z = boot.z;
+    dog.step(elf, []);
+    expect(dog.state).toBe('resting');
+    for (let tick = 1; tick < 90 * 60; tick++) {
+      expect(dog.step(elf, []).grabbed).toBe(false);
+      expect(dog.warning).toBe(false);
+    }
+    expect(dog.state).toBe('resting');
+    dog.step(elf, []);
+    expect(dog.state).toBe('following');
+    // Armed again on the 300th step; then it still crouches 1 s before a grab.
+    for (let tick = 1; tick < 5 * 60; tick++) {
+      dog.step(elf, []);
+      expect(dog.warning).toBe(false);
+    }
+    for (let tick = 0; tick < 60; tick++) expect(dog.step(elf, []).grabbed).toBe(false);
+  });
+
   it('a jump (hop, respawn) leaves no footprints: it sniffs its way round over walkable tiles', () => {
-    const world = createFlatWorld(4);
-    const dog = new Dog(world, createRng(4));
-    const elf = { x: 0, z: 0 };
-    for (let tick = 0; tick < ENTER_TICKS + 10; tick++) dog.step(elf, []);
+    const { dog, elf } = arrived(9);
+    for (let tick = 0; tick < 10; tick++) dog.step(elf, []);
     elf.x = 6;
     elf.z = 5;
     dog.step(elf, []);
-    let at: Point = dog;
+    let at: Point = { x: dog.x, z: dog.z };
     for (const p of dog.trail) {
-      expect(Math.hypot(p.x - at.x, p.z - at.z)).toBeLessThanOrEqual(1.5);
+      expect(distance(p, at)).toBeLessThanOrEqual(1.5);
       at = p;
     }
     expect(dog.trail.at(-1)).toEqual(elf);
   });
 
-  it('in the game: without the boot he walks at exactly 60 %; putting it on gives it back', () => {
+  it('in the game: without the boot he walks at exactly 80 %; walking to it gives it back', () => {
     const sim = run();
     const speed = () => sim.stats.get('player.moveSpeed', 1);
     const base = speed();
-    let grabbed = false;
-    for (let tick = 0; tick < 60 * 40 && !grabbed; tick++) {
+    for (let tick = 0; tick < 60 * 40 && speed() === base; tick++) sim.advance(1);
+    expect(speed()).toBeCloseTo(base * 0.8, 9);
+    // Let it drop the boot, then walk over the tiles nearby until he finds it.
+    sim.advance(3 * 60);
+    const { grid } = sim.world;
+    const spawn = sim.world.spawn;
+    const near = grid
+      .indices((i) => grid.has(i, TileFlag.Walkable))
+      .map((i) => grid.tileCenter(grid.pos(i).x, grid.pos(i).z))
+      .filter((c) => distance(c, spawn) <= 9);
+    for (const c of near) {
+      if (speed() === base) break;
+      sim.teleport(c.x, c.z);
       sim.advance(1);
-      grabbed = speed() !== base;
     }
-    expect(grabbed).toBe(true);
-    expect(speed()).toBeCloseTo(base * BOOTLESS, 9);
-    const boot = sim.interactions.get(`${ID}/boot`);
-    expect(boot?.enabled()).toBe(false);
-    // Wait for the dog to drop it, then walk over and put it on.
-    for (let tick = 0; tick < 60 * 10 && !boot?.enabled(); tick++) sim.advance(1);
-    if (!boot?.enabled()) throw new Error('no boot on the ground');
-    sim.teleport(boot.x, boot.z);
-    boot.act();
     expect(speed()).toBe(base);
-    expect(boot.enabled()).toBe(false);
+    // 90 s of standing still: the boot stays on.
+    sim.advance(90 * 60 - 60);
+    expect(speed()).toBe(base);
   });
 
   it('leaves nothing behind when switched off, even with the boot gone', () => {
@@ -162,14 +239,14 @@ describe('trukdis-18 Grinčo šuo', () => {
     expect(sim.stats.modifierCount()).toBe(0);
     expect(sim.tickHookCount()).toBe(hooks - 1);
     expect(sim.events.listenerCount()).toBe(listeners);
-    expect(sim.interactions.get(`${ID}/boot`)).toBeUndefined();
   });
 
-  it('stops following once the globe is done', () => {
-    const dog = new Dog(createFlatWorld(5), createRng(5));
-    const elf = { x: 0, z: 0 };
-    for (let tick = 0; tick < ENTER_TICKS + 30; tick++) dog.step(elf, []);
+  it('stops following once the globe is done, and gives the boot back', () => {
+    const { dog, elf } = arrived(10);
+    for (let tick = 0; tick < 60 * 30 && !dog.bootless; tick++) dog.step(elf, []);
+    expect(dog.bootless).toBe(true);
     dog.calm();
+    expect(dog.bootless).toBe(false);
     const at = { x: dog.x, z: dog.z };
     for (let tick = 0; tick < 60 * 20; tick++) expect(dog.step(elf, []).grabbed).toBe(false);
     expect({ x: dog.x, z: dog.z }).toEqual(at);

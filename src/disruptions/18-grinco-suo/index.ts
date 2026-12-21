@@ -1,6 +1,6 @@
 import type { RuleDef } from '../../rules/rule';
 import { PLAYER_ID } from '../../sim/simulation';
-import { BOOTLESS, Dog, PICKUP_REACH } from './logic';
+import { BOOTLESS, Dog } from './logic';
 import { setupDogView } from './view';
 
 const grincoSuo: RuleDef = {
@@ -14,9 +14,8 @@ const grincoSuo: RuleDef = {
   activation: { globes: [1] },
   setup(ctx) {
     const dog = new Dog(ctx.world, ctx.rng.fork('dog'));
-    let grabbedAt = -Infinity;
     ctx.onTick(() => {
-      if (dog.step(ctx.player, ctx.world.obstacles).grabbed) grabbedAt = ctx.clock.tick;
+      dog.step(ctx.player, ctx.world.obstacles);
     }, 'post');
     ctx.events.on('globe:complete', () => {
       dog.calm();
@@ -29,23 +28,7 @@ const grincoSuo: RuleDef = {
       op: 'mul',
       value: ({ entity }) => (entity === PLAYER_ID && dog.bootless ? BOOTLESS : 1),
     });
-    ctx.interact({
-      id: 'boot',
-      get x() {
-        return dog.boot?.x ?? 0;
-      },
-      get z() {
-        return dog.boot?.z ?? 0;
-      },
-      radius: PICKUP_REACH,
-      verb: 'act.putOnBoot',
-      enabled: () => dog.boot !== null,
-      act: () => {
-        dog.takeBack(ctx.player, ctx.world.obstacles);
-      },
-    });
-
-    if (ctx.view) setupDogView(ctx, dog, () => grabbedAt);
+    if (ctx.view) setupDogView(ctx, dog);
   },
 };
 

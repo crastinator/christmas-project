@@ -14,7 +14,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, quantize, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
-const MODELS = ['kit', 'elf'] as const;
+const MODELS = ['kit', 'elf', 'dog'] as const;
 
 const wanted = process.argv.slice(2);
 const unknown = wanted.filter((w) => !(MODELS as readonly string[]).includes(w));

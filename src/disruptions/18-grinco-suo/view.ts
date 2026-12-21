@@ -1,178 +1,342 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Howl } from 'howler';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
+import { disposeTree } from '../../render/dispose';
+import { type Actor, actorLoader } from '../../render/kit';
 import { groundHeight } from '../../render/levelView';
 import type { RuleContext } from '../../rules/rule';
-import type { Point } from '../../world/types';
-import { type Dog, MAX_LAG } from './logic';
+import { type Dog, GRAB_TICKS, HAPPY_TICKS } from './logic';
 
-const MAX_PRINTS = 96;
-/** Within this lag (m) the HUD warns that the dog is right behind. */
-const CLOSE = MAX_LAG / 2;
-const GRAB_NOTICE = 2;
+const loadDog = actorLoader('dog.glb');
 
-const box = (w: number, h: number, d: number, x: number, y: number, z: number) =>
-  new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+/** The model is built at full size; in the game it stands about waist-high to the elf. */
+const DOG_SCALE = 0.68;
+/** The elf's left boot bone (art/blender/elf.py): hidden while the dog has the boot. */
+const ELF_BOOT = 'LeftBoot';
+/** Below the jaw bone, in its space: where the boot sits in the mouth. */
+const MOUTH = new THREE.Vector3(0, -0.15, 0);
+/** Steps the boot stays in the mouth while the drop clip plays. */
+const DROP_HOLD = 15;
+/** Steps the grab clip plays before the hop. */
+const GRAB_CLIP = 14;
+const DROP_CLIP = 30;
+/** HUD notices stay this many steps. */
+const NOTICE = 120;
+/** While resting and standing it sits, then stands for a while, every this many steps. */
+const REST_POSE_CYCLE = 600;
+/** m/s the clips were keyed for. */
+const CLIP_SPEED = { walk: 1.5, sniff: 1.5, run: 4.5 } as const;
+/** Faster than this it runs; slower than MOVING it stands. */
+const RUNNING = 2.6;
+const MOVING = 0.1;
+const FADE = 0.14;
+/** 1/s: how quickly the body turns to its heading and the head to the elf. */
+const TURN_RATE = 11;
+const LOOK_RATE = 6;
+/** The head turns to the elf within this distance, at most LOOK_MAX radians. */
+const LOOK_DISTANCE = 2.5;
+const LOOK_MAX = 0.9;
+/** Metres between two paw sounds; steps between sniffs and tag jingles. */
+const PAW_STRIDE = 0.48;
+const SNIFF_EVERY = 165;
+const TAG_EVERY = 32;
+/** Farther than this from the elf it is not heard. */
+const HEARING = 10;
+const PRINT_LIFT = 0.015;
+const PRINT_SPREAD = 0.09;
+const MAX_PRINTS = 56;
+/** A sock print is smaller and rounder than a boot print. */
+const SOCK_PRINT = new THREE.Vector3(0.67, 1, 0.72);
+const BOOT_PRINT = new THREE.Vector3(1, 1, 1);
+/** Projected boot beyond this (NDC) is off screen: the HUD points to it. */
+const EDGE_X = 0.95;
+const EDGE_Y = 0.94;
+const ARROWS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'] as const;
 
-function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = mergeGeometries(parts);
-  for (const p of parts) p.dispose();
-  return g;
+type Clip = 'idle' | 'walk' | 'sniff' | 'run' | 'ready' | 'grab' | 'hop' | 'drop' | 'sit' | 'happy';
+type Cue = 'bark' | 'sniff' | 'paw' | 'tag' | 'happy';
+
+/** Sprites of public/audio/dog.mp3 (art/audio/dog.py): start and length in ms. */
+const SPRITES: Record<Cue, [number, number]> = {
+  bark: [0, 400],
+  sniff: [500, 300],
+  paw: [1000, 220],
+  tag: [1500, 350],
+  happy: [2000, 450],
+};
+
+function clipFor(dog: Dog, speed: number, elfDistance: number): Clip {
+  switch (dog.state) {
+    case 'stealing': {
+      const since = dog.since('grab');
+      return since < GRAB_CLIP ? 'grab' : since < GRAB_TICKS ? 'hop' : 'run';
+    }
+    case 'waiting':
+      return dog.since('drop') < DROP_CLIP ? 'drop' : 'sit';
+    case 'resting': {
+      const since = dog.since('return');
+      if (since < HAPPY_TICKS) return 'happy';
+      // Coming back to the elf it walks; trotting about near him it sniffs the snow.
+      if (speed > MOVING) return elfDistance > LOOK_DISTANCE * 2 ? 'walk' : 'sniff';
+      return since % REST_POSE_CYCLE < REST_POSE_CYCLE / 2 ? 'idle' : 'sit';
+    }
+    case 'following':
+      if (dog.warning) return 'ready';
+      return speed > RUNNING ? 'run' : speed > MOVING ? 'sniff' : 'idle';
+    default:
+      return 'sit';
+  }
 }
 
-/** A shaggy brown dog facing +z, standing on y = 0 (legs apart). */
-function dogParts() {
-  return {
-    body: merged([
-      box(0.32, 0.3, 0.66, 0, 0.42, 0),
-      box(0.28, 0.28, 0.26, 0, 0.62, 0.36),
-      box(0.16, 0.12, 0.16, 0, 0.56, 0.54),
-      box(0.07, 0.16, 0.05, -0.1, 0.8, 0.3).rotateZ(0.2),
-      box(0.07, 0.16, 0.05, 0.1, 0.8, 0.3).rotateZ(-0.2),
-      box(0.06, 0.06, 0.28, 0, 0.56, -0.42).rotateX(-0.6),
-    ]),
-    nose: box(0.07, 0.06, 0.04, 0, 0.6, 0.63),
-    leg: box(0.08, 0.3, 0.08, 0, -0.15, 0),
-  };
+/** The head turns to the elf only when there is a reason: he comes close, or takes the boot back. */
+function watchesElf(dog: Dog, speed: number, elfDistance: number): boolean {
+  if (dog.state === 'resting' && dog.since('return') < HAPPY_TICKS) return true;
+  if (speed > MOVING || elfDistance > LOOK_DISTANCE) return false;
+  return dog.state === 'waiting' || dog.state === 'resting' || dog.warning;
 }
 
-/** The elf's boot: a red sole and shaft with a white fur cuff. */
-function bootGeometry(): { boot: THREE.BufferGeometry; cuff: THREE.BufferGeometry } {
-  return {
-    boot: merged([box(0.13, 0.1, 0.26, 0, 0.05, 0.04), box(0.13, 0.18, 0.13, 0, 0.18, -0.03)]),
-    cuff: box(0.16, 0.06, 0.16, 0, 0.29, -0.03),
-  };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function isUnder(o: THREE.Object3D, ancestor: THREE.Object3D | null): boolean {
+  for (let p = o.parent; p; p = p.parent) if (p === ancestor) return true;
+  return false;
 }
 
-export function setupDogView(ctx: RuleContext, dog: Dog, grabbedAt: () => number): void {
+export function setupDogView(ctx: RuleContext, dog: Dog): void {
   const view = ctx.view;
   if (!view) return;
-  const fur = new THREE.MeshStandardMaterial({
-    color: 0x7a5434,
-    roughness: 0.9,
-    flatShading: true,
-  });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.6 });
-  const red = new THREE.MeshStandardMaterial({ color: 0xa3262a, roughness: 0.7 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.95 });
-  const printMat = new THREE.MeshBasicMaterial({
-    color: 0x4c5a70,
-    transparent: true,
-    opacity: 0.35,
-    depthWrite: false,
-  });
-  const parts = dogParts();
-  const bootGeo = bootGeometry();
-  const printGeo = new THREE.CircleGeometry(0.07, 10).scale(1, 1.7, 1).rotateX(-Math.PI / 2);
-
   const root = new THREE.Group();
   root.name = 'Grinch_Dog';
   root.visible = false;
-  const body = new THREE.Mesh(parts.body, fur);
-  const nose = new THREE.Mesh(parts.nose, dark);
-  const legs = [-1, 1].flatMap((side) =>
-    [0.22, -0.22].map((z) => {
-      const leg = new THREE.Mesh(parts.leg, fur);
-      leg.position.set(side * 0.1, 0.3, z);
-      return leg;
-    }),
-  );
-  const torso = new THREE.Group();
-  torso.add(body, nose, ...legs);
-  root.add(torso);
-
+  view.addToWorld(root);
   const boot = new THREE.Group();
   boot.name = 'Grinch_Dog_Boot';
-  boot.add(new THREE.Mesh(bootGeo.boot, red), new THREE.Mesh(bootGeo.cuff, white));
   boot.visible = false;
-  const prints = new THREE.InstancedMesh(printGeo, printMat, MAX_PRINTS);
+  view.addToWorld(boot);
+  const prints = new THREE.InstancedMesh(
+    new THREE.CircleGeometry(0.07, 10).scale(1, 1.7, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x4c5a70,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    }),
+    MAX_PRINTS,
+  );
   prints.name = 'Elf_Footprints';
   prints.frustumCulled = false;
   prints.count = 0;
-  view.addToWorld(root);
-  view.addToWorld(boot);
   view.addToWorld(prints);
+  const audio = new Howl({ src: [`${import.meta.env.BASE_URL}audio/dog.mp3`], sprite: SPRITES });
+
+  let actor: Actor | null = null;
+  let disposed = false;
+  let foot: THREE.Object3D | undefined;
+  let head: THREE.Object3D | undefined;
+  let jaw: THREE.Object3D | undefined;
+  let action: THREE.AnimationAction | undefined;
+  /** The camera the boot was last drawn with; rules get no camera of their own. */
+  let camera: THREE.Camera | null = null;
+  loadDog()
+    .then((model) => {
+      if (disposed) {
+        model.dispose();
+        return;
+      }
+      actor = model;
+      model.scene.scale.setScalar(DOG_SCALE);
+      root.add(model.scene);
+      head = model.scene.getObjectByName('Head');
+      jaw = model.scene.getObjectByName('Jaw');
+      const shoe = model.scene.getObjectByName('LooseBoot');
+      if (!shoe) return;
+      boot.add(shoe);
+      shoe.traverse((o) => {
+        o.frustumCulled = false;
+        o.onBeforeRender = (_renderer, _scene, cam) => {
+          camera = cam;
+        };
+      });
+    })
+    .catch((err: unknown) => {
+      // Without the model the curse still works; only the dog and the boot are not drawn.
+      console.warn('Dog model failed to load', err);
+    });
+
+  const showElfBoot = (on: boolean) => {
+    const world = root.parent;
+    if (!foot || !isUnder(foot, world)) foot = world?.getObjectByName(ELF_BOOT);
+    foot?.scale.setScalar(on ? 1 : 0.001);
+  };
   ctx.own(() => {
-    for (const g of [parts.body, parts.nose, parts.leg, bootGeo.boot, bootGeo.cuff, printGeo]) {
-      g.dispose();
-    }
-    for (const m of [fur, dark, red, white, printMat]) m.dispose();
-    prints.dispose();
+    disposed = true;
+    showElfBoot(true);
+    audio.unload();
+    actor?.dispose();
+    disposeTree(boot);
+    disposeTree(prints);
   });
 
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const p = new THREE.Vector3();
-  const s = new THREE.Vector3(1, 1, 1);
+  const matrix = new THREE.Matrix4();
+  const turn = new THREE.Quaternion();
+  const parentTurn = new THREE.Quaternion();
+  const pos = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const prev = { x: 0, z: 0 };
+  const axis = new THREE.Vector3();
+  const ground = (x: number, z: number) => groundHeight(ctx.world, x, z);
+
+  const project = (o: THREE.Object3D): THREE.Vector3 | null =>
+    camera ? o.getWorldPosition(pos).project(camera) : null;
+  const play = (cue: Cue, volume: number) => {
+    const distance = Math.hypot(ctx.player.x - dog.x, ctx.player.z - dog.z);
+    if (distance > HEARING || audio.state() !== 'loaded') return;
+    audio.volume(volume * (1 - distance / HEARING) ** 2);
+    const id = audio.play(cue);
+    const screen = project(root);
+    if (screen) audio.stereo(Math.max(-1, Math.min(1, screen.x)) * 0.6, id);
+  };
+
+  let prevTime = 0;
   let walked = 0;
-  let face = 0;
+  let lastSniff = 0;
+  let lastTag = 0;
+  let look = 0;
+  let arrow = '';
 
-  view.onFrame(() => {
-    const ground = (x: number, z: number) => groundHeight(ctx.world, x, z);
-    const shown = dog.state !== 'away';
-    root.visible = shown;
-    if (shown) {
-      const moved = Math.hypot(dog.x - prev.x, dog.z - prev.z);
-      if (moved > 1e-4 && moved < 1) face = Math.atan2(dog.x - prev.x, dog.z - prev.z);
-      else if (moved < 1e-4) face = Math.atan2(ctx.player.x - dog.x, ctx.player.z - dog.z);
-      walked += moved < 1 ? moved : 0;
-      prev.x = dog.x;
-      prev.z = dog.z;
-      root.position.set(dog.x, ground(dog.x, dog.z), dog.z);
-      root.rotation.y = face;
-      const sitting = dog.state === 'waiting' || dog.state === 'calm';
-      torso.rotation.x = sitting ? -0.45 : 0;
-      torso.position.y = sitting ? -0.1 : 0;
-      const swing = moved > 1e-4 ? Math.sin(walked * 9) * 0.6 : 0;
-      legs.forEach((leg, i) => (leg.rotation.x = i % 3 === 0 ? swing : -swing));
-    }
-
-    boot.visible = dog.state === 'stealing' || dog.boot !== null;
-    if (dog.boot) {
-      boot.position.set(dog.boot.x + 0.45, ground(dog.boot.x, dog.boot.z) + 0.01, dog.boot.z);
-      boot.rotation.set(0, 0.6, Math.PI / 2 - 0.2);
-    } else if (dog.state === 'stealing') {
-      // In the dog's mouth.
-      boot.position.set(
-        dog.x + Math.sin(face) * 0.62,
-        ground(dog.x, dog.z) + 0.38,
-        dog.z + Math.cos(face) * 0.62,
-      );
-      boot.rotation.set(0, face + Math.PI / 2, 0);
-    }
-
+  const drawPrints = () => {
     let n = 0;
-    let from: Point = dog;
-    for (const print of dog.trail) {
-      if (n >= MAX_PRINTS) break;
-      const a = Math.atan2(print.x - from.x, print.z - from.z);
-      const side = n % 2 === 0 ? 0.09 : -0.09;
-      const x = print.x + Math.cos(a) * side;
-      const z = print.z - Math.sin(a) * side;
-      q.setFromAxisAngle(up, a);
-      prints.setMatrixAt(n++, m.compose(p.set(x, ground(x, z) + 0.015, z), q, s));
-      from = print;
+    for (const print of dog.tracks) {
+      const side = print.side * PRINT_SPREAD;
+      const x = print.x + Math.cos(print.yaw) * side;
+      const z = print.z - Math.sin(print.yaw) * side;
+      turn.setFromAxisAngle(up, print.yaw);
+      pos.set(x, ground(x, z) + PRINT_LIFT, z);
+      prints.setMatrixAt(n++, matrix.compose(pos, turn, print.sock ? SOCK_PRINT : BOOT_PRINT));
     }
     prints.count = n;
     prints.instanceMatrix.needsUpdate = true;
+  };
+
+  /** Turns the head bone about the world's up axis, on top of what the clip did. */
+  const turnHead = (yaw: number) => {
+    if (!head?.parent) return;
+    head.parent.getWorldQuaternion(parentTurn);
+    axis.copy(up).applyQuaternion(parentTurn.invert());
+    head.quaternion.premultiply(turn.setFromAxisAngle(axis, yaw));
+    head.updateWorldMatrix(false, true);
+  };
+
+  const placeBoot = () => {
+    boot.visible = dog.bootless;
+    arrow = '';
+    if (!dog.bootless) return;
+    const dropped = dog.boot;
+    if (jaw && (!dropped || dog.since('drop') < DROP_HOLD)) {
+      jaw.localToWorld(pos.copy(MOUTH));
+      root.parent?.worldToLocal(pos);
+      boot.position.copy(pos);
+      boot.rotation.set(0, root.rotation.y + Math.PI / 2, 0);
+    } else if (dropped) {
+      boot.position.set(dropped.x, ground(dropped.x, dropped.z) + PRINT_LIFT, dropped.z);
+      boot.rotation.set(0, root.rotation.y + 0.6, 0);
+    }
+    const screen = project(boot);
+    if (screen && (Math.abs(screen.x) > EDGE_X || Math.abs(screen.y) > EDGE_Y)) {
+      const octant = Math.round((Math.atan2(screen.y, screen.x) * 4) / Math.PI);
+      arrow = ARROWS[(octant + 8) % 8] ?? '';
+    }
+  };
+
+  /** A new grab or return since the last frame: its steps-since went down. */
+  const seen = { grab: Infinity, return: Infinity };
+  const happened = (event: 'grab' | 'return') => {
+    const since = dog.since(event);
+    const fresh = since < seen[event];
+    seen[event] = since;
+    return fresh;
+  };
+
+  view.onFrame((alpha) => {
+    const time = ctx.clock.tick + alpha;
+    const dt = Math.max(0, Math.min(0.1, (time - prevTime) * DT));
+    prevTime = time;
+    if (happened('grab')) play('bark', 0.48);
+    if (happened('return')) play('happy', 0.34);
+    showElfBoot(!(actor && dog.bootless));
+    drawPrints();
+    if (!actor || dog.state === 'away') return;
+
+    const dx = dog.x - dog.previous.x;
+    const dz = dog.z - dog.previous.z;
+    const speed = Math.hypot(dx, dz) / DT;
+    const x = dog.previous.x + dx * alpha;
+    const z = dog.previous.z + dz * alpha;
+    const elfDistance = Math.hypot(ctx.player.x - x, ctx.player.z - z);
+    const toElf = Math.atan2(ctx.player.x - x, ctx.player.z - z);
+    root.position.set(x, ground(x, z), z);
+    const happy = dog.state === 'resting' && dog.since('return') < HAPPY_TICKS;
+    // The body faces where it goes; standing, it keeps its heading unless it is greeting the elf.
+    const heading = speed > MOVING ? Math.atan2(dx, dz) : happy || !root.visible ? toElf : null;
+    if (heading !== null) {
+      const k = root.visible ? 1 - Math.exp(-TURN_RATE * dt) : 1;
+      root.rotation.y += wrap(heading - root.rotation.y) * k;
+    }
+    root.visible = true;
+
+    const clip = clipFor(dog, speed, elfDistance);
+    const next = actor.actions.get(clip);
+    if (next && next !== action) {
+      action?.fadeOut(FADE);
+      next.reset().fadeIn(FADE).play();
+      action = next;
+    }
+    if (action) {
+      const keyed = clip === 'walk' || clip === 'sniff' || clip === 'run' ? CLIP_SPEED[clip] : 0;
+      action.timeScale = keyed ? Math.max(0.5, speed / keyed) : 1;
+    }
+    actor.mixer.update(dt);
+    root.updateWorldMatrix(true, true);
+    const lookAt = watchesElf(dog, speed, elfDistance)
+      ? Math.max(-LOOK_MAX, Math.min(LOOK_MAX, wrap(toElf - root.rotation.y)))
+      : 0;
+    look += (lookAt - look) * (1 - Math.exp(-LOOK_RATE * dt));
+    turnHead(look);
+
+    walked += speed * dt;
+    if (walked > PAW_STRIDE) {
+      walked %= PAW_STRIDE;
+      play('paw', 0.16);
+      if (clip === 'run' && time - lastTag > TAG_EVERY) {
+        play('tag', 0.1);
+        lastTag = time;
+      }
+    }
+    if (clip === 'sniff' && time - lastSniff > SNIFF_EVERY) {
+      play('sniff', 0.24);
+      lastSniff = time;
+    }
+    placeBoot();
   });
 
   view.addIndicator({
     id: 'trukdis-18:close',
     text: () => t('hud.dogClose'),
-    visible: () => dog.state === 'following' && dog.lag(ctx.player) < CLOSE,
-  });
-  view.addIndicator({
-    id: 'trukdis-18:bootless',
-    text: () => t('hud.bootless'),
-    visible: () => dog.bootless && (ctx.clock.tick - grabbedAt()) * DT >= GRAB_NOTICE,
+    visible: () => dog.warning,
   });
   view.addIndicator({
     id: 'trukdis-18:grabbed',
     text: () => t('hud.bootGrabbed'),
-    visible: () => (ctx.clock.tick - grabbedAt()) * DT < GRAB_NOTICE,
+    visible: () => dog.bootless && dog.since('grab') < NOTICE,
+  });
+  view.addIndicator({
+    id: 'trukdis-18:direction',
+    text: () => `${t('hud.bootless')} ${arrow}`,
+    visible: () => dog.bootless && arrow !== '',
+  });
+  view.addIndicator({
+    id: 'trukdis-18:returned',
+    text: () => t('hud.bootReturned'),
+    visible: () => dog.since('return') < NOTICE,
   });
 }

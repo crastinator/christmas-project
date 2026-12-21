@@ -30,8 +30,17 @@ BONES = {
     "arm.L": ((0.2, 0, 0.68), (0.25, 0, 0.36), "spine"),
     "arm.R": ((-0.2, 0, 0.68), (-0.25, 0, 0.36), "spine"),
     "leg.L": ((0.09, 0, 0.36), (0.09, 0, 0.04), "hips"),
+    "LeftBoot": ((0.09, 0, 0.05), (0.09, -0.1, 0.05), "leg.L"),
     "leg.R": ((-0.09, 0, 0.36), (-0.09, 0, 0.04), "hips"),
 }
+
+
+def boot(x, name):
+    return [
+        lp.box(f"boot{name}", "woodDark", (0.11, 0.2, 0.1), loc=(x, -0.03, 0.0)),
+        lp.cone(f"toe{name}", "woodDark", 0.04, 0.0, 0.1, sides=4, loc=(x, -0.13, 0.05),
+                rot=(math.radians(-70), 0, 0)),
+    ]
 
 
 def body_parts():
@@ -80,10 +89,17 @@ def body_parts():
         p[f"leg.{side}"] = [
             lp.cone(f"leg{side}", "elfGreenDark", 0.06, 0.055, 0.26, sides=6,
                     loc=(0.09 * s, 0, 0.1)),
-            lp.box(f"boot{side}", "woodDark", (0.11, 0.2, 0.1), loc=(0.09 * s, -0.03, 0.0)),
-            lp.cone(f"toe{side}", "woodDark", 0.04, 0.0, 0.1, sides=4, loc=(0.09 * s, -0.13, 0.05),
-                    rot=(math.radians(-70), 0, 0)),
         ]
+        if side == "L":
+            p["LeftBoot"] = boot(.09, side)
+            p["leg.L"] += [
+                lp.box("sock", "snow", (.08, .166, .1), loc=(.09, -.03, .009)),
+                # Rings stand 1 cm proud of the sock and 5 mm inside the boot's sides (no shared planes).
+                lp.box("stripe", "berry", (.1, .035, .03), loc=(.09, -.065, .03)),
+                lp.box("stripe2", "berry", (.1, .035, .03), loc=(.09, .02, .03)),
+            ]
+        else:
+            p["leg.R"] += boot(-.09, side)
     # The lantern hangs from the right mitten.
     p["arm.R"] += [
         lp.box("l_handle", "iron", (0.02, 0.02, 0.08), loc=(-0.25, -0.02, 0.27)),
@@ -246,11 +262,11 @@ def export(path):
     print("EXPORTED", path)
 
 
-bpy.context.scene.render.fps = FPS
-rig = build()
-build_actions(rig)
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if "--export" in argv:
-    export(argv[argv.index("--export") + 1])
-print("ELF OK", [a.name for a in bpy.data.actions])
-del Vector
+if __name__ == "__main__":
+    bpy.context.scene.render.fps = FPS
+    rig = build()
+    build_actions(rig)
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--export" in argv:
+        export(argv[argv.index("--export") + 1])
+    print("ELF OK", [a.name for a in bpy.data.actions])
