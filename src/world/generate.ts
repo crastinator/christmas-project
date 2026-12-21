@@ -18,10 +18,19 @@ import {
   smoothstep,
   validOrCleared,
 } from './shared';
-import { BELL_GROVE, facingCentre, place, REINDEER_PEN, SITE_DISTANCE, VILLAGE } from './templates';
+import {
+  BELL_GROVE,
+  facingCentre,
+  GLADE,
+  place,
+  REINDEER_PEN,
+  SITE_DISTANCE,
+  VILLAGE,
+} from './templates';
 import type {
   Facing,
   FirVariant,
+  Glade,
   GoalSites,
   House,
   Obstacle,
@@ -33,11 +42,15 @@ import type {
 
 /** Height of one terrace level, metres (PLAN §3.7). */
 export const TERRACE_STEP = 0.5;
-const DEFAULT_RADIUS = 11;
+const DEFAULT_RADIUS = 12;
 /** The elf always starts on the plaza, south of the tree. */
 export const SPAWN: Point = { x: 0, z: 2 };
 /** How close the elf must get to use something (also the validation radius). */
 const REACH_RADIUS = 1.2;
+/** From this far the elf could still deliver at a door (REACH of src/goals/kinds.ts), and a bit. */
+const LONE_REACH = 1.5;
+/** Open ground from the middle of a glade spruce to anything else that is solid. */
+const GLADE_GAP = 1.3;
 
 export type GenStage =
   'heightmap' | 'terraces' | 'biomes' | 'pois' | 'roads' | 'goals' | 'props' | 'rules' | 'validate';
@@ -61,6 +74,17 @@ export interface WorldDraft extends DecorDraft {
   rocks: Rock[];
   protectedTiles: Set<number>;
   sites: GoalSites;
+  /** Tiles of the glade, the lone house's yard and the forest wall around it. */
+  gladeTiles: GladeTiles;
+}
+
+interface GladeTiles {
+  /** Ground kept clear of trees, rocks, props and presents. */
+  open: Set<number>;
+  /** The picture the puzzle's camera needs: no tree stands here, in front of the spruces. */
+  view: Set<number>;
+  /** The forest wall that leaves the barrier as the only way in. */
+  wall: Set<number>;
 }
 
 export interface WorldGenHook {
@@ -73,6 +97,7 @@ export interface WorldGenHook {
 export interface FixedLayout {
   groveAngle: number;
   penAngle: number;
+  /** The first is the lone house behind the glade. */
   houseAngles: [number, number, number];
 }
 
@@ -185,7 +210,6 @@ function buildDraft(
 
   // pois: village in the middle, two sites out in the forest, houses between them.
   const pois = rng.fork('pois');
-  const villageRot = fixed ? 0 : pois.range(0, Math.PI * 2);
   const groveAngle = fixed ? fixed.groveAngle : pois.range(0, Math.PI * 2);
   const penAngle = fixed ? fixed.penAngle : groveAngle + Math.PI + pois.range(-0.7, 0.7);
   const groveDist = fixed ? 7 : pois.range(SITE_DISTANCE.min, SITE_DISTANCE.max);
@@ -193,10 +217,13 @@ function buildDraft(
   const grove = polarFacing(groveAngle, groveDist);
   const pen = polarFacing(penAngle, penDist);
   const houseAngles = fixed ? fixed.houseAngles : pickHouseAngles(pois, [groveAngle, penAngle]);
+  // The lamps stand at ±45° from the glade's axis: two frame it, none stands in it.
+  const villageRot = houseAngles[LONE_HOUSE];
   const variants = fixed ? [0, 1, 2] : pois.shuffle([0, 1, 2]);
   const houses: House[] = houseAngles.map((a, k) => {
-    const x = Math.cos(a) * VILLAGE.houseDistance;
-    const z = Math.sin(a) * VILLAGE.houseDistance;
+    const d = k === LONE_HOUSE ? GLADE.houseDistance : VILLAGE.houseDistance;
+    const x = Math.cos(a) * d;
+    const z = Math.sin(a) * d;
     const rotY = facingCentre(x, z);
     return {
       x,
@@ -206,6 +233,9 @@ function buildDraft(
       door: place({ x, z, rotY }, { x: 0, z: VILLAGE.doorDistance }),
     };
   });
+
+  const glade = layGlade(houseAngles[LONE_HOUSE]);
+  if (GLADE.houseDistance + 1.5 > radius) throw new GenError('no room for the lone house');
 
   // Carve the template footprints down to the floor.
   const carve = (p: Point, r: number): void => {
@@ -222,15 +252,23 @@ function buildDraft(
   carve(grove, BELL_GROVE.clearing);
   carve(pen, REINDEER_PEN.clearing);
 
-  const pond = pickPond(pois, fixed, [groveAngle, penAngle, ...houseAngles]);
+  // The glade is wide: its edges count as taken too.
+  const gladeEdges = [-0.6, 0.6].map((d) => houseAngles[LONE_HOUSE] + d);
+  const pond = pickPond(pois, fixed, [groveAngle, penAngle, ...houseAngles, ...gladeEdges]);
   if (pond) carve(pond, pond.r + 0.6);
+  const gladeTiles = carveGlade(grid, levels, glade, houses[LONE_HOUSE]);
 
   // roads: cheapest paths from each place to the tree; plateaus on the way are cut through.
   const penGate = place(pen, { x: 0, z: REINDEER_PEN.radius + 1.1 });
   const groveFront = place(grove, { x: 0, z: BELL_GROVE.ringDistance + 0.4 });
   const targets = [...houses.map((h) => h.door), groveFront, penGate];
   for (const t of targets) {
-    const path = cheapestPath(grid, levels, t, { x: 0, z: 0 });
+    // Never through the forest wall, and around the glade's trees rather than under them.
+    const path = cheapestPath(grid, levels, t, { x: 0, z: 0 }, (i) => {
+      if (gladeTiles.wall.has(i)) return 1000;
+      const c = centre(i);
+      return glade.trees.some((o) => dist(o, c) < 1.1) ? 6 : 0;
+    });
     for (const i of path) {
       levels[i] = 0;
       const c = centre(i);
@@ -295,8 +333,17 @@ function buildDraft(
   const reindeer: Facing = { x: pen.x, z: pen.z, rotY: pen.rotY };
   obstacles.push({ x: pen.x, z: pen.z, r: 0.55 });
   protect(penGate);
+  // The elf walks round every spruce: the bell stone or a fence must not stand against one.
+  for (const spot of [glade.centre, ...glade.trees]) {
+    if (obstacles.some((o) => dist(o, spot) < o.r + GLADE_GAP)) {
+      throw new GenError('the glade is crowded');
+    }
+  }
+  for (const o of [...shutGlade(glade), glade.centre]) protect(o);
 
-  const reach = reachable(grid, passableMask(grid, obstacles), SPAWN);
+  // As if the way to the lone house were shut: no present ever lies or rolls behind it.
+  const reach = reachable(grid, passableMask(grid, [...obstacles, ...shutGlade(glade)]), SPAWN);
+  for (const i of gladeTiles.open) reach[i] = 0;
   const presentSpots = pickPresentSpots(grid, forest, reach, rng.fork('presents'), groveAngle, [
     ...houses,
     ...lamps,
@@ -316,6 +363,7 @@ function buildDraft(
     pen: { ...pen, radius: REINDEER_PEN.radius },
     reindeer,
     pond,
+    glade,
   };
 
   // props: forest, rocks at the cliff feet, small things.
@@ -333,6 +381,7 @@ function buildDraft(
     trees: [],
     props: [...fences],
     sites,
+    gladeTiles,
     decor: new Set(),
   };
   draft.rocks = placeRocks(draft, createRng(seed).fork('rocks'));
@@ -348,16 +397,95 @@ function polarFacing(a: number, d: number): Facing {
   return { x, z, rotY: facingCentre(x, z) };
 }
 
+/** Index of the house behind the glade in the house list. */
+const LONE_HOUSE = 0;
+
+/** The lone house first (its glade is the widest thing to fit), then two in the village. */
 function pickHouseAngles(rng: Rng, siteAngles: readonly number[]): [number, number, number] {
   const candidates = rng.shuffle(Array.from({ length: 36 }, (_, k) => (k / 36) * Math.PI * 2));
-  const out: number[] = [];
-  for (const a of candidates) {
-    if (siteAngles.some((s) => angleGap(a, s) < VILLAGE.siteSpacing)) continue;
-    if (out.some((h) => angleGap(a, h) < VILLAGE.houseSpacing)) continue;
-    out.push(a);
-    if (out.length === 3) return [out[0], out[1], out[2]] as [number, number, number];
+  const clear = (a: number, others: readonly number[], gap: number): boolean =>
+    others.every((o) => angleGap(a, o) >= gap);
+  for (const lone of candidates) {
+    if (!clear(lone, siteAngles, GLADE.siteSpacing)) continue;
+    const near = candidates.filter(
+      (a) => clear(a, siteAngles, VILLAGE.siteSpacing) && clear(a, [lone], GLADE.houseSpacing),
+    );
+    for (const a of near) {
+      const b = near.find((o) => angleGap(a, o) >= VILLAGE.houseSpacing);
+      if (b !== undefined) return [lone, a, b];
+    }
   }
   throw new GenError('no room for three houses');
+}
+
+function layGlade(angle: number): Glade {
+  const site = polarFacing(angle, GLADE.barrierDistance);
+  const { half, step, r } = GLADE.barrier;
+  const n = Math.round((half * 2) / step);
+  return {
+    ...site,
+    house: LONE_HOUSE,
+    barrier: Array.from({ length: n + 1 }, (_, k) => ({
+      ...place(site, { x: -half + k * step, z: 0 }),
+      r,
+    })),
+    trees: GLADE.trees.map((t) => ({ ...place(site, t), r: GLADE.treeRadius })),
+    centre: place(site, GLADE.centre),
+  };
+}
+
+/** What trukdis #15 adds: the shut way and its spruces. */
+function shutGlade(glade: Glade): Obstacle[] {
+  return [...glade.barrier, ...glade.trees];
+}
+
+/**
+ * Levels the glade, the way in and the lone house's yard, and raises a wooded wall around the
+ * yard, so the only way in leads over the barrier's line.
+ */
+function carveGlade(
+  grid: TileGrid,
+  levels: Uint8Array,
+  glade: Glade,
+  house: House | undefined,
+): GladeTiles {
+  if (!house) throw new GenError('no lone house');
+  const open = new Set<number>();
+  const wall = new Set<number>();
+  const view = new Set<number>();
+  const yard = new Set<number>();
+  const c = Math.cos(glade.rotY);
+  const s = Math.sin(glade.rotY);
+  const tiles = grid.indices().map((i) => {
+    const p = grid.pos(i);
+    const w = grid.tileCenter(p.x, p.z);
+    const dx = w.x - glade.x;
+    const dz = w.z - glade.z;
+    // Inverse of templates.place: the tile's centre in the glade's own frame.
+    return { i, w, x: dx * c - dz * s, z: dx * s + dz * c };
+  });
+  for (const t of tiles) {
+    const way = Math.abs(t.x) <= GLADE.wayHalf && t.z <= GLADE.wayFront && t.z >= -GLADE.wayBack;
+    if (way || dist(t.w, house) <= 2.2 || dist(t.w, house.door) <= 1.2) yard.add(t.i);
+  }
+  const yardTiles = tiles.filter((t) => yard.has(t.i));
+  for (const t of tiles) {
+    if (yard.has(t.i)) {
+      open.add(t.i);
+      continue;
+    }
+    if (Math.abs(t.x) <= 5.2 && t.z > 0.45 && t.z <= 4.8) view.add(t.i);
+    if (t.z <= 0.45 && yardTiles.some((y) => dist(y.w, t.w) < 1.6)) wall.add(t.i);
+    else if (
+      dist(t.w, glade.centre) <= GLADE.clearing ||
+      glade.trees.some((o) => dist(o, t.w) <= GLADE.treeClearing)
+    ) {
+      open.add(t.i);
+    }
+  }
+  for (const i of open) levels[i] = 0;
+  for (const i of wall) levels[i] = Math.max(1, levels[i] ?? 0);
+  return { open, wall, view };
 }
 
 function pickPond(
@@ -435,6 +563,20 @@ function placeForest(d: WorldDraft, rng: Rng, clearings: readonly Point[]): void
     const c = grid.tileCenter(p.x, p.z);
     const level = levels[i] ?? 0;
     const r = Math.hypot(c.x, c.z);
+    if (d.gladeTiles.wall.has(i)) {
+      // The wall: trees close together, low enough to see the lone house over them.
+      for (const side of [-1, 1]) {
+        d.trees.push({
+          x: c.x + side * rng.range(0.15, 0.3),
+          z: c.z + rng.range(-0.3, 0.3),
+          variant: rng.int(0, 1) as FirVariant,
+          scale: rng.range(0.75, 0.95),
+          rotY: rng.range(0, Math.PI * 2),
+        });
+      }
+      continue;
+    }
+    if (d.gladeTiles.view.has(i)) continue;
     if (level > 0) {
       // Wooded plateaus: at least one fir per tile, sometimes a small one beside it.
       const n = rng.chance(0.35) ? 2 : rng.chance(0.85) ? 1 : 0;
@@ -451,6 +593,7 @@ function placeForest(d: WorldDraft, rng: Rng, clearings: readonly Point[]): void
     }
     if (grid.has(i, TileFlag.Road) || grid.has(i, TileFlag.Ice) || d.protectedTiles.has(i))
       continue;
+    if (d.gladeTiles.open.has(i)) continue;
     if (r < VILLAGE.plazaRadius + 1.2 || r > grid.radius - 0.8) continue;
     if ((forest[i] ?? 0) < 0.52 || !rng.chance(0.55)) continue;
     const x = c.x + rng.range(-0.3, 0.3);
@@ -526,7 +669,12 @@ function placeRocks(d: WorldDraft, rng: Rng): Rock[] {
     d.sites.pen,
   ];
   const rocks: Rock[] = [];
+  const glade = [...d.gladeTiles.open].map((i) => {
+    const p = grid.pos(i);
+    return grid.tileCenter(p.x, p.z);
+  });
   const fits = (x: number, z: number, r: number, loose: number): boolean =>
+    glade.every((g) => dist(g, { x, z }) >= r + 0.7) &&
     !nearRoad(grid, x, z, r - 0.4 - loose) &&
     keep.every((k) => dist(k, { x, z }) >= r + 0.9 - loose) &&
     d.houses.every((hh) => dist(hh, { x, z }) >= r + 2.2) &&
@@ -561,7 +709,7 @@ function placeRocks(d: WorldDraft, rng: Rng): Rock[] {
       const area = floorTiles(c.x, c.z, r);
       if (!area) continue;
       const cut = area.filter((t) => !grid.has(t, TileFlag.Walkable));
-      if (cut.some((t) => d.protectedTiles.has(t))) continue;
+      if (cut.some((t) => d.protectedTiles.has(t) || d.gladeTiles.wall.has(t))) continue;
       if (!best || cut.length < best.cut.length) best = { x: c.x, z: c.z, cut };
     }
     if (!best) break;
@@ -618,6 +766,7 @@ function placeProps(d: WorldDraft, rng: Rng, pen: Facing): void {
     const x = c.x + rng.range(-0.3, 0.3);
     const z = c.z + rng.range(-0.3, 0.3);
     if (Math.hypot(x, z) < 4 || d.protectedTiles.has(i) || nearRoad(d.grid, x, z, 0.6)) continue;
+    if (d.gladeTiles.open.has(i)) continue;
     if (keep.some((k) => dist(k, { x, z }) < 1.6)) continue;
     if (!d.obstacles.every((o) => dist(o, { x, z }) >= o.r + 0.9)) continue;
     const kind = rng.chance(0.55) ? 'stump' : 'boulder';
@@ -630,7 +779,11 @@ function placeProps(d: WorldDraft, rng: Rng, pen: Facing): void {
   }
 }
 
-/** Flood fill from the spawn: every goal place must be reachable and the plaza clear. */
+/**
+ * Flood fill from the spawn: every goal place must be reachable and the plaza clear. With the
+ * glade shut (trukdis #15) its spruces and everything but the lone house still are; that house
+ * is not.
+ */
 export function validate(
   d: Pick<WorldDraft, 'grid' | 'obstacles' | 'spawn' | 'sites' | 'houses'>,
 ): boolean {
@@ -638,6 +791,10 @@ export function validate(
   const passable = passableMask(grid, d.obstacles);
   const reach = reachable(grid, passable, d.spawn);
   if (!reach[grid.worldToIndex(d.spawn.x, d.spawn.z)]) return false;
+  const { glade } = sites;
+  const lone = d.houses[glade.house];
+  const shut = reachable(grid, passableMask(grid, [...d.obstacles, ...shutGlade(glade)]), d.spawn);
+  if (!lone || canReach(grid, shut, lone.door, LONE_REACH)) return false;
   const must: [Point, number][] = [
     ...d.houses.map((h): [Point, number] => [h.door, REACH_RADIUS]),
     ...sites.lamps.map((l): [Point, number] => [l, REACH_RADIUS]),
@@ -649,5 +806,10 @@ export function validate(
     [place(sites.pen, { x: 0, z: REINDEER_PEN.radius + 1.1 }), REACH_RADIUS],
     ...sites.presentSpots.map((p): [Point, number] => [p, 0.6]),
   ];
-  return must.every(([p, r]) => canReach(grid, reach, p, r));
+  return (
+    must.every(([p, r]) => canReach(grid, reach, p, r)) &&
+    must.every(([p, r]) => p === lone.door || canReach(grid, shut, p, r)) &&
+    // From beside each spruce, close enough to touch it.
+    glade.trees.every((t) => canReach(grid, shut, t, t.r + 0.7))
+  );
 }

@@ -1,10 +1,14 @@
 import { test } from '@playwright/test';
-import { repeatTrees } from './trukdis-15';
+import { solveGlade } from './trukdis-15';
 
-test('#15 Užburtos eglės: watch the spruces, touch them in order with Space', async ({ page }) => {
-  await repeatTrees(
-    page,
-    (name) => page.getByRole('button', { name }).click(),
-    () => page.keyboard.press('Space'),
-  );
+test('#15 Užburtos eglės: the glade is found, left, watched twice and solved with the keyboard', async ({
+  page,
+}) => {
+  test.slow();
+  await solveGlade(page, {
+    tap: (target) => target.click(),
+    act: () => page.keyboard.press('Space'),
+    replay: () => page.keyboard.press('KeyR'),
+    leave: () => page.keyboard.press('Escape'),
+  });
 });

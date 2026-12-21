@@ -83,6 +83,10 @@ vėjas, žiburys ir kritimas. Tiltų, lentų, trapaus ledo, rakto, vartų ir lai
 įrašai iš `art/audio/cc0/` (autoriai ir šaltiniai – `art/audio/cc0/LICENSE.md`); juos sumaišo
 `python3 art/audio/foley.py`.
 
+Užburtų eglių modeliai (`art/blender/kit.py`, trukdis #15): keturios eglės su girliandomis ir
+simboliais viršūnėse, susipynusių šakų užtvara ir spyna su trimis kristalais. Jų natos – ežerų rašto
+`star-0`, `star-1`, `star-3`, `star-4`, klaida – `star-melt`, atvėrimas – `gate-unlock`.
+
 Ežerų modeliai (`art/blender/kit.py`): įtrūkimai seka ledo luito paviršių, o valtis turi smailų
 priekį, irklą ir prie korpuso prišalusias atplaišas vietoj stačiakampio ledo pagrindo.
 
