@@ -196,6 +196,161 @@ canvas {
   display: none;
 }
 
+/* What somebody in the globe says: big, at the bottom, over the picture. */
+.hud-lines {
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(2.2rem, 11dvh, 6.5rem) + 0.8rem + env(safe-area-inset-bottom));
+  width: min(46rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+}
+
+.hud-line {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.35rem 1.1rem;
+  border-radius: 0.6rem;
+  background: rgb(13 20 48 / 62%);
+  color: var(--snow);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Buttons a rule adds (watch again, leave, skip): bottom left, off the action button's side. */
+.hud-buttons {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.hud-button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid rgb(244 247 251 / 55%);
+  border-radius: 999px;
+  background: rgb(13 20 48 / 72%);
+  color: var(--snow);
+  font: inherit;
+  font-weight: 700;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud-button:hover,
+.hud-button:focus-visible {
+  background: rgb(200 50 60 / 85%);
+}
+
+.hud-button kbd {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid rgb(244 247 251 / 70%);
+  border-radius: 0.3rem;
+  font: inherit;
+  font-size: 0.8em;
+}
+
+@media (pointer: coarse) {
+  .hud-button kbd {
+    display: none;
+  }
+}
+
+/* A rule has the stage (src/sim/stage.ts): the boxes step aside, so nothing covers the picture. */
+#app[data-stage] :is(.hud-curses, .hud-goal-box, .curse-card, .hud-toasts, .hud-bells) {
+  display: none;
+}
+
+#app[data-stage] .hud-indicators {
+  top: max(1rem, env(safe-area-inset-top));
+}
+
+#app[data-stage] .touch-rotate {
+  visibility: hidden;
+}
+
+/* A scene: cinema bars, and nothing to touch but its own buttons. */
+#app[data-stage='scene'] :is(.touch-controls, .hud-prompt, .pause-toggle, .fullscreen-toggle) {
+  visibility: hidden;
+}
+
+.hud::before,
+.hud::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: clamp(2.2rem, 11dvh, 6.5rem);
+  background: #02030a;
+  transition: transform 0.6s ease-out;
+}
+
+.hud::before {
+  top: 0;
+  transform: translateY(-100%);
+}
+
+.hud::after {
+  bottom: 0;
+  transform: translateY(100%);
+}
+
+#app[data-stage='scene'] .hud::before,
+#app[data-stage='scene'] .hud::after {
+  transform: none;
+}
+
+#app[data-stage='scene'] .hud-buttons {
+  z-index: 1;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(max(0.4rem, clamp(2.2rem, 11dvh, 6.5rem) / 2 - 22px) + env(safe-area-inset-bottom));
+  left: auto;
+}
+
+/* On phones the thumb's stick rests bottom left: the buttons go under the title pill instead. */
+@media (pointer: coarse) {
+  #app[data-stage]:not([data-stage='scene']) .hud-buttons {
+    top: calc(max(1rem, env(safe-area-inset-top)) + 3rem);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    justify-content: center;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 500px) {
+  /* No height to spare in the middle: a column at the left edge, clear of the spruces. */
+  #app[data-stage]:not([data-stage='scene']) .hud-buttons {
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
+    right: auto;
+    left: max(0.75rem, env(safe-area-inset-left));
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-height: 500px) {
+  .hud-lines {
+    bottom: calc(2.6rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud::before,
+  .hud::after {
+    transition: none;
+  }
+}
+
 /* Goals, shards, prompt and toasts (src/ui/goalHud.ts): top left under the fullscreen button. */
 .goal-hud {
   position: absolute;

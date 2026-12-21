@@ -99,7 +99,9 @@ export class ShakeDirector {
     const goals = this.sim.goals;
     if (this.phase === 'idle') {
       const next = this.thresholds[this.count];
-      if (goals && !goals.complete && next !== undefined && goals.cheer >= next) this.begin();
+      // A scene or a puzzle is not interrupted: the shake comes right after it.
+      if (!this.sim.stage && goals && !goals.complete && next !== undefined && goals.cheer >= next)
+        this.begin();
     } else if (this.phase === 'warn') {
       this.t += TICK;
       this.grinch = Math.min(1, this.t / SHAKE_WARN);

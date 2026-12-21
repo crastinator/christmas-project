@@ -13,6 +13,9 @@ Vienas aplankas kiekvienam kasdieniam trukdžiui: `NN-pavadinimas/` (pvz. `01-kl
 - `setup(ctx)` viską registruoja per `ctx` (stat'ų modifikatoriai, zonos, `onTick`, `own`, vaizdo
   vietos; vėliau – purtymo įvykiai / trigeriai, įvesties transformacijos, kabliukai). Reljefo /
   išdėstymo pakeitimai – per `worldGen` kabliukus (jie vyksta prieš pasiekiamumo patikrą).
+- Kat-scena ar galvosūkis, kurio niekas neturi pertraukti – `ctx.stage` (`src/sim/stage.ts`): kitos
+  taisyklės ir purtymai laukia. `take` gali grąžinti `false` (vyksta purtymas, elfas apsvaigęs) –
+  bandyk kitą žingsnį.
 - Aplanko failai: `index.ts`, nebūtinas `logic.ts` (gryna, testuojama logika), `view.ts`
   (pateikimas, tik per `ctx.view`, kurio testuose nėra), `*.test.ts`.
 

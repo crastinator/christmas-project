@@ -35,6 +35,8 @@ async function enchanted(variant: 0 | 1 | 2) {
       return () => o.removeFromParent();
     },
     addIndicator: () => () => undefined,
+    addButton: () => () => undefined,
+    addShot: () => () => undefined,
     lowDetail: () => false,
     hideTree: (index) => {
       trees.push(index);
