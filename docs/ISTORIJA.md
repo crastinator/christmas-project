@@ -149,6 +149,32 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   kalėdinę ar advento melodiją (įrašas CC0 / CC-BY arba mūsų pačių). Jei skamba prastai ar
   nerandame licencijos – bet kokia CC0 muzikinės dėžutės melodija.
 
+### Kat-scenos (2026-12-21)
+
+- **Forma (K25 išspręsta).** Istoriją pasakoja 3D kat-scenos žaidimo variklyje: tie patys low-poly
+  modeliai (Blender skriptai), kamera juda tarp kadrų, apačioje rašomi lietuviški subtitrai.
+  Laikinos drobės iliustracijos (`src/ui/memoryScene.ts`) lieka, kol jas po vieną pakeis
+  kat-scenos, kad žaidimą visada būtų galima pereiti nuo pradžios iki galo. Prisiminimai bus
+  rodomi savo, pageltusiame „prisiminimų gaublyje“.
+- **Kanonas nesikeičia.** Kat-scenos parodo jau priimtą 50 metų paslaptį (K3), naujos istorijos
+  nekuriame.
+- **Iš viso šešios:** prologas, prisiminimai I–IV ir finalas. Pirmiausia prologas, toliau – kai
+  formatas pasiteisins. Trukmė: prologas ir finalas 30–45 s, prisiminimai 15–25 s.
+- **Prologas** filmuojamas pačiame kambaryje. Žvaigždė už lango įtrūksta ir užgęsta, 12 šukių
+  ketvirtimis įskrenda į gaublius ant palangės. Už stiklo praslenka didžiulė žalia ranka, ant
+  stalo lieka raštelis „– G.“. Tuščia Senelio vieta, laikrodis. Šiaudinukas ant palangės pakelia
+  žibintą ir įšoka į pirmą gaublį. Prologas automatiškai rodomas vieną kartą, paspaudus pirmą
+  „Žaisti“, kai nė vienas gaublys dar neįveiktas. Grinčas matomas tik iš dalies (K14), Senelis –
+  ne.
+- **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
+  į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
+  meniu skiltyje „Istorija“.
+- **Garsas be įgarsinimo.** Kol kas – subtitrai, muzikinė dėžutė ir savi sintezuoti efektai.
+  Kat-scenos aprašomos laiko juosta su žymėmis, todėl įgarsinimą vėliau bus galima pridėti
+  nekeičiant scenų.
+- **Telefone** kiekvienas kadras turi atskirą kameros padėtį portretui ir gulsčiam ekranui. Su
+  `prefers-reduced-motion` kadrai keičiasi išblukimu, kamera neskrenda.
+
 ### Dokumentacija
 
 - **Obsidian vault'as (K19).** `lore/` repozitorijos šaknyje – kūrėjams patogios pastabos
@@ -158,9 +184,6 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 
 ## Dar neišspręsta
 
-- **Prisiminimų scenų forma (K25).** 2D iliustracijos, „nuotraukos“ ar 3D scenos – nuspręsime
-  šlifavimo etape. Kol kas (12-04) – laikina 2D iliustracija, piešiama drobėje
-  (`src/ui/memoryScene.ts`), ir 3 eilutės i18n raktuose `memory.forest.*`.
 - Ar Kalėdų Senelis matomas žaidime (kambaryje, finale).
 
 ## Juodraštis: 50 metų paslaptis (K3, priimta kaip kryptis)

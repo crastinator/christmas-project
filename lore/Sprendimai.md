@@ -22,8 +22,20 @@ Ką nusprendėme brainstorm'e ir kodėl. Agentams skirta techninė santrauka –
 - **Bibliotekos:** postprocessing, Rapier, GSAP, three.quarks, N8AO – tik kur tinka, kai prireikia.
 - **Šis vault'as:** žmonėms; `docs/` – agentams.
 
+## 2026-12-21
+
+- **Kat-scenos žaidimo variklyje.** Tos pačios low-poly figūros, judanti kamera, subtitrai.
+  Stilius toks pat kaip žaidimo, o Grinčas lieka mūsų. Drobės paveikslėliai buvo tik laikini.
+- **Šešios scenos:** prologas, keturi prisiminimai, finalas. Pirmas – prologas: be jo žaidimas
+  prasideda iš niekur.
+- **Prologas kambaryje:** žvaigždė sudūžta, šukės įskrenda į gaublius, už lango – Grinčo ranka,
+  ant stalo – raštelis, Šiaudinukas įšoka į pirmą gaublį. Rodomas vieną kartą, prieš pirmą
+  gaublį.
+- **Praleisti ir peržiūrėti.** „Praleisti“ arba Esc, matytos scenos – meniu skiltyje „Istorija“.
+- **Įgarsinimo kol kas nėra**, tik subtitrai. Scenos turi laiko žymes, todėl balsą bus galima
+  pridėti vėliau.
+
 ## Dar neišspręsta
 
-- Prisiminimų scenų forma: 2D iliustracijos, „nuotraukos“ ar 3D scenos.
 - Lietuviška liaudies melodija meniu – pabandysim, jei skambės gerai.
 - Ar Kalėdų Senelis matomas žaidime.
