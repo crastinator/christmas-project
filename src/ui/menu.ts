@@ -13,8 +13,18 @@ const vibrationMessages: Record<VibrationResult, StringKey> = {
   unsupported: 'menu.vibrationUnsupported',
 };
 
+/** One scene in the „Istorija“ list. */
+export interface StoryEntry {
+  title: StringKey;
+  /** Seen already; the rest are listed but locked, so the player sees there is more. */
+  seen: boolean;
+  watch(): void;
+}
+
 export interface MenuHandlers {
   onPlay(): void;
+  /** The scenes of the story, in order (prologue, memories). */
+  story(): StoryEntry[];
   /** The catalogue's „Išbandyti“: globe 1 with only this curse. */
   onTryCurse(id: string): void;
   volume: number;
@@ -57,6 +67,7 @@ export class Menu {
     tagline.textContent = t('game.tagline');
     this.play = button(t('menu.play'), 'primary');
     const catalog = button(t('menu.curses'));
+    const story = button(t('menu.story'));
     const about = button(t('menu.about'));
     const hint = el('p', 'hint');
     hint.textContent = t('menu.globeHint');
@@ -64,7 +75,10 @@ export class Menu {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     controls.textContent = t(coarse ? 'menu.controlsTouch' : 'menu.controls');
     const nav = el('nav', 'menu-buttons');
-    nav.append(this.play, catalog, about);
+    // „Istorija“ and „Apie“ share a row, so the card is no taller on short phones.
+    const pair = el('div', 'menu-pair');
+    pair.append(story, about);
+    nav.append(this.play, catalog, pair);
     const feedback = el('div', 'menu-feedback');
     feedback.append(volumeSlider(handlers.volume, handlers.onVolume));
     // An icon keeps the settings row on one line on short landscape phones.
@@ -105,6 +119,9 @@ export class Menu {
     });
     catalog.addEventListener('click', () => {
       this.openCatalog();
+    });
+    story.addEventListener('click', () => {
+      this.openStory();
     });
     about.addEventListener('click', () => {
       this.openAbout();
@@ -192,6 +209,32 @@ export class Menu {
       list.append(li);
     }
     this.openPanel(t('menu.curses'), t('menu.cursesIntro'), list);
+  }
+
+  openStory(): void {
+    const list = el('ul', 'story-list');
+    for (const entry of this.handlers.story()) {
+      const li = el('li');
+      const name = el('span');
+      name.textContent = t(entry.title);
+      li.append(name);
+      if (entry.seen) {
+        const watch = button(t('menu.storyWatch'));
+        watch.setAttribute('aria-label', `${t('menu.storyWatch')}: ${t(entry.title)}`);
+        watch.addEventListener('click', () => {
+          this.closePanel();
+          entry.watch();
+        });
+        li.append(watch);
+      } else {
+        li.classList.add('locked');
+        const locked = el('span', 'story-locked');
+        locked.textContent = t('menu.storyLocked');
+        li.append(locked);
+      }
+      list.append(li);
+    }
+    this.openPanel(t('menu.story'), t('menu.storyIntro'), list);
   }
 
   openAbout(): void {

@@ -5,7 +5,10 @@ import { createRng } from '../core/rng';
 import { GLOBES, nextGlobe, type GlobeTheme } from '../globe/defs';
 import { GlobeView } from '../globe/globeView';
 import { t } from '../i18n';
-import type { Kit, Models } from '../render/kit';
+import type { ElfModel, Kit, Models } from '../render/kit';
+import { P as PROLOGUE_AT } from '../cutscene/prologue';
+import type { CameraFrame } from '../cutscene/timeline';
+import { PrologueStage } from './prologueStage';
 import type { PostFx } from '../render/postFx';
 import { PALETTE } from '../render/palette';
 import { softDotTexture } from '../render/softDot';
@@ -118,7 +121,14 @@ export class RoomView {
   private hourHand: THREE.Object3D | null = null;
   private minuteHand: THREE.Object3D | null = null;
   private time = 0;
-  private fly: { path: FlyInPath | null; p: number; duration: number; dir: 1 | -1 } | null = null;
+  private fly: {
+    path: FlyInPath | null;
+    p: number;
+    duration: number;
+    dir: 1 | -1;
+    /** Reduced motion: where the camera waits while the snow covers it. */
+    hold: CameraPose | null;
+  } | null = null;
   /** Shards flying from a completed globe to the star's place in the sky. */
   private celebration: {
     shards: THREE.Object3D[];
@@ -135,6 +145,12 @@ export class RoomView {
   private hour = CLOCK_START_HOUR;
   private starGlow = 0;
   private kitRef: Kit | null = null;
+  private elfModel: ElfModel | null = null;
+  /** Where the Guiding Star burned: a dashed outline once it is gone. */
+  private ghost: THREE.Line | null = null;
+  private prologue: PrologueStage | null = null;
+  /** A cutscene holds the camera; null = the room shot or the fly-in. */
+  private cutsceneCamera: CameraPose | null = null;
   private readonly pose: CameraPose = {
     position: new THREE.Vector3(),
     target: new THREE.Vector3(),
@@ -169,7 +185,8 @@ export class RoomView {
   }
 
   async load(url: string, models: Promise<Models>): Promise<void> {
-    const [gltf, { kit }] = await Promise.all([new GLTFLoader().loadAsync(url), models]);
+    const [gltf, { kit, elf }] = await Promise.all([new GLTFLoader().loadAsync(url), models]);
+    this.elfModel = elf;
     const room = gltf.scene;
     this.scene.add(room);
     room.updateMatrixWorld(true);
@@ -301,7 +318,7 @@ export class RoomView {
   }
 
   pick(ndcX: number, ndcY: number): RoomPick | null {
-    if (!this.loaded || this.fly) return null;
+    if (!this.loaded || this.fly || this.cutsceneCamera) return null;
     this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
     const found = this.raycaster.intersectObjects(
       this.hits.map((h) => h.object),
@@ -317,7 +334,7 @@ export class RoomView {
   /** Keep exact hits first; a missed fingertip gets a small radius around narrow toys. */
   pickTouch(x: number, y: number, width: number, height: number): RoomPick | null {
     const direct = this.pick(x, y);
-    if (direct || !this.loaded || this.fly) return direct;
+    if (direct || !this.loaded || this.fly || this.cutsceneCamera) return direct;
     return nearbyTouchHit(x, y, width, height, (nx, ny) => {
       const near = this.pick(nx, ny);
       return near?.kind === 'toy' ? near : null;
@@ -340,16 +357,85 @@ export class RoomView {
     return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
   }
 
+  /**
+   * Into a globe from the room shot, or, after a cutscene, from where its last shot left the
+   * camera (the prologue ends beside the first globe).
+   */
   beginFlyIn(index: number, reducedMotion: boolean): void {
     const g = this.globes[index];
+    const start = this.cutsceneCamera ?? this.currentShot();
+    this.cutsceneCamera = null;
     this.highlight(null);
     this.openCurtains();
     this.fly = {
-      path: g && !reducedMotion ? createFlyInPath(this.currentShot(), g.center(), g.radius) : null,
+      path: g && !reducedMotion ? createFlyInPath(start, g.center(), g.radius) : null,
       p: 0,
       duration: reducedMotion || !g ? REDUCED_DURATION : FLY_IN_DURATION,
       dir: 1,
+      hold: start,
     };
+  }
+
+  /**
+   * Sets up the prologue's props in the room (src/room/prologueStage.ts). False until the room
+   * and the models have loaded; the caller then goes straight on without it.
+   */
+  startPrologue(firstCamera: THREE.Vector3): boolean {
+    if (!this.loaded || !this.kitRef || !this.elfModel) return false;
+    this.prologue?.dispose();
+    this.highlight(null);
+    this.openCurtains();
+    this.prologue = new PrologueStage(
+      this.scene,
+      this.kitRef,
+      this.elfModel,
+      this.globes,
+      STAR_PLACE,
+      firstCamera,
+    );
+    return true;
+  }
+
+  /** Poses the prologue at cutscene time `t`. */
+  updatePrologue(t: number, dt: number): void {
+    this.prologue?.update(t, dt);
+    // Until it bursts the star is whole, so neither its outline nor its regathered part shows.
+    const whole = this.prologue !== null && t < PROLOGUE_AT.shatter;
+    if (this.ghost) this.ghost.visible = !whole;
+    if (this.starFill && whole) this.starFill.visible = false;
+  }
+
+  /** Clears the prologue's props; the star shows the saved progress again. */
+  endPrologue(): void {
+    this.prologue?.dispose();
+    this.prologue = null;
+    if (this.ghost) this.ghost.visible = true;
+    this.updateStar(this.starGlow);
+  }
+
+  get prologueActive(): boolean {
+    return this.prologue !== null;
+  }
+
+  /** The cutscene's camera for this frame, or null to give the camera back to the room. */
+  setCutsceneCamera(frame: CameraFrame | null): void {
+    if (!frame) {
+      this.cutsceneCamera = null;
+      return;
+    }
+    this.cutsceneCamera ??= {
+      position: new THREE.Vector3(),
+      target: new THREE.Vector3(),
+      fov: BASE_FOV,
+    };
+    this.cutsceneCamera.position.copy(frame.position);
+    this.cutsceneCamera.target.copy(frame.target);
+    this.cutsceneCamera.fov = frame.fov;
+  }
+
+  /** Screen aspect, for fitting cutscene shots. */
+  get aspect(): number {
+    return this.screenAspect;
   }
 
   /** The fly-in backwards: out of the glass, back to the room shot, the snow clearing. */
@@ -361,6 +447,7 @@ export class RoomView {
       p: 1,
       duration: reducedMotion || !g ? REDUCED_DURATION : FLY_IN_DURATION,
       dir: -1,
+      hold: null,
     };
   }
 
@@ -486,10 +573,13 @@ export class RoomView {
         this.fly.path.pose(this.fly.p, this.pose);
         this.applyPose(this.pose.position, this.pose.target, this.pose.fov);
       } else {
-        // Reduced motion / room not loaded: stay on the room shot while the snow covers it.
-        const s = this.currentShot();
+        // Reduced motion / room not loaded: stay put while the snow covers it.
+        const s = this.fly.hold ?? this.currentShot();
         this.applyPose(s.position, s.target, s.fov);
       }
+    } else if (this.cutsceneCamera) {
+      const c = this.cutsceneCamera;
+      this.applyPose(c.position, c.target, c.fov);
     } else {
       const s = this.currentShot();
       this.applyPose(s.position, s.target, s.fov);
@@ -536,7 +626,7 @@ export class RoomView {
   }
 
   private applyInset(frameDt: number): void {
-    const goal = this.fly ? 0 : this.insetGoal;
+    const goal = this.fly || this.cutsceneCamera ? 0 : this.insetGoal;
     // Snap on the first frame so the room does not slide in on load.
     const k = this.insetApplied ? 1 - Math.exp(-6 * frameDt) : 1;
     this.insetApplied = true;
@@ -631,6 +721,7 @@ export class RoomView {
       }),
     );
     ghost.computeLineDistances();
+    this.ghost = ghost;
     ghost.position.copy(STAR_PLACE);
     this.scene.add(ghost);
     // The star filling in, shard by shard.

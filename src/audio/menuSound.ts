@@ -1,9 +1,12 @@
 import { Howl, Howler } from 'howler';
+import type { PrologueCue } from '../cutscene/prologue';
 import type { ToyCue } from '../room/toys';
 
 const FIRE = 0.34;
 const EMBERS = 0.028;
 const MUSIC = 0.16;
+/** The music box after the star goes out: quieter, but still there. */
+const MUSIC_DARK = 0.06;
 
 /** The room mix is presentation-only and only starts after a trusted player gesture. */
 export class MenuSound {
@@ -12,6 +15,8 @@ export class MenuSound {
   private readonly tick: Howl;
   private readonly effects: Record<ToyCue, Howl>;
   private readonly globe: Howl;
+  private readonly prologueCues: Partial<Record<PrologueCue, Howl>>;
+  private globeHits = 0;
   private activated = false;
   private inRoom = true;
   private fireOn = true;
@@ -37,6 +42,16 @@ export class MenuSound {
       clock: sound('clock-push', 0.43),
     };
     this.globe = sound('globe-enter', 0.28);
+    this.prologueCues = {
+      handRise: this.effects.grinch,
+      starCrack: sound('ice-crack', 0.5),
+      starShatter: sound('star-shatter', 0.75),
+      shardsIn: sound('shards-fly', 0.45),
+      globeHit: sound('shard', 0.3),
+      note: sound('paper', 0.6),
+      tick: this.tick,
+      lantern: sound('lamp', 0.45),
+    };
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
       this.startLoop(this.music, MUSIC);
@@ -77,6 +92,23 @@ export class MenuSound {
     }
     if (cue === 'grinch') this.play(this.effects.knock);
     this.play(this.effects[cue]);
+  }
+
+  /** A prologue moment (src/cutscene/prologue.ts); the music dims when the star goes out. */
+  prologue(cue: PrologueCue): void {
+    if (!this.inRoom) return;
+    if (cue === 'starShatter' && this.music.playing()) {
+      this.music.fade(this.music.volume(), MUSIC_DARK, 900);
+    }
+    const sound = this.prologueCues[cue];
+    // Each globe's shards land a step higher.
+    const rate = cue === 'globeHit' ? 0.9 + (this.globeHits++ % 4) * 0.08 : 1;
+    if (sound) this.play(sound, rate);
+  }
+
+  /** The music box back at its room volume (a replayed prologue that ends in the room). */
+  endPrologue(): void {
+    if (this.music.playing()) this.music.fade(this.music.volume(), MUSIC, 900);
   }
 
   clock(half: boolean | undefined): void {

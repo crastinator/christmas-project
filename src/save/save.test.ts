@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { emptySave, loadSave, parseSave, SAVE_KEY, storeSave, withCompleted } from './save';
+import {
+  emptySave,
+  loadSave,
+  parseSave,
+  readPrologueSeen,
+  SAVE_KEY,
+  shouldPlayPrologue,
+  storeSave,
+  withCompleted,
+  writePrologueSeen,
+} from './save';
 
 describe('save', () => {
   it('round-trips the completed globes', () => {
@@ -55,6 +65,43 @@ describe('save', () => {
     expect(loadSave(broken)).toEqual(emptySave());
     expect(() => {
       storeSave(emptySave(), broken);
+    }).not.toThrow();
+  });
+});
+
+describe('prologue', () => {
+  it('is remembered once seen, apart from the save', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    expect(readPrologueSeen(storage)).toBe(false);
+    writePrologueSeen(storage);
+    expect(readPrologueSeen(storage)).toBe(true);
+    expect(store.has(SAVE_KEY)).toBe(false);
+  });
+
+  it('plays by itself only before the first globe of a game not seen yet', () => {
+    expect(shouldPlayPrologue(emptySave(), false)).toBe(true);
+    expect(shouldPlayPrologue(emptySave(), true)).toBe(false);
+    expect(shouldPlayPrologue(withCompleted(emptySave(), 'forest'), false)).toBe(false);
+  });
+
+  it('survives storage that throws', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    expect(readPrologueSeen(broken)).toBe(false);
+    expect(() => {
+      writePrologueSeen(broken);
     }).not.toThrow();
   });
 });

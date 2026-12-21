@@ -62,9 +62,9 @@ describe('StateMachine', () => {
     sm.go('Paused');
     sm.go('TransitionOut');
     expect(sm.can('Sill')).toBe(true);
+    expect(sm.can('Memory')).toBe(false);
     sm.go('Menu');
     expect(sm.current).toBe('Menu');
-    expect(sm.can('Memory')).toBe(false);
   });
 
   it('a globe without a memory scene goes from the sill to the room', () => {
@@ -72,6 +72,23 @@ describe('StateMachine', () => {
     for (const s of ['TransitionIn', 'Playing', 'TransitionOut', 'Sill', 'Menu'] as const) {
       sm.go(s);
     }
+    expect(sm.current).toBe('Menu');
+  });
+
+  it('the prologue plays before the first fly-in', () => {
+    const sm = new StateMachine();
+    sm.go('Prologue');
+    expect(sm.can('Playing')).toBe(false);
+    sm.go('TransitionIn');
+    expect(sm.current).toBe('TransitionIn');
+  });
+
+  it('the story list replays the prologue or a memory and comes back to the room', () => {
+    const sm = new StateMachine();
+    sm.go('Prologue');
+    sm.go('Menu');
+    sm.go('Memory');
+    sm.go('Menu');
     expect(sm.current).toBe('Menu');
   });
 

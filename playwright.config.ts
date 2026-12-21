@@ -18,6 +18,17 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Every test starts with the prologue already seen, so „Žaisti“ flies straight into a globe;
+    // tests/e2e/prologue*.spec.ts start without it.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${port}`,
+          localStorage: [{ name: 'supurtytos-kaledos.prologue.v1', value: 'seen' }],
+        },
+      ],
+    },
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec/ },

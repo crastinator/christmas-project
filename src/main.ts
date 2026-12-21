@@ -6,8 +6,24 @@ import { MenuSound } from './audio/menuSound';
 import { DT, FixedLoop } from './core/loop';
 import { randomSeed } from './core/rng';
 import type { Models } from './render/kit';
-import { loadSave, storeSave, withCompleted } from './save/save';
-import { MEMORY_BRIDGES, MEMORY_FOREST, MEMORY_LAKES, MemoryScene } from './ui/memoryScene';
+import {
+  loadSave,
+  readPrologueSeen,
+  shouldPlayPrologue,
+  storeSave,
+  withCompleted,
+  writePrologueSeen,
+} from './save/save';
+import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
+import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
+import { CutsceneOverlay } from './ui/cutsceneOverlay';
+import {
+  MEMORY_BRIDGES,
+  MEMORY_FOREST,
+  MEMORY_LAKES,
+  MemoryScene,
+  type MemoryDef,
+} from './ui/memoryScene';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -223,6 +239,18 @@ function boot(app: HTMLElement): void {
       console.warn('Room model failed to load', err);
     });
   const memory = new MemoryScene(app);
+  /** A memory watched again from „Istorija“; null = the one for the globe just finished. */
+  let memoryReplay: MemoryDef | null = null;
+  const cutsceneOverlay = new CutsceneOverlay(app);
+  let prologue: CutscenePlayer<PrologueCue> | null = null;
+  /** The globe the prologue leads into; null = it was watched from „Istorija“. */
+  let prologueThen: number | null = null;
+  let prologueSeen = readPrologueSeen();
+  const cutsceneFrame: CameraFrame = {
+    position: new THREE.Vector3(),
+    target: new THREE.Vector3(),
+    fov: 50,
+  };
   /** Whether the run being left was finished (shards to the sky) or abandoned (straight back). */
   let leavingDone = false;
   const curtain = new SnowCurtain(app);
@@ -255,6 +283,13 @@ function boot(app: HTMLElement): void {
   /** Only the catalogue („Išbandyti“) passes a trial; every other way in is a normal run. */
   const startGlobe = (globe: number, trialId: string | null = pinnedTrial): void => {
     if (states.current !== 'Menu' || menu.panelOpen) return;
+    // The first way into a fresh game goes through the prologue; tests and trials do not.
+    const story = trialId === null && pinnedGlobe === null;
+    if (story && shouldPlayPrologue(save, prologueSeen) && playPrologue(globe)) return;
+    enterGlobe(globe, trialId);
+  };
+
+  const enterGlobe = (globe: number, trialId: string | null): void => {
     trial = trialId;
     // Every visit after the first starts a new run: a new world, goals from the start.
     if (runUsed || runTrial !== trial || runGlobe !== globe) sim = newRun(sim, globe);
@@ -263,6 +298,52 @@ function boot(app: HTMLElement): void {
     canvas.style.cursor = '';
     states.go('TransitionIn');
     room.beginFlyIn(globe, reducedMotion);
+  };
+
+  /**
+   * The prologue in the room (src/cutscene/prologue.ts), then into `thenGlobe`, or back to the
+   * menu when watched from „Istorija“. False when the room is not ready to stage it.
+   */
+  const playPrologue = (thenGlobe: number | null): boolean => {
+    if (states.current !== 'Menu') return false;
+    const first = PROLOGUE.shots[0]?.pose.position ?? [0, 1.5, 0];
+    if (!room.startPrologue(new THREE.Vector3(...first))) return false;
+    prologue = new CutscenePlayer(PROLOGUE, reducedMotion);
+    prologueThen = thenGlobe;
+    menu.hide();
+    canvas.style.cursor = '';
+    states.go('Prologue');
+    cutsceneOverlay.show(() => {
+      finishPrologue(true);
+    });
+    return true;
+  };
+
+  const finishPrologue = (skipped: boolean): void => {
+    if (!prologue || states.current !== 'Prologue') return;
+    if (skipped) prologue.skip();
+    prologue = null;
+    prologueSeen = true;
+    writePrologueSeen();
+    cutsceneOverlay.hide();
+    room.endPrologue();
+    // Skipped: the fly-in starts from the room shot, not from wherever the scene was.
+    if (skipped) room.setCutsceneCamera(null);
+    const globe = prologueThen;
+    prologueThen = null;
+    if (globe === null) {
+      room.setCutsceneCamera(null);
+      roomSound.endPrologue();
+      states.go('Menu');
+    } else enterGlobe(globe, null);
+  };
+
+  /** A memory watched again from „Istorija“. */
+  const replayMemory = (scene: MemoryDef): void => {
+    if (states.current !== 'Menu') return;
+    memoryReplay = scene;
+    menu.hide();
+    states.go('Memory');
   };
 
   /**
@@ -302,6 +383,22 @@ function boot(app: HTMLElement): void {
       onPlay: () => {
         startGlobe(pinnedGlobe ?? (pinnedTrial ? 0 : nextGlobe(save.completed)));
       },
+      story: () => [
+        {
+          title: 'story.prologue',
+          seen: prologueSeen,
+          watch: () => {
+            playPrologue(null);
+          },
+        },
+        ...MEMORIES.map((scene, i) => ({
+          title: scene.title,
+          seen: save.completed.includes(GLOBES[i]?.id ?? 'forest'),
+          watch: () => {
+            replayMemory(scene);
+          },
+        })),
+      ],
       onTryCurse: (id) => {
         startGlobe(0, id);
       },
@@ -452,9 +549,10 @@ function boot(app: HTMLElement): void {
     if (next === 'TransitionOut') roomSound.returnToRoom();
     if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
     if (next === 'Memory') {
-      const scene = MEMORIES[runGlobe];
+      const scene = memoryReplay ?? MEMORIES[runGlobe];
       if (scene) {
         memory.show(scene, () => {
+          memoryReplay = null;
           states.go('Menu');
         });
       }
@@ -552,6 +650,17 @@ function boot(app: HTMLElement): void {
       } else {
         roomDt += frameDt;
         // Behind the near-opaque memory card a few room frames a second are enough.
+        if (states.current === 'Prologue' && prologue) {
+          for (const cue of prologue.advance(frameDt)) roomSound.prologue(cue);
+          room.updatePrologue(prologue.time, frameDt);
+          room.setCutsceneCamera(prologue.camera(room.aspect, cutsceneFrame));
+          cutsceneOverlay.update({
+            line: prologue.line(),
+            lineProgress: prologue.lineProgress(),
+            blackout: prologue.blackout(),
+            note: prologue.time >= PROLOGUE_AT.note && prologue.time < PROLOGUE_AT.noteAway,
+          });
+        }
         if (states.current !== 'Memory' || roomDt >= MEMORY_ROOM_FRAME) {
           room.setRightInset(menu.cardInset());
           room.render(roomDt);
@@ -561,6 +670,7 @@ function boot(app: HTMLElement): void {
         if (states.current === 'Menu') roomSound.clock(room.clockHalf);
         curtain.set(room.curtain);
         flightAge += frameDt;
+        if (states.current === 'Prologue' && prologue?.done) finishPrologue(false);
         if (states.current === 'TransitionIn' && room.flyInDone && viewReady) {
           states.go('Playing');
         }
@@ -594,6 +704,13 @@ function boot(app: HTMLElement): void {
       },
       get flyProgress() {
         return room.flyProgress;
+      },
+      get prologueTime() {
+        return prologue?.time ?? null;
+      },
+      seekPrologue: (time) => {
+        if (!prologue) return;
+        for (const cue of prologue.seek(time)) roomSound.prologue(cue);
       },
       get roomReady() {
         return room.loaded;

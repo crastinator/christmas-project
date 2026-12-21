@@ -54,6 +54,35 @@ export function storeSave(
   return merged;
 }
 
+/**
+ * Whether the prologue has played. Its own key, not part of SaveData: a save written before the
+ * prologue existed stays valid, and a run with progress never plays it unasked.
+ */
+export const PROLOGUE_KEY = 'supurtytos-kaledos.prologue.v1';
+
+export function readPrologueSeen(
+  storage: Pick<Storage, 'getItem'> | null = safeStorage(),
+): boolean {
+  try {
+    return storage?.getItem(PROLOGUE_KEY) === 'seen';
+  } catch {
+    return false;
+  }
+}
+
+export function writePrologueSeen(storage: Pick<Storage, 'setItem'> | null = safeStorage()): void {
+  try {
+    storage?.setItem(PROLOGUE_KEY, 'seen');
+  } catch {
+    // Private mode or full storage: it is still seen for this page.
+  }
+}
+
+/** The prologue plays by itself once, before the first globe of a fresh game. */
+export function shouldPlayPrologue(save: SaveData, seen: boolean): boolean {
+  return !seen && save.completed.length === 0;
+}
+
 function safeStorage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;

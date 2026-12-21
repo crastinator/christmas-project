@@ -10,6 +10,10 @@ export interface TestApi {
   readonly roomReady: boolean;
   /** Fly-in / fly-out progress, 0 = room shot, 1 = in the globe; null when not flying. */
   readonly flyProgress: number | null;
+  /** Seconds into the prologue, null when it is not playing. */
+  readonly prologueTime: number | null;
+  /** Jumps the playing prologue to a time (its cues fire as in a fast-forward). */
+  seekPrologue(time: number): void;
   /** Page coordinates of a sill globe, for clicking it in tests. */
   globeScreenPos(index: number): { x: number; y: number } | null;
   /** Indices of the globes on the sill with a pulsing glow. */
