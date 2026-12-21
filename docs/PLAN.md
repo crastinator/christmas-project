@@ -96,7 +96,7 @@ Senelio rogės viename gaublyje.
 
 | Gaublys | Pavadinimas (juodraštis) | Spindulys (plytelės) | Tikslai              | Aktyvių prakeiksmų riba | Laikas   |
 | ------- | ------------------------ | -------------------- | -------------------- | ----------------------- | -------- |
-| 1       | Užburtas eglių miškas    | 11                   | 3 (vienas mokomasis) | 3                       | 5–7 min  |
+| 1       | Užburtas eglių miškas    | 12                   | 3 (vienas mokomasis) | 3                       | 5–7 min  |
 | 2       | Užšalę ežerai            | 13                   | 3                    | 4                       | 6–9 min  |
 | 3       | Griūvantys ledo tiltai   | 15                   | 3                    | 5                       | 7–9 min  |
 | 4       | Grinčo ola               | 15                   | 3 fiksuoti istorijai | 6                       | 8–10 min |
@@ -850,6 +850,11 @@ export interface RuleViewContext {
   // later: post-fx slots, camera modifiers, audio, particles, Grinch lines
 }
 ```
+
+Taisyklė gali užimti sceną (`ctx.stage.take('scene' | 'watch' | 'play')`, `src/sim/stage.ts`): kol jos
+neatlaisvina, kitos taisyklės įšaldytos (žingsniai, laikmačiai, įvesties transformacijos), purtymai
+neprasideda ir veikia tik jos veiksmai. Fiksuotą kadrą duoda `ctx.view.addShot`, mygtukus –
+`ctx.view.addButton`, repliką – `addIndicator` su `style: 'line'` (trukdis #15).
 
 Viskas, kas registruojama per `RuleContext`, sekama taisyklės `Disposer`, todėl **išvalymas
 automatinis**: taisyklę galima įjungti / išjungti gyvai iš derinimo skydelio ir ji neturi palikti

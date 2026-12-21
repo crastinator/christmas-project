@@ -8,7 +8,8 @@ import type { Action } from './actions';
 const ACTION_KEYS: Readonly<Record<string, Action>> = {
   KeyQ: 'rotateCamLeft',
   KeyE: 'rotateCamRight',
-  Escape: 'pause',
+  Escape: 'cancel',
+  KeyR: 'replay',
   KeyP: 'pause',
   Tab: 'toggleCurses',
 };

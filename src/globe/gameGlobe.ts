@@ -237,6 +237,11 @@ export class GameGlobe {
     (this.glassInner.material.uniforms as GlassUniforms).uFade.value = fade;
   }
 
+  /** 0..1: a rule's shot is on. The glass thins out, so its reflections do not lie over the shot. */
+  setClear(k: number): void {
+    this.glass.uOpacity.value = 1 - 0.85 * k;
+  }
+
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on;
   }

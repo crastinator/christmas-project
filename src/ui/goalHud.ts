@@ -1,5 +1,6 @@
 import { t, type StringKey } from '../i18n';
 import { MAX_HEARTS, type Simulation } from '../sim/simulation';
+import type { Interactable } from '../sim/interact';
 import { el } from './dom';
 
 /** Seconds a toast stays on screen. */
@@ -218,11 +219,16 @@ export class GoalHud {
     if (focus) {
       const keyHint = el('kbd');
       keyHint.textContent = t('act.keyHint');
-      this.prompt.replaceChildren(keyHint, document.createTextNode(` ${t(focus.verb)}`));
+      this.prompt.replaceChildren(keyHint, document.createTextNode(` ${actionLabel(focus)}`));
     } else if (shardWaiting) {
       this.prompt.textContent = `✦ ${t('hud.shardGo')}`;
     }
   }
+}
+
+/** „Paliesti ★“: the verb, and which of several things it means. */
+export function actionLabel(item: Interactable): string {
+  return item.icon ? `${t(item.verb)} ${item.icon}` : t(item.verb);
 }
 
 const SIZE_KEYS = ['bell.size0', 'bell.size1', 'bell.size2'] as const;

@@ -2,13 +2,14 @@ import type { Object3D } from 'three';
 import type { Rng } from '../core/rng';
 import type { EventHandler, EventKey, Events } from '../events/bus';
 import type { HookFn, HookKey } from '../events/hooks';
-import type { InputFrame, InputTransform } from '../input/actions';
+import type { Action, InputFrame, InputTransform } from '../input/actions';
 import type { StringKey } from '../i18n';
 import type { StatModifier } from '../stats/stats';
 import type { Zone, ZoneQuery, ZoneSpec } from '../zones/zones';
 import type { Obstacle, WorldData } from '../world/types';
 import type { Interactable } from '../sim/interact';
 import type { Prompt } from '../sim/prompt';
+import type { StageMode } from '../sim/stage';
 import type { SimClock } from '../sim/clock';
 import type { Scheduler } from '../sim/scheduler';
 
@@ -35,26 +36,59 @@ export interface HudIndicator {
   id: string;
   text: () => string;
   visible: () => boolean;
+  /** 'pill' (default) at the top of the screen, or a spoken 'line' at its bottom. */
+  style?: 'pill' | 'line';
+}
+
+/** A HUD button that presses `action`, for keyboard and touch players alike. */
+export interface HudButton {
+  id: string;
+  label: StringKey;
+  /** The key that does the same, shown to keyboard players. */
+  key: StringKey;
+  action: Action;
+  visible: () => boolean;
+}
+
+/** A fixed framing of the globe: everything within `width` × `height` metres stays in view. */
+export interface CameraShot {
+  /** What the camera looks at, world metres. */
+  x: number;
+  y: number;
+  z: number;
+  /** Where the camera stands around it (radians, as `InputFrame.camAzimuth`) and how high. */
+  azimuth: number;
+  elevation: number;
+  width: number;
+  height: number;
 }
 
 /** Presentation hooks; undefined in headless runs and tests. */
 export interface RuleViewContext {
   addToWorld(obj: Object3D): void;
   addIndicator(ind: HudIndicator): void;
+  addButton(button: HudButton): void;
   onFrame(fn: (alpha: number) => void): void;
   /** True on the Low graphics profile: leave out particles that only decorate. */
   lowDetail(): boolean;
   /** Hides `world.trees[index]` (the rule draws its own) until switched off or the undo. */
   hideTree(index: number): () => void;
+  /**
+   * Asked every frame: while it returns a shot, the camera glides there and stays, and the player
+   * cannot turn or zoom it; null gives the camera back.
+   */
+  addShot(fn: () => CameraShot | null): void;
 }
 
 /** Implemented by the presentation layer; every call returns its undo. */
 export interface ViewHost {
   addToWorld(obj: Object3D): () => void;
   addIndicator(ind: HudIndicator): () => void;
+  addButton(button: HudButton): () => void;
   onFrame(fn: (alpha: number) => void): () => void;
   lowDetail(): boolean;
   hideTree(index: number): () => void;
+  addShot(fn: () => CameraShot | null): () => void;
 }
 
 export interface PlayerView {
@@ -107,6 +141,12 @@ export interface RuleContext {
    * chosen index. False while another question is open. Switching the rule off withdraws it.
    */
   ask(prompt: Prompt, onAnswer: (index: number) => void): boolean;
+  /**
+   * The stage (src/sim/stage.ts): while the rule has it, other rules are frozen, no shake starts
+   * and only this rule's actions work. `take` again changes the mode; false when it is not the
+   * moment, so ask again later. Switching the rule off leaves it.
+   */
+  readonly stage: { take(mode: StageMode): boolean; leave(): void };
   /** Costs the elf a heart (Simulation.hurt); false within the grace after the last hit. */
   hurt(): boolean;
   /** Sends the elf back to the start (Simulation.respawn with reason 'hazard'). */
