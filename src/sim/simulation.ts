@@ -22,6 +22,7 @@ import { MutableClock } from './clock';
 import { FragileIce } from './fragile';
 import { Interactions, type Interactable } from './interact';
 import type { OpenPrompt } from './prompt';
+import type { Stage, StageMode } from './stage';
 import { TickScheduler } from './scheduler';
 
 export const PLAYER_ID = 1;
@@ -149,6 +150,8 @@ export class Simulation {
   private hurtAt = -Infinity;
   /** A question waiting for the player's answer; the world stands still meanwhile. */
   prompt: OpenPrompt | null = null;
+  /** The rule that has the stage (src/sim/stage.ts), or null in ordinary play. */
+  stage: Stage | null = null;
   /** Where a fall puts the elf back: the last spot with solid ground all around he stood on. */
   lastSafe: Point;
   /** Tiles the elf has stood on in this run (a shake only collapses bridges he has not crossed). */
@@ -231,7 +234,7 @@ export class Simulation {
     this.input = this.inputTransforms.apply(input, this.clock);
     this.runTick('pre');
     // The Grinch has the globe: for a moment the elf only tumbles.
-    const locked = this.shake.locked || this.stunned || this.airborne;
+    const locked = this.controlsLocked;
     if (this.stunTicks > 0) this.stunTicks--;
     if (this.fall) this.falling();
     else if (this.hop) this.hopping();
@@ -239,12 +242,12 @@ export class Simulation {
     const underfoot = this.world.grid.worldToIndex(this.player.x, this.player.z);
     this.fragile.update(this.fall ? -1 : underfoot);
     if (!this.airborne && this.fragile.isBroken(underfoot)) this.checkGround();
-    this.focus = this.airborne ? null : this.nearbyAction();
+    this.focus = this.airborne || this.stageLocked ? null : this.nearbyAction();
     if (wasPressed(this.input, 'interact') && !locked && this.focus) {
       const used = this.focus;
       used.act();
       this.events.emit('interact:done', { id: used.id });
-      this.focus = this.nearbyAction();
+      this.focus = this.stageLocked ? null : this.nearbyAction();
     }
     this.goals?.update();
     this.shake.update();
@@ -258,13 +261,49 @@ export class Simulation {
     // A question opened by an action hides every action until it is answered.
     if (this.prompt) return null;
     const { x, y, z } = this.player;
-    if (!this.world.heights) return this.interactions.nearest(x, z);
-    // Objects a full terrace above or below the elf cannot be reached across a cliff.
+    const own = this.stage && `${this.stage.owner}/`;
     return this.interactions.nearest(
       x,
       z,
-      (item) => Math.abs(heightAt(this.world, item.x, item.z) - y) < 0.6,
+      (item) =>
+        (!own || item.id.startsWith(own)) &&
+        // Objects a full terrace above or below the elf cannot be reached across a cliff.
+        (!this.world.heights || Math.abs(heightAt(this.world, item.x, item.z) - y) < 0.6),
     );
+  }
+
+  /** The elf ignores the controls this tick: a shake, a stun, the air, or a scene. */
+  private get controlsLocked(): boolean {
+    return this.shake.locked || this.stunned || this.airborne || this.stageLocked;
+  }
+
+  private get stageLocked(): boolean {
+    return this.stage !== null && this.stage.mode !== 'play';
+  }
+
+  /**
+   * Gives the stage to `owner`, or changes its mode if he has it. Refused (false) while another
+   * rule has it and in a moment that must play out first: a shake, a question, a fall, or an elf
+   * who cannot move (freezing the rule that holds him would hold him for good).
+   */
+  takeStage(owner: string, mode: StageMode): boolean {
+    if (this.stage?.owner === owner) {
+      this.stage.mode = mode;
+      return true;
+    }
+    if (this.stage || this.prompt || this.shake.phase !== 'idle') return false;
+    if (this.controlsLocked || this.stats.get('player.moveSpeed', PLAYER_ID) <= 0) return false;
+    this.stage = { owner, mode };
+    return true;
+  }
+
+  leaveStage(owner: string): void {
+    if (this.stage?.owner === owner) this.stage = null;
+  }
+
+  /** Whether another rule has the stage, so `ruleId` waits. */
+  frozen(ruleId: string): boolean {
+    return this.stage !== null && this.stage.owner !== ruleId;
   }
 
   advance(n: number, input: InputFrame = IDLE): void {

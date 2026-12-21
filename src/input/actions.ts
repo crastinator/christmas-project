@@ -9,7 +9,9 @@ export type Action =
   | 'rotateCamRight'
   | 'pause'
   | 'confirm'
+  /** Esc: leaves a rule's stage, or pauses. */
   | 'cancel'
+  | 'replay'
   | 'toggleCurses';
 
 export interface InputFrame {

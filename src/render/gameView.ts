@@ -3,7 +3,7 @@ import { DT } from '../core/loop';
 import { bowlFloor, GameGlobe } from '../globe/gameGlobe';
 import type { StringKey } from '../i18n';
 import { isoAzimuth } from '../input/iso';
-import type { HudIndicator, ViewHost } from '../rules/rule';
+import type { CameraShot, HudButton, HudIndicator, ViewHost } from '../rules/rule';
 import { PLAYER_ID, type Simulation } from '../sim/simulation';
 import type { Hud } from '../ui/hud';
 import type { ElfClip, ElfRig, Models } from './kit';
@@ -34,6 +34,8 @@ const NO_LEVEL_HANDLES: LevelHandles = {
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const CAMERA_DISTANCE = 60;
+/** How fast the camera glides to a rule's shot (per second): 98 % of the way in a second. */
+const SHOT_EASE = 4;
 const VIEW_HEIGHT = 9.5;
 /** How much closer the camera is in the cave's hall. */
 const HALL_VIEW = 0.8;
@@ -68,6 +70,13 @@ export class GameView implements ViewHost {
   /** Trees rules hide, with how many hide each; kept here as rules start before the level is built. */
   private readonly hiddenTrees = new Map<number, number>();
   private showTree: LevelHandles['showTree'] = () => undefined;
+  private readonly shotFns = new Set<() => CameraShot | null>();
+  /** The rule's shot the camera is on or gliding to, and how much of it is applied (0..1). */
+  private shot: CameraShot | null = null;
+  private shotMix = 0;
+  /** The eased size of the shot, so one shot glides into the next. */
+  private readonly shotSize = { width: 0, height: 0 };
+  private elevation = ISO_ELEVATION;
   private elf: ElfRig | null = null;
   private clip: ElfClip = 'idle';
   private readonly camTarget = new THREE.Vector3();
@@ -294,11 +303,14 @@ export class GameView implements ViewHost {
     this.landingZoom = 0;
     this.userZoom = 0;
     this.userZoomGoal = 0;
+    this.shot = null;
+    this.shotMix = 0;
+    this.elevation = ISO_ELEVATION;
   }
 
   /** Zooms out (delta > 0) or in, towards the whole globe; presentation only. */
   zoomBy(delta: number): void {
-    if (!Number.isFinite(delta) || delta === 0) return;
+    if (!Number.isFinite(delta) || delta === 0 || this.shot) return;
     this.userZoomGoal = Math.min(1, Math.max(0, this.userZoomGoal + delta));
   }
 
@@ -311,7 +323,7 @@ export class GameView implements ViewHost {
   }
 
   rotate(dir: -1 | 1): void {
-    this.camStep += dir;
+    if (!this.shot) this.camStep += dir;
   }
 
   addToWorld(obj: THREE.Object3D): () => void {
@@ -321,6 +333,32 @@ export class GameView implements ViewHost {
 
   addIndicator(ind: HudIndicator): () => void {
     return this.hud.addIndicator(ind);
+  }
+
+  addButton(button: HudButton): () => void {
+    return this.hud.addButton(button);
+  }
+
+  addShot(fn: () => CameraShot | null): () => void {
+    this.shotFns.add(fn);
+    return () => this.shotFns.delete(fn);
+  }
+
+  /** Picks up the rules' shot and eases the camera's size and height towards it (or back). */
+  private updateShot(dt: number): void {
+    let shot: CameraShot | null = null;
+    for (const fn of this.shotFns) shot ??= fn();
+    const ease = this.reducedMotion ? 1 : 1 - Math.exp(-SHOT_EASE * dt);
+    if (shot) {
+      // From ordinary play the size starts at the shot's own: only the mix moves.
+      const k = this.shotMix < 0.01 ? 1 : ease;
+      this.shotSize.width += (shot.width - this.shotSize.width) * k;
+      this.shotSize.height += (shot.height - this.shotSize.height) * k;
+    }
+    this.shot = shot;
+    this.shotMix += ((shot ? 1 : 0) - this.shotMix) * ease;
+    if (!shot && this.shotMix < 0.001) this.shotMix = 0;
+    this.elevation += ((shot?.elevation ?? ISO_ELEVATION) - this.elevation) * ease;
   }
 
   onFrame(fn: (alpha: number) => void): () => void {
@@ -350,6 +388,8 @@ export class GameView implements ViewHost {
   }
 
   render(alpha: number, frameDt: number): void {
+    this.updateShot(frameDt);
+    const shot = this.shot;
     const sim = this.sim;
     if (sim) {
       const p = sim.player;
@@ -357,11 +397,15 @@ export class GameView implements ViewHost {
       const z = p.prevZ + (p.z - p.prevZ) * alpha;
       const y = this.hopY(sim, x, z, frameDt) ?? p.prevY + (p.y - p.prevY) * alpha;
       this.updateElf(x, y, z, p.facing, p.speed, frameDt, alpha);
-      const follow = 1 - Math.exp(-6 * frameDt);
-      const goalX = x * (1 - this.zoomOut);
-      const goalZ = z * (1 - this.zoomOut);
+      const follow = shot
+        ? this.reducedMotion
+          ? 1
+          : 1 - Math.exp(-SHOT_EASE * frameDt)
+        : 1 - Math.exp(-6 * frameDt);
+      const goalX = shot?.x ?? x * (1 - this.zoomOut);
+      const goalZ = shot?.z ?? z * (1 - this.zoomOut);
       // The camera stays on the ledge while the elf drops into the abyss.
-      const goalY = (sim.fall ? sim.fall.fromY : y) * (1 - this.zoomOut);
+      const goalY = shot?.y ?? (sim.fall ? sim.fall.fromY : y) * (1 - this.zoomOut);
       this.camTarget.x += (goalX - this.camTarget.x) * follow;
       this.camTarget.y += (goalY - this.camTarget.y) * follow;
       this.camTarget.z += (goalZ - this.camTarget.z) * follow;
@@ -404,12 +448,16 @@ export class GameView implements ViewHost {
     if (this.globe) this.scene.background = inside ? this.black : this.globe.background;
     // On the mountain the camera goes round with the elf, the rock always behind him.
     const yaw = sim && this.cave ? this.cave.cameraYaw(sim.player.x, sim.player.z) : null;
-    const goal = yaw === null ? isoAzimuth(this.camStep) : yaw + this.camStep * (Math.PI / 2);
+    const goal =
+      shot?.azimuth ??
+      (yaw === null ? isoAzimuth(this.camStep) : yaw + this.camStep * (Math.PI / 2));
     const turn = Math.atan2(Math.sin(goal - this.azimuth), Math.cos(goal - this.azimuth));
-    this.azimuth += turn * (1 - Math.exp(-(yaw === null ? 12 : 4) * frameDt));
+    const turnRate = yaw !== null || this.shotMix > 0.05 ? SHOT_EASE : 12;
+    this.azimuth += turn * (shot && this.reducedMotion ? 1 : 1 - Math.exp(-turnRate * frameDt));
     this.updateProjection();
     this.placeCamera();
     this.updateShadowFrame();
+    this.globe?.setClear(this.shotMix);
     this.globe?.setGlare(this.zoomOut, sim?.shake.phase === 'shaking' ? grinch : 0, frameDt);
     const shaker = sim?.shake.shaker;
     this.globe?.update(
@@ -590,9 +638,15 @@ export class GameView implements ViewHost {
     const shape = this.globe?.shape;
     const r = shape ? shape.domeRadius : 13;
     const whole = Math.max(r * 2.7, (r * 2.6) / this.aspect);
-    const h = play + (whole - play) * this.zoomOut;
+    const free = play + (whole - play) * this.zoomOut;
+    const framed = Math.max(this.shotSize.height, this.shotSize.width / this.aspect);
+    const h = free + (framed - free) * this.shotMix;
     // The ball's centre is above the ground, the pedestal below it: centre the pair on screen.
-    const lift = ((shape ? shape.domeY : 0) - r * 0.18) * Math.cos(ISO_ELEVATION) * this.zoomOut;
+    const lift =
+      ((shape ? shape.domeY : 0) - r * 0.18) *
+      Math.cos(this.elevation) *
+      this.zoomOut *
+      (1 - this.shotMix);
     this.camera.top = h / 2 + lift;
     this.camera.bottom = -h / 2 + lift;
     this.camera.left = (-h * this.aspect) / 2;
@@ -604,7 +658,7 @@ export class GameView implements ViewHost {
   private updateShadowFrame(): void {
     if (!this.moon.castShadow) return;
     const c = this.camera;
-    const half = shadowHalfSize(c.right - c.left, c.top - c.bottom, ISO_ELEVATION);
+    const half = shadowHalfSize(c.right - c.left, c.top - c.bottom, this.elevation);
     if (half !== this.shadowHalf) this.setShadowHalf(half);
     const texel = (half * 2) / this.moon.shadow.mapSize.x;
     // At the cap the box is the old whole-globe box: centred on the globe, not on the elf.
@@ -622,10 +676,10 @@ export class GameView implements ViewHost {
   }
 
   private placeCamera(): void {
-    const horiz = Math.cos(ISO_ELEVATION) * CAMERA_DISTANCE;
+    const horiz = Math.cos(this.elevation) * CAMERA_DISTANCE;
     this.camera.position.set(
       this.camTarget.x + Math.sin(this.azimuth) * horiz,
-      Math.sin(ISO_ELEVATION) * CAMERA_DISTANCE,
+      Math.sin(this.elevation) * CAMERA_DISTANCE,
       this.camTarget.z + Math.cos(this.azimuth) * horiz,
     );
     this.camera.lookAt(this.camTarget);

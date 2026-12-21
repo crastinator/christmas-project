@@ -1,5 +1,6 @@
 import { t } from '../i18n';
-import type { HudIndicator, RuleDef } from '../rules/rule';
+import type { Action } from '../input/actions';
+import type { HudButton, HudIndicator, RuleDef } from '../rules/rule';
 import { el } from './dom';
 
 export class Hud {
@@ -8,6 +9,10 @@ export class Hud {
   private readonly curseList: HTMLElement;
   private readonly curses: HTMLElement;
   private readonly curseToggle: HTMLButtonElement;
+  private readonly lineBox = el('div', 'hud-lines');
+  private readonly buttonBox = el('div', 'hud-buttons');
+  private readonly buttons = new Map<string, { def: HudButton; el: HTMLButtonElement }>();
+  private readonly pressed: Action[] = [];
   private readonly indicators = new Map<string, { ind: HudIndicator; el: HTMLElement }>();
 
   constructor(parent: HTMLElement) {
@@ -34,7 +39,8 @@ export class Hud {
     });
     this.curseList = el('ul');
     curses.append(title, this.curseList);
-    this.root.append(this.indicatorBox, curses);
+    this.lineBox.setAttribute('aria-live', 'polite');
+    this.root.append(this.indicatorBox, curses, this.lineBox, this.buttonBox);
     parent.append(this.root);
   }
 
@@ -73,10 +79,11 @@ export class Hud {
 
   addIndicator(ind: HudIndicator): () => void {
     if (this.indicators.has(ind.id)) throw new Error(`Duplicate HUD indicator: ${ind.id}`);
-    const node = el('div', 'hud-indicator');
+    const line = ind.style === 'line';
+    const node = el('div', line ? 'hud-line' : 'hud-indicator');
     node.dataset['id'] = ind.id;
     node.hidden = true;
-    this.indicatorBox.append(node);
+    (line ? this.lineBox : this.indicatorBox).append(node);
     this.indicators.set(ind.id, { ind, el: node });
     return () => {
       node.remove();
@@ -84,7 +91,44 @@ export class Hud {
     };
   }
 
+  addButton(def: HudButton): () => void {
+    if (this.buttons.has(def.id)) throw new Error(`Duplicate HUD button: ${def.id}`);
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'hud-button';
+    node.dataset['id'] = def.id;
+    node.hidden = true;
+    const key = el('kbd');
+    key.textContent = t(def.key);
+    key.setAttribute('aria-hidden', 'true');
+    node.append(t(def.label), key);
+    node.addEventListener('pointerdown', (e) => {
+      // Not a stick drag, and no focus left on it (Space must stay the interact key).
+      e.stopPropagation();
+      e.preventDefault();
+      this.pressed.push(def.action);
+    });
+    node.addEventListener('click', (e) => {
+      if (e.detail === 0) this.pressed.push(def.action);
+    });
+    this.buttonBox.append(node);
+    this.buttons.set(def.id, { def, el: node });
+    return () => {
+      node.remove();
+      this.buttons.delete(def.id);
+    };
+  }
+
+  /** Actions of the buttons pressed since the last call. */
+  drain(): Action[] {
+    return this.pressed.splice(0);
+  }
+
   update(): void {
+    for (const { def, el: node } of this.buttons.values()) {
+      const hidden = !def.visible();
+      if (node.hidden !== hidden) node.hidden = hidden;
+    }
     for (const { ind, el: node } of this.indicators.values()) {
       const visible = ind.visible();
       if (node.hidden === visible) node.hidden = !visible;
