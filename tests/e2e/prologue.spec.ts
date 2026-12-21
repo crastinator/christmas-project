@@ -121,6 +121,10 @@ test('„Istorija“ replays a memory of a globe already done', async ({ page })
   await page.reload();
   await page.waitForFunction(() => window.__game?.roomReady === true);
   await page.getByRole('button', { name: 'Istorija' }).click();
+  // This save predates the prologue: it must not stay locked forever.
+  await expect(
+    page.getByRole('button', { name: 'Žiūrėti: Prologas · Pavogta žvaigždė' }),
+  ).toBeVisible();
   await page
     .getByRole('dialog', { name: 'Istorija' })
     .getByRole('button', { name: 'Žiūrėti: Prisiminimas I · Prieš 50 metų' })

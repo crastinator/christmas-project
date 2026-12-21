@@ -386,7 +386,8 @@ function boot(app: HTMLElement): void {
       story: () => [
         {
           title: 'story.prologue',
-          seen: prologueSeen,
+          // Older saves skip the introduction automatically but can still watch it here.
+          seen: !shouldPlayPrologue(save, prologueSeen),
           watch: () => {
             playPrologue(null);
           },
