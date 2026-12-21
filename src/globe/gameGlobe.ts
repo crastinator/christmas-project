@@ -17,6 +17,8 @@ const COLLAR_COS = -0.82;
 const GROUND_MARGIN = 0.6;
 /** Where the hands hold the ball: radians above its equator. */
 const HAND_GRIP = 0.45;
+// Shorter outer fingers curl further to meet the curved glass.
+const GRIP_CURL = [0.38, 0.29, 0.26, 0.35] as const;
 /** Pedestal model: collar radius and height in model units (art/blender/kit.py). */
 const PEDESTAL_COLLAR = 0.86;
 const PEDESTAL_TOP = 0.66;
@@ -164,12 +166,14 @@ export class GameGlobe {
     this.tilt.add(dome.group);
 
     for (let i = 0; i < 2; i++) {
-      // Palm and fingers as single meshes: 6 draw calls per hand instead of 17 (PLAN §9).
+      // One mesh for the palm and thumb, one per moving finger (PLAN §9).
       const hand = kit.compact('Grinch_Hand', ['Finger_1', 'Finger_2', 'Finger_3', 'Finger_4']);
       hand.traverse((o) => {
         o.castShadow = false;
       });
       hand.scale.setScalar(4.2);
+      // Mirror the left grip so both thumbs face the camera.
+      if (i === 0) hand.scale.x *= -1;
       hand.visible = false;
       hand.updateMatrixWorld(true);
       // Knuckle hinges: the fingers curl around the glass, not about their own middle.
@@ -274,7 +278,7 @@ export class GameGlobe {
       const side = i === 0 ? -1 : 1;
       // A little above the ball's equator, palm on the glass; they slide in from off screen.
       const grip = HAND_GRIP + Math.sin(this.time * 9 + i) * 0.02 * this.handIn;
-      const out = domeRadius + 0.5 + (1 - this.handIn) * 14;
+      const out = domeRadius + 0.95 + (1 - this.handIn) * 14;
       hand.position.set(
         side * rx * out * Math.cos(grip),
         domeY + domeRadius * Math.sin(grip),
@@ -285,7 +289,8 @@ export class GameGlobe {
       hand.rotateY(azimuth + (side > 0 ? -Math.PI / 2 : Math.PI / 2));
       hand.rotateX(grip - 0.1);
       this.fingers[i]?.forEach((finger, f) => {
-        finger.rotation.x = 0.1 + 0.4 * this.handIn + Math.sin(this.time * 7 + f) * 0.05;
+        const curl = GRIP_CURL[f] ?? 0.3;
+        finger.rotation.x = 0.1 + (curl - 0.1) * this.handIn + Math.sin(this.time * 7 + f) * 0.025;
       });
     });
   }

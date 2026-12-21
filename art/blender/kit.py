@@ -1351,32 +1351,112 @@ def grinch_figure(name, sitting, rng):
     return asset(body)
 
 
+def hand_mesh(name, profile, sides=8):
+    """Elliptical sections from wrist to fingertips; each colour starts at a shared edge."""
+    bm = bmesh.new()
+    materials = []
+    previous = []
+    for z, x, y, width, depth, colour in profile:
+        ring = []
+        for i in range(sides):
+            angle = math.tau * i / sides
+            ring.append(bm.verts.new((x + width * math.cos(angle), y + depth * math.sin(angle), z)))
+        if colour not in materials:
+            materials.append(colour)
+        if previous:
+            for i in range(sides):
+                j = (i + 1) % sides
+                face = bm.faces.new((previous[i], previous[j], ring[j], ring[i]))
+                face.material_index = materials.index(colour)
+        else:
+            bm.faces.new(list(reversed(ring)))
+        previous = ring
+    bm.faces.new(previous).material_index = materials.index(colour)
+    ob = lp.new_object(name, bm, materials[0])
+    for material in materials[1:]:
+        ob.data.materials.append(lp.mat(material))
+    return ob
+
+
 def grinch_hand():
-    rng = lp.rng_for("grinch")
-    palm = lp.ico("Grinch_Hand", "grinch", 0.55, 1, loc=(0, 0, 0), scale=(1.0, 0.45, 1.1),
-                  rng=rng, jit=0.05)
-    cuff = lp.cone("GH_cuff", "grinchDark", 0.42, 0.5, 0.9, sides=8, loc=(0, 0, -1.4))
-    hand = lp.join("Grinch_Hand", [palm, cuff])
-    for k in range(4):
-        x = -0.36 + k * 0.24
-        ln = (0.55, 0.68, 0.64, 0.5)[k]
-        segs = [
-            lp.cone(f"F{k}a", "grinch", 0.1, 0.09, ln, sides=6),
-            lp.cone(f"F{k}b", "grinch", 0.09, 0.07, ln * 0.8, sides=6, loc=(0, 0, ln),
-                    rot=(0.15, 0, 0)),
-            lp.cone(f"F{k}c", "coal", 0.07, 0.0, 0.26, sides=5, loc=(0, -0.06, ln * 1.75),
-                    rot=(0.5, 0, 0)),
-            lp.uvsphere(f"F{k}k", "grinchDark", 0.11, 6, 4, loc=(0, 0, ln * 0.98)),
-        ]
-        finger = lp.join(f"Finger_{k + 1}", segs)
-        finger.location = (x, 0, 0.5)
+    skin, fur, claw = "grinch", "grinchDark", "coal"
+    # Continue past the window frame and the edge of the wide shake shot.
+    arm = [
+        (-4.60, -0.20, 1.45, 0.48, 0.42, skin),
+        (-3.15, -0.15, 0.78, 0.46, 0.40, skin),
+        (-2.45, -0.12, 0.47, 0.44, 0.38, skin),
+        (-1.85, -0.09, 0.22, 0.41, 0.35, skin),
+        (-1.32, -0.06, 0.07, 0.35, 0.30, skin),
+        (-0.88, -0.03, 0.02, 0.29, 0.24, skin),
+        (-0.55, -0.01, 0, 0.25, 0.20, skin),
+    ]
+    hand = hand_mesh("Grinch_Hand", arm + [
+        (-0.39, 0, 0, 0.28, 0.19, skin),
+        (-0.08, 0.03, 0, 0.44, 0.24, skin),
+        (0.25, 0, 0, 0.51, 0.21, skin),
+        (0.38, 0, 0, 0.46, 0.16, skin),
+        (0.45, 0, 0, 0.33, 0.10, skin),
+    ], sides=12)
+
+    # Swept tufts break the outline even in the backlit window shot.
+    tufts = []
+    for row, (lower, upper) in enumerate(zip(arm, arm[1:])):
+        z, x, y, w, d, _ = upper
+        length = min(0.65, z - lower[0])
+        slope = (lower[2] - y) / (z - lower[0])
+        for i in range(6):
+            angle = (i + 0.5 * (row % 2)) * math.tau / 6
+            dx, dy = math.cos(angle), math.sin(angle)
+            colour = fur if (i + row) % 3 == 0 else skin
+            sweep = length * (0.85 + 0.12 * ((i + row) % 3))
+            tufts.append(hand_mesh(f"GH_fur{row}_{i}", [
+                (z - t * sweep, x + dx * (w + rim), y + dy * (d + rim) + slope * t * sweep,
+                 radius, radius, colour)
+                for t, rim, radius in [(1, 0.17, 0.005), (0.45, 0.015, 0.095), (0, -0.12, 0.10)]
+            ], sides=5))
+    for side in (-1, 1):
+        for i, (z, x, reach) in enumerate([(0.03, 0.40, 0.21), (0.19, 0.43, 0.15)]):
+            colour = skin
+            tufts.append(hand_mesh(f"GH_tuft{side}_{i}", [
+                (z - 0.28, side * (x + reach), 0.05, 0.005, 0.005, colour),
+                (z - 0.12, side * (x + 0.04), 0.05, 0.066, 0.075, colour),
+                (z + 0.03, side * (x - 0.05), 0.05, 0.09, 0.085, colour),
+            ], sides=5))
+    hand = lp.join("Grinch_Hand", [hand, *tufts])
+
+    # Keep the hinge inside the palm even when the fingers close into a fist.
+    for k, (x, z, length, spread, radius) in enumerate([
+        (-0.35, 0.31, 0.91, -0.28, 0.092),
+        (-0.13, 0.38, 1.14, -0.13, 0.108),
+        (0.11, 0.39, 1.24, 0.07, 0.114),
+        (0.35, 0.34, 1.08, 0.24, 0.106),
+    ]):
+        finger = hand_mesh(f"Finger_{k + 1}", [
+            (t * length, spread * t, y * length, r * radius, r * radius, colour)
+            for t, y, r, colour in [
+                (0, 0, 1.08, skin),
+                (0.13, 0.025, 1.16, skin),
+                (0.39, 0.09, 0.82, skin),
+                (0.47, 0.10, 0.99, skin),
+                (0.55, 0.075, 0.89, skin),
+                (0.77, -0.06, 0.73, skin),
+                (0.84, -0.11, 0.67, skin),
+                (0.96, -0.20, 0.43, claw),
+                (1.04, -0.32, 0.05, claw),
+            ]
+        ])
+        finger.location = (x, 0, z)
         lp.parent(finger, hand)
-    thumb = lp.join("Thumb", [
-        lp.cone("Th_a", "grinch", 0.11, 0.09, 0.45, sides=6),
-        lp.cone("Th_c", "coal", 0.08, 0.0, 0.24, sides=5, loc=(0, -0.05, 0.45), rot=(0.4, 0, 0)),
+    thumb = hand_mesh("Thumb", [
+        (-0.22, 0.25, -0.04, 0.12, 0.10, skin),
+        (-0.06, 0.39, -0.10, 0.19, 0.15, skin),
+        (0.09, 0.53, -0.16, 0.15, 0.13, skin),
+        (0.23, 0.72, -0.22, 0.13, 0.11, skin),
+        (0.32, 0.77, -0.25, 0.12, 0.11, skin),
+        (0.50, 0.79, -0.32, 0.08, 0.08, skin),
+        (0.61, 0.76, -0.38, 0.05, 0.05, claw),
+        (0.69, 0.68, -0.45, 0.006, 0.006, claw),
     ])
-    thumb.location = (0.48, -0.05, -0.05)
-    thumb.rotation_euler = (0.3, 0.9, -0.2)
     lp.parent(thumb, hand)
     return asset(hand)
 
