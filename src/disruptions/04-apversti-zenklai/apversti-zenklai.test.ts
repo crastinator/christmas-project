@@ -88,7 +88,8 @@ describe('trukdis-04 Apversti ženklai', () => {
   });
 
   it('leaves up and down alone while swapped', () => {
-    const sim = new Simulation({ seed: 7, rules: [rule], activeRules: [rule.id] });
+    // A seed whose first sign has open ground around it: by a wall the elf would slide.
+    const sim = new Simulation({ seed: 3, rules: [rule], activeRules: [rule.id] });
     stepOnSign(sim);
     const a = isoAzimuth(0);
     const up = screenToWorld(0, 1, a);

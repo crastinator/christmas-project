@@ -69,6 +69,24 @@ export interface GoalSites {
   reindeer: Facing;
   /** Frozen pond (cosmetic ice), if one fitted. */
   pond: (Point & { r: number }) | null;
+  /** The glade before the lone house behind the forest (trukdis #15). */
+  glade: Glade;
+}
+
+/**
+ * One house stands behind a wall of forest with a single way in; before that way lies an open
+ * glade. The generator only keeps the places free: trukdis #15 shuts the way and puts its four
+ * spruces there, and without it the way is simply open.
+ */
+export interface Glade extends Facing {
+  /** Index of the lone house in `WorldData.houses`. */
+  house: number;
+  /** Footprints that together close the way in, wall to wall; its middle is (x, z). */
+  barrier: Obstacle[];
+  /** Where the four spruces stand, left to right seen from the plaza. */
+  trees: Obstacle[];
+  /** The middle of the open ground between them. */
+  centre: Point;
 }
 
 /** A frozen lake of the second globe; its tiles are slippery ice. */

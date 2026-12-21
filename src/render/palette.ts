@@ -73,6 +73,12 @@ export const PALETTE = {
   /** Trukdis #11: a spruce turned to ice, its lit and its deep facets. */
   iceSpell: 0x93d6f5,
   iceSpellDeep: 0x4696cc,
+  /** Trukdis #15: the glass of the four enchanted spruces and the spell that shuts the way. */
+  charmRed: 0xff3b3b,
+  charmGold: 0xffc21f,
+  charmBlue: 0x38a8ff,
+  charmViolet: 0xb455ff,
+  charmGreen: 0x5dff7a,
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;

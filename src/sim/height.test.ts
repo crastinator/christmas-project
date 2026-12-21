@@ -228,18 +228,19 @@ describe('walkable height (globe 3 core)', () => {
     expect(sim.player).toMatchObject({ x: sim.world.spawn.x, z: sim.world.spawn.z, y: 0 });
   });
 
-  it('leaves the flat globes exactly as they were (golden hashes from before height)', () => {
+  it('leaves the flat globes exactly as they were (golden hashes)', () => {
+    // The lakes' from before height; the forest's since its glade and lone house (trukdis #15).
     const worlds: Record<string, number> = {};
     for (const s of [0, 7, 12345]) {
       worlds[`forest:${s}`] = worldHash(generateWorld({ seed: s }));
       worlds[`lakes:${s}`] = worldHash(generateLakes({ seed: s }));
     }
     expect(worlds).toEqual({
-      'forest:0': 1725500901,
+      'forest:0': 1258924635,
       'lakes:0': 2430571564,
-      'forest:7': 2887901866,
+      'forest:7': 1475307760,
       'lakes:7': 1683657781,
-      'forest:12345': 2965173555,
+      'forest:12345': 3384389488,
       'lakes:12345': 257329592,
     });
     const runs: Record<string, number> = {};
@@ -259,8 +260,8 @@ describe('walkable height (globe 3 core)', () => {
       }
     }
     expect(runs).toEqual({
-      '1:3': 1192284177,
-      '1:12345': 342927229,
+      '1:3': 2778613156,
+      '1:12345': 2734364394,
       '2:3': 3458918408,
       '2:12345': 3975137958,
     });

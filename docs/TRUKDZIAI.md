@@ -24,7 +24,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 | 12  | 2026-12-13 | Sniego seniai sargai | Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas; teisingai – pasitraukia, neteisingai – veikėjas grąžinamas į pradžią.                          | Du sniego seniai stovi ant būtinų vietų (ežeruose – ant žvaigždės taškų); „Kalbinti“ atveria klausimą su 3 atsakymais (klavišai 1–3, pelė, bakstelėjimas), pasaulis laukia; teisingai – sargas pasitraukia, neteisingai – elfas grįžta į pradžią ir kitą kartą gauna kitą klausimą | 2-asis gaublys (Užšalę ežerai)                                                                                   | `src/disruptions/12-sniego-seniai/`      | –                                                                            | atlikta (plona) |
 | 13  | 2026-12-14 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
 | 14  | 2026-12-15 | Grinčo juokas        | Iš dangaus krenta didelės raidės „CHA CHA CHA“ – kliūtys, nuo kurių reikia išsisukti.                                                                        | Grinčas kvatoja pirmą kartą po 6 s, paskui kas 16–22 s: trys žodžiai „CHA“ kas 0,6 s krenta ant elfo (šešėlis, 1,2 s kritimas); užkritusi raidė 0,5 s sustabdo ir atstumia, kitos 10 s stovi kaip kliūtys                                                                          | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/14-grinco-juokas/`      | –                                                                            | atlikta (plona) |
-| 15  | 2026-12-16 | Užburtos eglės       | Eglių lemputės sumirksi tvarka, veikėjas jas paliečia ta pačia seka; seka ilgėja viena egle, suklydus – iš naujo.                                            | Žalia užkardos siena užrakina duris; keturios eglės šalia – su spalvotomis lemputėmis; priėjus jos parodo 2 eglių seką (0,6 s kiekviena), „Paliesti“ ta pačia tvarka; kiekvienas teisingas ratas +1 eglė; 5 eglių seka atrakina; suklydus – nuo 2 su nauja seka                    | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/15-uzburtos-egles/`     | –                                                                            | atlikta (plona) |
+| 15  | 2026-12-16 | Užburtos eglės       | Eglių lemputės sumirksi tvarka, veikėjas jas paliečia ta pačia seka; seka ilgėja viena egle, suklydus – iš naujo.                                            | Namelį už miško užstoja užkerėtos šakos su spyna; proskynoje keturios eglės su simboliais parodo seką (1 s kiekviena), „Paliesti“ ta pačia tvarka; 2 → 3 → 4 eglės, kiekvienas ratas uždega spynos kristalą; suklydus – nuo 2, ta pati tvarka                                      | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/15-uzburtos-egles/`     | –                                                                            | atlikta         |
 | 16  | 2026-12-17 | Sugadintos dovanos   | Dovaną reikia nunešti iki lygio pabaigos; kas kelias sekundes ji sunkėja ir veikėjas juda vis sunkiau.                                                       | Elfas pradeda su Grinčo dovana rankose; kas 4 s nešama ji sunkėja (−8 % greičio, iki 35 %); „Padėti“ – svoris lieka; „Įteikti“ prie rogių toli nuo pradžios (3-iajame – už sutaisyto tilto) nuima prakeiksmą                                                                       | 3-iasis gaublys (Ledo tiltai)                                                                                    | `src/disruptions/16-sugadintos-dovanos/` | –                                                                            | atlikta (plona) |
 | 17  | 2026-12-18 | Lavina               | Su sniegu nuo kalno rieda dideli eglutės žaisliukai; jie atšoka nuo kliūčių į šalis, pataikęs į veikėją sudūžta ir atima vieną gyvybę.                       | Elfas turi 3 gyvybes (širdelės). Kas 15–20 s šlaitas virš elfo (8–14 m aukštyn keliu) 1,5 s dunda ir ima riedėti 6 žaisliukai; jie rieda keliu žemyn, atšoka nuo sienų, skardžių ir kliūčių; pataikęs sudūžta ir atima 1 gyvybę; netekus visų – atgal į pradžią                    | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/17-lavina/`             | –                                                                            | atlikta (plona) |
 | 18  | 2026-12-19 | Grinčo šuo           | Šuo eina veikėjo pėdsakais; kuo ilgiau veikėjas stovi, tuo arčiau prieina; priėjęs pagriebia batą ir nubėga; be bato veikėjas eina lėčiau, kol jo neatgauna. | Po 20 s šuo uodžia elfo pėdsakus 1,5 m/s; elfui stovint 3 s, perspėjęs pagriebia batą ir nubėga 5–7 plyteles; be bato elfas eina 80 % greičiu; priėjus prie šuns ar bato batas grįžta pats, o šuo 90 s žaidžia šalia ir nesiveja                                                   | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/18-grinco-suo/`         | –                                                                            | pagilinta       |
@@ -438,24 +438,27 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   > 15 Grinčo trukdis: Užburtos eglės. Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
 - **Ką reikia padaryti pažodžiui:** kelias užrakintas; eglių lemputės mirksi tvarka; elfas
   paliečia egles ta pačia tvarka; kiekvieną kartą seka +1 eglė; suklydus – iš naujo.
-- **Mūsų interpretacija:** žalia užkerėta siena užstoja vieno namo duris (be jų dovanos ten
-  nenuneši). Keturios eglės šalia (≤ 10 m) pasipuošia savos spalvos lemputėmis (raudona, auksinė,
-  mėlyna, violetinė). Elfui priėjus per 3 m prie sienos ar eglės prasideda rodymas: 0,5 s pauzė, tada
-  kiekviena sekos eglė 0,6 s šviečia ryškiai, 0,25 s tamsu. Tada „Paliesti“ (Tarpas / Enter /
-  veiksmo mygtukas) prie eglių ta pačia tvarka (HUD „Paliesk egles ta pačia tvarka: 1/2“). Pirmas
-  ratas – 2 eglės; teisingai – po 0,5 s rodoma ta pati seka su dar viena egle. Suklydus visos
-  lemputės sumirksi raudonai, „Suklydai! Viskas iš naujo“, po 1,5 s – nauja 2 eglių seka. Teisingai
-  atkartojus 5 eglių seką siena ištirpsta: „Kelias per mišką atrakintas!“.
-- **Kur žaidime:** 1-asis gaublys (Eglių miškas); jo riba 3, todėl ten dabar #1, #11, #15, o #3
-  „Anglių lietus“ lieka 3-iajame gaublyje. Eglių, kurias jau užšaldė #11, neima.
-- **Priėmimo kriterijus:** rodymas prasideda tik elfui priėjus; 30 žingsnių pauzė, tada 36
-  žingsniai šviesos ir 15 tamsos kiekvienai eglei; seka 2 → 3 → 4 → 5 (ta pati seka + 1); suklydus po
-  90 žingsnių vėl 2 eglės; 5 eglių seka nuima kliūtį. 100 miško sėklų – užkarda ant durų, kurių be
-  jos pasiekti nebegalima, ir visos 4 eglės paliečiamos iš pradžios. Išjungus nelieka kliūčių,
-  veiksmų ir kabliukų.
+- **Mūsų interpretacija:** vienas iš trijų namelių stovi už miško; vienintelį taką prie jo užstoja
+  susipynusios užkerėtos šakos su didele spyna ir trimis kristalais. Prieš ją – proskyna su keturiomis
+  eglėmis: ♥ raudona, ★ auksinė, ❄ mėlyna, ☾ violetinė (simbolis viršūnėje, sava nata). Pirmą kartą
+  priėjus trumpa scena parodo namelį, spyną ir kerų gijas iki eglių. „Nuimti kerus“ – kamera
+  sustoja virš proskynos ir rodo seką: visa eglė su girlianda įsižiebia, viršūnė išauga, po ja
+  nušvinta sniegas, kitos trys pritemsta. Tada „Paliesti“ ta pačia tvarka; pasirinkta eglė
+  apvesta baltai. Teisingas ratas uždega spynos kristalą ir seka pailgėja viena egle. Suklydus
+  kristalai užgęsta ir viskas nuo 2 eglių, bet ta pati tvarka. „Rodyti dar kartą“ (R) – be ribų ir
+  baudų, „Išeiti“ (Esc) – bet kada. Po trečio rato spyna suskyla ir šakos prasiskiria.
+- **Kur žaidime:** 1-asis gaublys (Eglių miškas). Be trečiojo namelio „Pasimetusios dovanos“
+  neįveikiamos, todėl lieka 2 iš 3 šukių; visa kita daroma ir kelio neatvėrus.
+- **Priėmimo kriterijus:** seka 2 → 3 → 4, kiekviena eglė joje vieną kartą; 60 žingsnių pauzė, tada
+  60 šviesos ir 24 tamsos; suklydus po 120 žingsnių vėl tos pačios pirmosios 2 eglės; laikas
+  neribojamas. Per 18 žingsnių po teisingo prisilietimo antras paspaudimas neskaičiuojamas. 100 sėklų,
+  einant 10 cm žingsniais: užtvėrus namelis nepasiekiamas, o eglės ir dovanos – taip; atvėrus
+  pasiekiamas. Sprendžiant #11, #18 ir purtymai laukia. Išjungus nelieka pėdsakų.
+- **Pilnas aprašas:** [UZBURTOS-EGLES.md](UZBURTOS-EGLES.md).
 - **Taip pat:** pataisyta #11 – ledo luobas dabar dedamas ant eglės, stovinčios ant terasos (ne
   grindų aukštyje po ja).
-- **Failai:** `src/disruptions/15-uzburtos-egles/`, `tests/e2e/trukdis-15.spec.ts`,
+- **Failai:** `src/disruptions/15-uzburtos-egles/`, proskyna – `src/world/generate.ts` (`Glade`),
+  modeliai – `art/blender/kit.py` (`charm_props`), `tests/e2e/trukdis-15.spec.ts`,
   `tests/e2e/trukdis-15-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** garsas kiekvienai eglei (skirtinga nata); daugiau užrakintų kelių.
 - **Būsena:** atlikta (plona).

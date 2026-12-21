@@ -99,6 +99,13 @@ export type Events = {
   'ice:volley': { x: number; z: number };
   'ice:thaw': { x: number; z: number };
   'ice:hit': { x: number; z: number };
+  /** Trukdis #15: the elf came upon the glade; the show lit a spruce; he touched one. */
+  'glade:found': Record<string, never>;
+  'glade:lit': { tree: number };
+  'glade:touched': { tree: number; right: boolean };
+  /** A round repeated right (`n` done), and the way to the lone house open. */
+  'glade:round': { n: number };
+  'glade:open': Record<string, never>;
   cheer: { amount: number; total: number };
   'globe:complete': Record<string, never>;
   'shake:start': { strength: number; dirX: number; dirZ: number };
