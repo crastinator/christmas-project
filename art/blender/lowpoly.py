@@ -199,6 +199,12 @@ def join(name, objects):
     return ob
 
 
+def transform_object(ob, loc):
+    """Moves an object's mesh, leaving its origin where it is."""
+    for v in ob.data.vertices:
+        v.co += Vector(loc)
+
+
 def set_origin_bottom(ob):
     """Origin at the centre of the footprint, on the ground (z = min)."""
     me = ob.data

@@ -22,7 +22,7 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 - **Šukės gaubliuose (1 raundas K1, 2 raundas K1).** Kiekviename gaublyje 3 šukės (4 × 3 = 12).
   Kiekvieną šukę gauni įvykdęs užduotį (pvz. uždegus visus žiburius šviesa parodo šukę; nunešus
   dovanas eglutė ją „atiduoda“). HUD rodo „Šukės: 1/3“.
-- **Vietos (K2).** Užburtas eglių miškas (su kaimeliu) → Užšalę ežerai → Griūvantys ledo tiltai →
+- **Vietos (K2).** Užburtas eglių miškas (su kaimeliu ir vienišu nameliu už užkerėtos perėjos) → Užšalę ežerai → Griūvantys ledo tiltai →
   Grinčo ola ant Ledinio kalno. Vietos paimtos iš oficialios istorijos, kad žaidimas ją plėtotų.
 - **Paslapties pateikimas (K4).** Po kiekvieno gaublio ant palangės įsižiebia šukė ir parodoma
   viena prisiminimo scena (paveikslėlis + 2–3 eilutės). Iš viso 4 gabalėliai, paskutinis atskleidžia

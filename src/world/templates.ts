@@ -53,6 +53,36 @@ export const REINDEER_PEN = {
   hay: { x: 0.6, z: -0.9 } satisfies Point,
 } as const;
 
+/**
+ * The way to the lone house. The origin is the middle of the barrier; the glade lies on its +z
+ * side and the house behind it.
+ */
+export const GLADE = {
+  /** From the globe's centre to the barrier and to the lone house. */
+  barrierDistance: 6.6,
+  houseDistance: 9.9,
+  /** Half the width of the way in, and how far it runs to both sides of the barrier. */
+  wayHalf: 1,
+  wayFront: 0.6,
+  wayBack: 2.2,
+  barrier: { half: 1.8, step: 0.6, r: 0.45 },
+  /** An arc, open to the plaza: far enough apart that the elf only ever reaches one. */
+  trees: [
+    { x: -3.6, z: 1 },
+    { x: -1.35, z: 2.3 },
+    { x: 1.35, z: 2.3 },
+    { x: 3.6, z: 1 },
+  ] satisfies Point[],
+  treeRadius: 0.55,
+  centre: { x: 0, z: 2.7 } satisfies Point,
+  /** Open ground: around the centre and around each tree. */
+  clearing: 2.6,
+  treeClearing: 1.6,
+  /** Smallest angle between the glade and a site or a house (radians). */
+  siteSpacing: (Math.PI * 66) / 180,
+  houseSpacing: (Math.PI * 70) / 180,
+} as const;
+
 export const SITE_DISTANCE = { min: 6.6, max: 7.4 } as const;
 
 /** Rotates a local template point by the site's heading and moves it to the site centre. */
