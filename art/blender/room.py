@@ -526,6 +526,10 @@ def build_desk():
         for sy in (-1, 1):
             box((dx + sx * (w / 2 - 0.06), dy + sy * (d / 2 - 0.06), (h - 0.06) / 2), (0.07, 0.07, h - 0.06), "WoodDark")
     box((dx, dy + d / 2 - 0.06, h - 0.2), (w - 0.1, 0.04, 0.22), "Wood")
+    # A drawer, closed; the memories slide out kit.py's Desk_Drawer over it (src/room/deskDrawer.ts).
+    box((dx, dy - d / 2 + 0.07, h - 0.14), (w - 0.18, 0.03, 0.17), "WoodDark")
+    box((dx, dy - d / 2 + 0.05, h - 0.14), (0.56, 0.03, 0.118), "Wood")
+    cyl((dx, dy - d / 2 + 0.03, h - 0.14), 0.012, 0.02, "Brass", segs=8, axis="Y")
     # the Grinch's map + note
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=3, y_segments=2, size=1.0)
