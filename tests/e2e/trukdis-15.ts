@@ -55,8 +55,17 @@ export async function solveGlade(page: Page, device: Device): Promise<void> {
   // The scene: nobody starts the puzzle by walking in, and the scene can be skipped.
   await expect.poll(() => stage(page)).toBe('scene');
   await expect(page.locator('.hud-goal-box')).toBeHidden();
+  // A curse card that was up runs out of sight, and does not come back after the scene.
+  const card = page.locator('.curse-card');
+  await card.evaluate((node: HTMLElement) => {
+    node.hidden = false;
+    node.classList.add('show');
+    for (const a of node.getAnimations()) a.finish();
+  });
+  await expect(card).toBeHidden();
   await device.leave('Praleisti');
   await expect.poll(() => stage(page)).toBeNull();
+  expect(await card.evaluate((node) => getComputedStyle(node).opacity)).toBe('0');
   await expect(page.locator('.hud-goal-box')).toBeVisible();
   const action = page.locator('.touch-action, .hud-prompt').filter({ visible: true }).first();
   await expect(action).toContainText('Nuimti kerus');
