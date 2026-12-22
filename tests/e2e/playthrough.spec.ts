@@ -65,9 +65,7 @@ test('desktop: quitting from pause right after the 3rd shard still counts the gl
   // Within the short wait before the fly-out.
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Į meniu' }).click();
-  await expect(page.getByRole('dialog', { name: /Prisiminimas I/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await page.waitForFunction(() => window.__game?.state === 'Memory', null, { timeout: 30_000 });
   expect(
     JSON.parse(
       (await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'))) ?? '{}',

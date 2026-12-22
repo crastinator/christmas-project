@@ -14,6 +14,10 @@ export interface TestApi {
   readonly prologueTime: number | null;
   /** Jumps the playing prologue to a time (its cues fire as in a fast-forward). */
   seekPrologue(time: number): void;
+  /** Seconds into a memory cutscene, null when none is playing. */
+  readonly memoryTime: number | null;
+  /** Jumps the playing memory cutscene to a time. */
+  seekMemory(time: number): void;
   /** Page coordinates of a sill globe, for clicking it in tests. */
   globeScreenPos(index: number): { x: number; y: number } | null;
   /** Indices of the globes on the sill with a pulsing glow. */
@@ -37,11 +41,11 @@ export interface TestApi {
   gameScene(): unknown;
   /**
    * Surfaces that would z-fight in what is on screen: the menu room from every camera position,
-   * or the globe being played or paused (src/debug/zFightCheck.ts). Empty when there are none.
-   * Throws during a fly-in or fly-out, which shows both.
+   * a memory cutscene's past, or the globe being played or paused (src/debug/zFightCheck.ts).
+   * Empty when there are none. Throws during a fly-in or fly-out, which shows both.
    */
   zFighting(): Promise<string[]>;
-  /** Room surfaces the menu camera's near plane would cut, from any of its positions. */
+  /** Surfaces the camera's near plane would cut in the room, or in a memory's past. */
   roomNearCuts(): Promise<string[]>;
   /** Page coordinates where a click reaches a room toy. */
   toyScreenPos(toy: ToyId): { x: number; y: number } | null;

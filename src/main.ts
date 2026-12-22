@@ -14,16 +14,11 @@ import {
   withCompleted,
   writePrologueSeen,
 } from './save/save';
+import { MEMORY_I, type MemoryCue } from './cutscene/memoryForest';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
-import {
-  MEMORY_BRIDGES,
-  MEMORY_FOREST,
-  MEMORY_LAKES,
-  MemoryScene,
-  type MemoryDef,
-} from './ui/memoryScene';
+import { MEMORY_BRIDGES, MEMORY_LAKES, MemoryScene, type MemoryDef } from './ui/memoryScene';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -75,8 +70,15 @@ const COMPLETE_DELAY = 2.2;
 const SKIP_GRACE = 0.6;
 /** Seconds between room frames while the memory card covers it. */
 const MEMORY_ROOM_FRAME = 0.1;
-/** The memory shown after each globe, in play order. */
-const MEMORIES = [MEMORY_FOREST, MEMORY_LAKES, MEMORY_BRIDGES] as const;
+/**
+ * The memory after each globe, in play order: a cutscene (`card: null`), or the drawn card it has
+ * until its cutscene is made (docs/ISTORIJA.md "Kat-scenos").
+ */
+const MEMORIES: readonly { title: StringKey; card: MemoryDef | null }[] = [
+  { title: 'memory.forest.title', card: null },
+  { title: MEMORY_LAKES.title, card: MEMORY_LAKES },
+  { title: MEMORY_BRIDGES.title, card: MEMORY_BRIDGES },
+];
 
 function readSeed(params: URLSearchParams): number {
   const raw = params.get('seed');
@@ -250,8 +252,9 @@ function boot(app: HTMLElement): void {
       roomSettled();
     });
   const memory = new MemoryScene(app);
-  /** A memory watched again from „Istorija“; null = the one for the globe just finished. */
-  let memoryReplay: MemoryDef | null = null;
+  /** Index of a memory watched again from „Istorija“; null = the globe just finished. */
+  let memoryReplay: number | null = null;
+  let memoryScene: CutscenePlayer<MemoryCue> | null = null;
   const cutsceneOverlay = new CutsceneOverlay(app);
   let prologue: CutscenePlayer<PrologueCue> | null = null;
   /** The globe the prologue leads into; null = it was watched from „Istorija“. */
@@ -264,6 +267,8 @@ function boot(app: HTMLElement): void {
   };
   /** Whether the run being left was finished (shards to the sky) or abandoned (straight back). */
   let leavingDone = false;
+  /** Finished for the first time: only then a memory cutscene plays by itself. */
+  let firstFinish = false;
   const curtain = new SnowCurtain(app);
   const states = new StateMachine();
   room.setReducedMotion(reducedMotion);
@@ -357,11 +362,38 @@ function boot(app: HTMLElement): void {
   };
 
   /** A memory watched again from „Istorija“. */
-  const replayMemory = (scene: MemoryDef): void => {
-    if (states.current !== 'Menu') return;
-    memoryReplay = scene;
+  const replayMemory = (index: number): void => {
+    if (states.current !== 'Menu' || !canShowMemory(index)) return;
+    memoryReplay = index;
     menu.hide();
     states.go('Memory');
+  };
+
+  /** A card needs nothing; a cutscene needs the loaded room to play in. */
+  const canShowMemory = (index: number): boolean => {
+    const memoryDef = MEMORIES[index];
+    return memoryDef !== undefined && (memoryDef.card !== null || room.loaded);
+  };
+
+  const startMemory = (): void => {
+    room.setProgress(save.completed);
+    room.startMemory(reducedMotion);
+    memoryScene = new CutscenePlayer(MEMORY_I, reducedMotion);
+    canvas.style.cursor = '';
+    cutsceneOverlay.show(() => {
+      finishMemory(true);
+    });
+  };
+
+  const finishMemory = (skipped: boolean): void => {
+    if (!memoryScene || states.current !== 'Memory') return;
+    memoryScene = null;
+    memoryReplay = null;
+    cutsceneOverlay.hide();
+    // Skipped, it may be in the past's own coordinates: straight back to the room shot.
+    room.endMemory(!skipped && !reducedMotion);
+    roomSound.endMemory();
+    states.go('Menu');
   };
 
   /**
@@ -371,7 +403,9 @@ function boot(app: HTMLElement): void {
   const leaveGlobe = (finished: boolean): void => {
     completeFor = -1;
     leavingDone = finished && runTrial === null && pinnedGlobe !== runGlobe;
-    if (leavingDone) save = storeSave(withCompleted(save, GLOBES[runGlobe]?.id ?? 'forest'));
+    const theme = GLOBES[runGlobe]?.id ?? 'forest';
+    firstFinish = leavingDone && !save.completed.includes(theme);
+    if (leavingDone) save = storeSave(withCompleted(save, theme));
     states.go('TransitionOut');
     room.beginFlyOut(runGlobe, reducedMotion);
   };
@@ -414,7 +448,7 @@ function boot(app: HTMLElement): void {
           title: scene.title,
           seen: save.completed.includes(GLOBES[i]?.id ?? 'forest'),
           watch: () => {
-            replayMemory(scene);
+            replayMemory(i);
           },
         })),
       ],
@@ -568,13 +602,13 @@ function boot(app: HTMLElement): void {
     if (next === 'TransitionOut') roomSound.returnToRoom();
     if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
     if (next === 'Memory') {
-      const scene = memoryReplay ?? MEMORIES[runGlobe];
-      if (scene) {
-        memory.show(scene, () => {
+      const card = MEMORIES[memoryReplay ?? runGlobe]?.card;
+      if (card) {
+        memory.show(card, () => {
           memoryReplay = null;
           states.go('Menu');
         });
-      }
+      } else startMemory();
     }
     if (next === 'Menu') {
       room.setProgress(save.completed);
@@ -668,7 +702,6 @@ function boot(app: HTMLElement): void {
         goalHud.update();
       } else {
         roomDt += frameDt;
-        // Behind the near-opaque memory card a few room frames a second are enough.
         if (states.current === 'Prologue' && prologue) {
           for (const cue of prologue.advance(frameDt)) roomSound.prologue(cue);
           room.updatePrologue(prologue.time, frameDt);
@@ -680,7 +713,19 @@ function boot(app: HTMLElement): void {
             note: prologue.time >= PROLOGUE_AT.note && prologue.time < PROLOGUE_AT.noteAway,
           });
         }
-        if (states.current !== 'Memory' || roomDt >= MEMORY_ROOM_FRAME) {
+        if (memoryScene) {
+          for (const cue of memoryScene.advance(frameDt)) roomSound.memory(cue);
+          room.updateMemory(memoryScene.time);
+          room.setCutsceneCamera(memoryScene.camera(room.aspect, cutsceneFrame));
+          cutsceneOverlay.update({
+            line: memoryScene.line(),
+            lineProgress: memoryScene.lineProgress(),
+            blackout: memoryScene.blackout(),
+            note: false,
+          });
+        }
+        // Behind the near-opaque memory card a few room frames a second are enough.
+        if (states.current !== 'Memory' || memoryScene || roomDt >= MEMORY_ROOM_FRAME) {
           room.setRightInset(menu.cardInset());
           room.render(roomDt);
           roomDt = 0;
@@ -690,6 +735,7 @@ function boot(app: HTMLElement): void {
         curtain.set(room.curtain);
         flightAge += frameDt;
         if (states.current === 'Prologue' && prologue?.done) finishPrologue(false);
+        if (memoryScene?.done) finishMemory(false);
         if (states.current === 'TransitionIn' && room.flyInDone && viewReady) {
           states.go('Playing');
         }
@@ -698,7 +744,9 @@ function boot(app: HTMLElement): void {
           states.go(leavingDone ? 'Sill' : 'Menu');
         }
         if (states.current === 'Sill' && room.celebrationDone) {
-          states.go(MEMORIES[runGlobe] ? 'Memory' : 'Menu');
+          // A drawn card shows every time; a cutscene once, then from „Istorija“.
+          const wanted = firstFinish || !!MEMORIES[runGlobe]?.card;
+          states.go(wanted && canShowMemory(runGlobe) ? 'Memory' : 'Menu');
         }
       }
       curtain.update(frameDt);
@@ -731,6 +779,13 @@ function boot(app: HTMLElement): void {
         if (!prologue) return;
         for (const cue of prologue.seek(time)) roomSound.prologue(cue);
       },
+      get memoryTime() {
+        return memoryScene?.time ?? null;
+      },
+      seekMemory: (time) => {
+        if (!memoryScene) return;
+        for (const cue of memoryScene.seek(time)) roomSound.memory(cue);
+      },
       get roomReady() {
         return room.loaded;
       },
@@ -754,13 +809,16 @@ function boot(app: HTMLElement): void {
         if (state === 'TransitionIn' || state === 'TransitionOut') {
           throw new Error(`zFighting: no single scene in ${state}`);
         }
+        const past = room.pastScene();
+        if (past) return check.roomZFighting(past.scene, room.camera.far, past.views);
         return state === 'Playing' || state === 'Paused'
           ? check.gameZFighting(view.scene, view.camera)
           : check.roomZFighting(room.scene, room.camera.far, room.cameraViews());
       },
       roomNearCuts: async () => {
         const check = await import('./debug/zFightCheck');
-        return check.roomNearCuts(room.scene, room.cameraViews());
+        const past = room.pastScene();
+        return check.roomNearCuts(past?.scene ?? room.scene, past?.views ?? room.cameraViews());
       },
       ruleObjects: () => view.ruleObjectCount(),
       debug: {

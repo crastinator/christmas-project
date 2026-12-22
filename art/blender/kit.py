@@ -32,6 +32,8 @@ Globe 4, the Grinch's cave on the Ice Mountain:
   The Ice Mountain: Summit_Crown (spires over the summit), Crag_A/B/C (boulders), Wall_Torch
   (+ Wall_Torch_Flame: hidden until lit; the origin on the rock, the arm towards -y),
   Ice_Crystals (glowing), Stalagmite, Grinch_Bed, Grinch_Trunk (full of unanswered letters)
+The memory cutscenes:
+  Memory_Ledge, Grinch_Child (+ Child_Arm: points up from the shoulder), Santa
 """
 
 import math
@@ -1461,6 +1463,107 @@ def grinch_hand():
     return asset(hand)
 
 
+def memory_props():
+    """
+    The memory cutscenes (docs/ISTORIJA.md "Kat-scenos"): the ledge of the Ice Mountain fifty years
+    ago, the small green child sitting on it, and Santa at his window.
+    """
+    rng = lp.rng_for("memory")
+
+    # The ledge juts out towards -y; the child sits at the origin on a flat stone at its edge.
+    rock = [
+        lp.lathe("ML_seat", "stoneLight", [(0.95, -1.5), (0.8, -0.6), (0.6, -0.08), (0.52, 0.0)],
+                 sides=8, loc=(0, 0.3, 0)),
+        lp.ico("ML_slab", "stone", 1.0, 2, loc=(0, 2.0, -1.0), scale=(2.6, 2.1, 0.95),
+               rng=rng, jit=0.07),
+        lp.ico("ML_under", "caveRockLight", 1.0, 2, loc=(-0.3, 2.6, -2.6), scale=(2.4, 2.1, 1.9),
+               rng=rng, jit=0.12),
+        lp.ico("ML_foot", "caveRock", 1.0, 1, loc=(0.2, 3.4, -5.0), scale=(3.1, 2.7, 2.7),
+               rng=rng, jit=0.14),
+        lp.ico("ML_snow", "snow", 1.0, 2, loc=(0, 2.2, -0.2), scale=(2.4, 1.75, 0.3),
+               rng=rng, jit=0.03),
+    ]
+    asset(lp.join("Memory_Ledge", rock))
+
+    # The child: the same green fur, dark ears and red scarf as the grown Grinch, but the scarf is
+    # still new and far too long for him. Origin under the seat, front -y, legs over the edge.
+    # He is only ever seen from behind (K14), so he has no face.
+    parts = [
+        lp.lathe("GC_body", "grinch", [(0.1, 0.0), (0.17, 0.05), (0.175, 0.16), (0.14, 0.3),
+                                       (0.09, 0.4)], sides=9),
+        lp.ico("GC_head", "grinch", 0.155, 2, loc=(0, -0.02, 0.53), scale=(1.0, 0.98, 1.02),
+               rng=rng, jit=0.008),
+        lp.torus("GC_scarf", "berry", 0.115, 0.042, seg=10, sides=5, loc=(0, 0, 0.385)),
+        lp.box("GC_scarf_end", "berry", (0.085, 0.035, 0.36), loc=(0.07, 0.19, 0.03),
+               rot=(0.12, 0.12, 0)),
+        lp.box("GC_scarf_fringe", "berryDark", (0.11, 0.06, 0.04), loc=(0.07, 0.19, 0.01),
+               rot=(0.12, 0.12, 0)),
+    ]
+    for side in (-1, 1):
+        # Short ears swept up and back, as on the grown Grinch.
+        parts.append(lp.cone(f"GC_ear{side}", "grinchDark", 0.042, 0.0, 0.13, sides=4,
+                             loc=(side * 0.105, 0.02, 0.61), rot=(-0.5, side * 0.5, 0)))
+        knee = (side * 0.1, -0.27, 0.08)
+        parts.append(stick(f"GC_thigh{side}", "grinch", (side * 0.08, 0, 0.08), knee, r=0.05))
+        parts.append(stick(f"GC_shin{side}", "grinch", knee, (side * 0.11, -0.31, -0.2), r=0.04))
+        parts.append(lp.ico(f"GC_foot{side}", "grinch", 0.055, 1, loc=(side * 0.11, -0.35, -0.21),
+                            scale=(0.9, 1.6, 0.7)))
+    # Tufts of fur: a cowlick on the head and a few down the back.
+    for k, (x, y, z, h, rx, ry) in enumerate(((0, 0.0, 0.66, 0.11, 0.35, 0.15),
+                                             (0.03, 0.02, 0.65, 0.09, 0.6, 0.5),
+                                             (-0.03, 0.03, 0.65, 0.08, 0.7, -0.5),
+                                             (0.06, 0.13, 0.25, 0.09, 2.5, 0.2),
+                                             (-0.07, 0.13, 0.2, 0.09, 2.5, -0.2),
+                                             (-0.02, 0.15, 0.14, 0.09, 2.5, 0.0))):
+        parts.append(lp.cone(f"GC_tuft{k}", "grinch" if k % 2 else "grinchDark", 0.03, 0.0, h,
+                             sides=4, loc=(x, y, z), rot=(-rx, ry, 0)))
+    # The other arm holds on to the stone.
+    parts.append(stick("GC_armL", "grinch", (0.13, 0, 0.32), (0.22, 0.03, 0.04), r=0.034))
+    parts.append(lp.ico("GC_handL", "grinch", 0.042, 1, loc=(0.225, 0.03, 0.04)))
+    child = lp.join("Grinch_Child", parts)
+    # The reaching arm points straight up, so the game can hinge it at its lowest end.
+    arm = [
+        stick("GC_armR", "grinch", (0, 0, 0), (0, 0, 0.3), r=0.034),
+        lp.ico("GC_handR", "grinch", 0.045, 1, loc=(0, 0, 0.32), scale=(1.0, 0.6, 1.0)),
+    ]
+    for k, a in enumerate((-0.45, 0.0, 0.45)):
+        arm.append(stick(f"GC_fingerR{k}", "grinch", (math.sin(a) * 0.02, 0, 0.33),
+                         (math.sin(a) * 0.08, 0, 0.33 + math.cos(a) * 0.075), r=0.012))
+    reach = lp.join("Child_Arm", arm)
+    # The model faces -y, so its right side is -x.
+    reach.location = (-0.13, 0, 0.32)
+    lp.parent(reach, child)
+    asset(child)
+
+    # Santa in his long coat, seen from behind and as the window reflects him: hat, beard,
+    # shoulders, no eyes, no arms. Heights are a standing man's; the front is -y.
+    santa = [
+        lp.lathe("SR_coat", "berryDark", [(0.46, 0.0), (0.4, 0.6), (0.36, 0.95), (0.35, 1.2), (0.31, 1.38), (0.17, 1.5),
+                                          (0.1, 1.54)], sides=12),
+        lp.torus("SR_collar", "linen", 0.17, 0.06, seg=12, sides=5, loc=(0, 0, 1.47)),
+        lp.ico("SR_head", "skin", 0.125, 2, loc=(0, -0.01, 1.64), scale=(0.95, 0.95, 1.1)),
+        lp.ico("SR_nose", "skin", 0.028, 1, loc=(0, -0.135, 1.635)),
+        lp.ico("SR_beard", "linen", 0.15, 2, loc=(0, -0.07, 1.5), scale=(0.95, 0.7, 1.25),
+               rng=rng, jit=0.012),
+        lp.ico("SR_hair", "linen", 0.135, 1, loc=(0, 0.045, 1.62), scale=(1.05, 0.85, 1.0),
+               rng=rng, jit=0.008),
+        lp.torus("SR_brim", "linen", 0.125, 0.036, seg=12, sides=6, loc=(0, 0, 1.725)),
+        lp.cone("SR_hat", "berryDark", 0.128, 0.05, 0.19, sides=9, loc=(0, 0, 1.73),
+                rot=(0.05, 0.18, 0)),
+        lp.cone("SR_hat_tip", "berryDark", 0.055, 0.02, 0.19, sides=7, loc=(0.03, 0.01, 1.89),
+                rot=(0.1, 1.9, 0)),
+        lp.ico("SR_pom", "linen", 0.045, 1, loc=(0.215, 0.0, 1.825)),
+    ]
+    for side in (-1, 1):
+        santa.append(lp.ico(f"SR_shoulder{side}", "berryDark", 0.16, 1,
+                            loc=(side * 0.27, 0, 1.31), scale=(1.0, 0.95, 1.0)))
+        santa.append(lp.ico(f"SR_moustache{side}", "linen", 0.05, 1,
+                            loc=(side * 0.045, -0.14, 1.59), scale=(1.3, 0.6, 0.6)))
+        santa.append(lp.box(f"SR_brow{side}", "linen", (0.06, 0.03, 0.02),
+                            loc=(side * 0.05, -0.115, 1.68), rot=(0, side * 0.2, 0)))
+    asset(lp.join("Santa", santa))
+
+
 def build():
     lp.clear_scene()
     pedestal()
@@ -1484,6 +1587,7 @@ def build():
     grinch_figure("Grinch_Walk", False, rng)
     grinch_figure("Grinch_Sit", True, rng)
     grinch_hand()
+    memory_props()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:
             raise RuntimeError(f"stray object {ob.name}")

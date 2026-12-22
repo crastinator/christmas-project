@@ -35,7 +35,16 @@ Ką nusprendėme brainstorm'e ir kodėl. Agentams skirta techninė santrauka –
 - **Įgarsinimo kol kas nėra**, tik subtitrai. Scenos turi laiko žymes, todėl balsą bus galima
   pridėti vėliau.
 
+## 2026-12-22
+
+- **Prisiminimas I – kat-scena.** Prologas garsus, ši scena tyli: vienas vaikas, vienas judesys.
+  Didelė žalia ranka žvaigždę sudaužė, maža tik norėjo ją pasiekti.
+- **Vaikas tik iš nugaros,** be vardo. Kas jis, žaidėjas supranta pats.
+- **Kalėdų Senelis iš nugaros, veidas – tik atspindys lange.** Matyti, kad jis žino ir tyli. Vien
+  atspindys atrodė kaip vaiduoklis kieme, todėl kadre stovi ir jis pats.
+- **Pageltęs gaublys ant laiškų krūvos** – įėjimas į visus prisiminimus.
+
 ## Dar neišspręsta
 
 - Lietuviška liaudies melodija meniu – pabandysim, jei skambės gerai.
-- Ar Kalėdų Senelis matomas žaidime.
+- Ar finale Kalėdų Senelis pasirodo iš priekio.

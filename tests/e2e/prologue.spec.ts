@@ -130,7 +130,6 @@ test('„Istorija“ replays a memory of a globe already done', async ({ page })
     .getByRole('button', { name: 'Žiūrėti: Prisiminimas I · Prieš 50 metų' })
     .click();
   expect(await state(page)).toBe('Memory');
-  await expect(page.getByText('Toli šiaurėje, ant Ledinio kalno')).toBeVisible();
-  await page.getByRole('button', { name: 'Tęsti' }).click();
+  await page.getByRole('button', { name: 'Praleisti sceną' }).click();
   expect(await state(page)).toBe('Menu');
 });

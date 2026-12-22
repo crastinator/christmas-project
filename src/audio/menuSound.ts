@@ -1,4 +1,5 @@
 import { Howl, Howler } from 'howler';
+import type { MemoryCue } from '../cutscene/memoryForest';
 import type { PrologueCue } from '../cutscene/prologue';
 import type { ToyCue } from '../room/toys';
 
@@ -7,6 +8,7 @@ const EMBERS = 0.028;
 const MUSIC = 0.16;
 /** The music box after the star goes out: quieter, but still there. */
 const MUSIC_DARK = 0.06;
+const MEMORY_WIND = 0.3;
 
 /** The room mix is presentation-only and only starts after a trusted player gesture. */
 export class MenuSound {
@@ -16,6 +18,11 @@ export class MenuSound {
   private readonly effects: Record<ToyCue, Howl>;
   private readonly globe: Howl;
   private readonly prologueCues: Partial<Record<PrologueCue, Howl>>;
+  private readonly memoryWind: Howl;
+  private readonly memoryBox: Howl;
+  /** In a memory the study's fire and music are gone. */
+  private hushed = false;
+  private windOn = false;
   private globeHits = 0;
   private activated = false;
   private inRoom = true;
@@ -54,6 +61,8 @@ export class MenuSound {
       tick: this.tick,
       lantern: sound('lamp', 0.45),
     };
+    this.memoryWind = sound('abyss-wind', MEMORY_WIND, true);
+    this.memoryBox = sound('memory-box', 0.6);
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
       this.startLoop(this.music, this.musicLevel);
@@ -115,6 +124,55 @@ export class MenuSound {
     if (this.music.playing()) this.music.fade(this.music.volume(), MUSIC, 900);
   }
 
+  /**
+   * A memory's moment (src/cutscene/memoryForest.ts): the study falls silent on the way into the
+   * old globe; in the past only the wind and the slow music box; back in the study only the clock.
+   */
+  memory(cue: MemoryCue): void {
+    if (!this.inRoom) return;
+    switch (cue) {
+      case 'wake':
+        if (this.prologueCues.globeHit) this.play(this.prologueCues.globeHit, 0.7);
+        break;
+      case 'enter':
+        this.hushed = true;
+        for (const loop of [this.music, this.fire]) {
+          if (loop.playing()) loop.fade(loop.volume(), 0, 1200);
+        }
+        this.play(this.globe, 0.8);
+        break;
+      case 'past':
+        this.windOn = true;
+        this.startLoop(this.memoryWind, MEMORY_WIND);
+        break;
+      case 'musicBox':
+        this.play(this.memoryBox);
+        break;
+      case 'present':
+        this.stopMemoryLoops();
+        break;
+      case 'tick':
+        this.play(this.tick);
+        break;
+    }
+  }
+
+  /** The study's fire and music come back after a memory, played out or skipped. */
+  endMemory(): void {
+    this.stopMemoryLoops();
+    this.hushed = false;
+    this.startRoom();
+    if (this.music.playing()) this.music.fade(this.music.volume(), this.musicLevel, 1500);
+    if (this.fire.playing()) this.fire.fade(this.fire.volume(), this.fireGain, 1500);
+  }
+
+  private stopMemoryLoops(): void {
+    this.windOn = false;
+    for (const sound of [this.memoryWind, this.memoryBox]) {
+      if (sound.state() === 'loaded') sound.stop();
+    }
+  }
+
   clock(half: boolean | undefined): void {
     const last = this.lastClockHalf;
     this.lastClockHalf = half;
@@ -143,7 +201,14 @@ export class MenuSound {
 
   /** End the room mix; the entrance chime may finish even when the fly-in is skipped. */
   finishFlyIn(): void {
-    for (const sound of [this.music, this.fire, this.tick, ...Object.values(this.effects)]) {
+    for (const sound of [
+      this.music,
+      this.fire,
+      this.tick,
+      this.memoryWind,
+      this.memoryBox,
+      ...Object.values(this.effects),
+    ]) {
       if (sound.state() === 'loaded') sound.stop();
     }
   }
@@ -154,6 +219,7 @@ export class MenuSound {
   }
 
   private get fireGain(): number {
+    if (this.hushed) return 0;
     return this.fireOn ? FIRE : EMBERS;
   }
 
@@ -162,8 +228,9 @@ export class MenuSound {
   }
 
   private startRoom(): void {
-    this.startLoop(this.music, this.musicLevel);
+    this.startLoop(this.music, this.hushed ? 0 : this.musicLevel);
     this.startLoop(this.fire, this.fireGain);
+    if (this.windOn) this.startLoop(this.memoryWind, MEMORY_WIND);
   }
 
   private startLoop(sound: Howl, volume: number): void {

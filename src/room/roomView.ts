@@ -6,8 +6,11 @@ import { GLOBES, nextGlobe, type GlobeTheme } from '../globe/defs';
 import { GlobeView } from '../globe/globeView';
 import { t } from '../i18n';
 import type { ElfModel, Kit, Models } from '../render/kit';
+import { M as MEMORY_AT } from '../cutscene/memoryForest';
 import { P as PROLOGUE_AT } from '../cutscene/prologue';
-import type { CameraFrame } from '../cutscene/timeline';
+import { easeInOut, type CameraFrame } from '../cutscene/timeline';
+import { MemoryStage } from './memoryStage';
+import { OldGlobe } from './oldGlobe';
 import { PrologueStage } from './prologueStage';
 import type { PostFx } from '../render/postFx';
 import { PALETTE } from '../render/palette';
@@ -48,6 +51,15 @@ const HOVER_Y = 1.75;
 const HOVER_FORWARD = 0.45;
 /** Part of each shard's flight spent rising to the hover point. */
 const SHARD_RISE = 0.45;
+/** The old globe of memories, on the pile of letters on the desk (art/blender/room.py). */
+const OLD_GLOBE_PLACE = new THREE.Vector3(1.28, 0.833, -0.8);
+/** The far plane: the room with its sky, and a memory's much wider valley. */
+const ROOM_FAR = 60;
+const PAST_FAR = 140;
+/** Nothing in the past comes close to the camera, and its far village needs the depth steps. */
+const PAST_NEAR = 0.25;
+/** Seconds the camera takes from a cutscene's last shot back to the room shot. */
+const RETURN_GLIDE = 1.8;
 
 const FROST_FRAG = /* glsl */ `
   varying vec2 vUv;
@@ -101,7 +113,7 @@ interface Hit {
  */
 export class RoomView {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 1, ROOM_NEAR_MAX, 60);
+  readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 1, ROOM_NEAR_MAX, ROOM_FAR);
   readonly globes: GlobeView[] = [];
   loaded = false;
   private readonly hits: Hit[] = [];
@@ -149,6 +161,10 @@ export class RoomView {
   /** Where the Guiding Star burned: a dashed outline once it is gone. */
   private ghost: THREE.Line | null = null;
   private prologue: PrologueStage | null = null;
+  private oldGlobe: OldGlobe | null = null;
+  private memory: MemoryStage | null = null;
+  /** The camera easing over from `from` to wherever it should be now (into and out of a memory). */
+  private glide: { from: CameraPose; t: number; duration: number } | null = null;
   /** A cutscene holds the camera; null = the room shot or the fly-in. */
   private cutsceneCamera: CameraPose | null = null;
   private readonly pose: CameraPose = {
@@ -253,6 +269,10 @@ export class RoomView {
       this.globes.push(globe);
       this.hits.push({ object: globe.glass, pick: { kind: 'globe', index: i } });
     });
+    this.oldGlobe = new OldGlobe(kit);
+    this.oldGlobe.root.position.copy(OLD_GLOBE_PLACE);
+    this.oldGlobe.root.rotation.y = -0.2;
+    this.scene.add(this.oldGlobe.root);
     this.scene.updateMatrixWorld(true);
     this.loaded = true;
   }
@@ -363,8 +383,10 @@ export class RoomView {
    */
   beginFlyIn(index: number, reducedMotion: boolean): void {
     const g = this.globes[index];
-    const start = this.cutsceneCamera ?? this.currentShot();
+    // Still gliding out of a memory: from where the camera is, not from where it was going.
+    const start = this.cutsceneCamera ?? (this.glide ? clonePose(this.pose) : this.currentShot());
     this.cutsceneCamera = null;
+    this.glide = null;
     this.highlight(null);
     this.openCurtains();
     this.fly = {
@@ -415,6 +437,47 @@ export class RoomView {
 
   get prologueActive(): boolean {
     return this.prologue !== null;
+  }
+
+  /**
+   * Sets up memory I (src/room/memoryStage.ts); the camera glides to its first shot from the room
+   * shot. False until the room and the models have loaded.
+   */
+  startMemory(reducedMotion: boolean): boolean {
+    if (!this.loaded || !this.kitRef || !this.oldGlobe) return false;
+    this.memory?.dispose();
+    this.highlight(null);
+    this.openCurtains();
+    this.glide = reducedMotion
+      ? null
+      : { from: clonePose(this.currentShot()), t: 0, duration: MEMORY_AT.glide };
+    this.memory = new MemoryStage(this.scene, this.kitRef, this.oldGlobe);
+    // The cut into the past must not stall on its shaders.
+    this.postFx.compile(this.memory.past, this.camera);
+    return true;
+  }
+
+  /** Poses the memory at cutscene time `t`. */
+  updateMemory(t: number): void {
+    this.memory?.update(t);
+    // The glide belongs to the room shot; a jump in time must not carry it into the past.
+    if (t >= MEMORY_AT.glide) this.glide = null;
+  }
+
+  /** Clears the memory; `glide` eases the camera from its last shot back to the room shot. */
+  endMemory(glide: boolean): void {
+    this.memory?.dispose();
+    this.memory = null;
+    const from = this.cutsceneCamera;
+    this.cutsceneCamera = null;
+    this.glide = glide && from ? { from, t: 0, duration: RETURN_GLIDE } : null;
+  }
+
+  /** The memory's past while it fills the picture, and where it is filmed from; for checks. */
+  pastScene(): { scene: THREE.Scene; views: { position: THREE.Vector3; near: number }[] } | null {
+    if (!this.memory?.inPast) return null;
+    const views = MemoryStage.pastCameras().map((position) => ({ position, near: PAST_NEAR }));
+    return { scene: this.memory.past, views };
   }
 
   /** The cutscene's camera for this frame, or null to give the camera back to the room. */
@@ -577,14 +640,27 @@ export class RoomView {
         const s = this.fly.hold ?? this.currentShot();
         this.applyPose(s.position, s.target, s.fov);
       }
-    } else if (this.cutsceneCamera) {
-      const c = this.cutsceneCamera;
-      this.applyPose(c.position, c.target, c.fov);
     } else {
-      const s = this.currentShot();
+      const s = this.glided(this.cutsceneCamera ?? this.currentShot(), frameDt);
       this.applyPose(s.position, s.target, s.fov);
     }
-    this.postFx.render(this.scene, this.camera, frameDt);
+    this.postFx.render(this.memory?.inPast ? this.memory.past : this.scene, this.camera, frameDt);
+  }
+
+  /** `to`, or on the way to it while a glide lasts. */
+  private glided(to: CameraPose, dt: number): CameraPose {
+    const g = this.glide;
+    if (!g) return to;
+    g.t += dt;
+    if (g.t >= g.duration) {
+      this.glide = null;
+      return to;
+    }
+    const k = easeInOut(g.t / g.duration);
+    this.pose.position.lerpVectors(g.from.position, to.position, k);
+    this.pose.target.lerpVectors(g.from.target, to.target, k);
+    this.pose.fov = THREE.MathUtils.lerp(g.from.fov, to.fov, k);
+    return this.pose;
   }
 
   private currentShot(): CameraPose {
@@ -617,8 +693,13 @@ export class RoomView {
     while (this.globeCentres.length < this.globes.length)
       this.globeCentres.push(new THREE.Vector3());
     this.globes.forEach((g, i) => g.center(this.globeCentres[i]));
-    const near = roomNearAt(position, this.globeCentres, GLOBE_RADIUS);
-    if (this.camera.fov !== fov || this.camera.near !== near) {
+    // The past has coordinates of its own, with no sill globes in it.
+    const near = this.memory?.inPast
+      ? PAST_NEAR
+      : roomNearAt(position, this.globeCentres, GLOBE_RADIUS);
+    const far = this.memory?.inPast ? PAST_FAR : ROOM_FAR;
+    if (this.camera.fov !== fov || this.camera.near !== near || this.camera.far !== far) {
+      this.camera.far = far;
       this.camera.fov = fov;
       this.camera.near = near;
       this.camera.updateProjectionMatrix();
@@ -841,4 +922,8 @@ export class RoomView {
     }
     attr.needsUpdate = true;
   }
+}
+
+function clonePose(p: CameraPose): CameraPose {
+  return { position: p.position.clone(), target: p.target.clone(), fov: p.fov };
 }

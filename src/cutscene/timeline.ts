@@ -42,6 +42,8 @@ export interface CutsceneDef<Id extends string = string> {
   shots: readonly Shot[];
   lines: readonly Line[];
   cues: readonly Cue<Id>[];
+  /** Fade in from black; off when the camera glides in from the room (cut with reduced motion). */
+  fadeIn?: boolean;
   /** Fade to black at the end; off when the scene hands over to another transition. */
   fadeOut?: boolean;
 }
@@ -221,7 +223,8 @@ export class CutscenePlayer<Id extends string = string> {
   /** Black over the picture, 0..1: fade in at the start, out at the end, through every cut. */
   blackout(): number {
     const t = this.t;
-    let black = 1 - MathUtils.clamp(t / FADE, 0, 1);
+    const fadeIn = this.def.fadeIn !== false || this.reducedMotion;
+    let black = fadeIn ? 1 - MathUtils.clamp(t / FADE, 0, 1) : 0;
     if (this.def.fadeOut !== false) {
       black = Math.max(black, 1 - MathUtils.clamp((this.def.duration - t) / FADE, 0, 1));
     }

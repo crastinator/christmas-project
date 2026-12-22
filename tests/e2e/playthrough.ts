@@ -67,9 +67,9 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
   // The fly-out can be over between two polls: any state on the way to the memory counts.
   await expect.poll(() => state(page), { timeout: 30_000 }).toMatch(/TransitionOut|Sill|Memory/);
   await expect.poll(() => state(page), { timeout: 30_000 }).toMatch(/Sill|Memory/);
-  const memory = page.getByRole('dialog', { name: /Prisiminimas I/ });
-  await expect(memory).toBeVisible({ timeout: 30_000 });
-  await tapPlay(page, memory.getByRole('button', { name: 'Tęsti' }));
+  // Memory I is a cutscene (tests/e2e/memory.spec.ts watches it whole).
+  await expect.poll(() => state(page), { timeout: 30_000 }).toBe('Memory');
+  await tapPlay(page, page.getByRole('button', { name: 'Praleisti sceną' }));
   await expect.poll(() => state(page)).toBe('Menu');
   await expect(page.getByRole('button', { name: 'Žaisti' })).toBeVisible();
   const save = await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'));

@@ -166,6 +166,15 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   žibintą ir įšoka į pirmą gaublį. Prologas automatiškai rodomas vieną kartą, paspaudus pirmą
   „Žaisti“, kai nė vienas gaublys dar neįveiktas. Grinčas matomas tik iš dalies (K14), Senelis –
   ne.
+- **Prisiminimas I (2026-12-22),** apie 24 s, įveikus mišką. Šukėms nuskridus į dangų, ant Senelio
+  stalo, ant laiškų krūvos, sušvinta senas pageltęs gaublys, ir kamera įskrenda į jį. Praeityje
+  viskas išblukę kaip senoje nuotraukoje, spalvotas tik vaikas: jis sėdi ant Ledinio kalno atbrailos
+  nugara į mus, veido nematyti ir vardo niekas nesako. Žvaigždės šviesa krinta ant kaimelio slėnyje
+  ir baigiasi nepasiekusi kalno. Vaikas ištiesia ranką į žvaigždę ir ją nuleidžia, o muzikinė
+  dėžutė nutrūksta. Kabinete prie tamsaus lango nugara į mus stovi Kalėdų Senelis, jo veidą rodo
+  tik atspindys stikle: jis žiūri į tuščią žvaigždės vietą, nieko nesako, nusisuka ir nueina.
+  Pageltusį gaublį naudos ir kiti prisiminimai. Pati scena rodoma kartą, pirmą kartą įveikus
+  gaublį, vėliau – „Istorijoje“.
 - **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
   į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
   meniu skiltyje „Istorija“.
@@ -184,7 +193,7 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 
 ## Dar neišspręsta
 
-- Ar Kalėdų Senelis matomas žaidime (kambaryje, finale).
+- Ar finale Kalėdų Senelis pasirodo iš priekio (prisiminime I – iš nugaros ir atspindys lange).
 
 ## Juodraštis: 50 metų paslaptis (K3, priimta kaip kryptis)
 
