@@ -393,7 +393,7 @@ function boot(app: HTMLElement): void {
     cutsceneOverlay.hide();
     // Skipped, it may be in the past's own coordinates: straight back to the room shot.
     room.endMemory(!skipped && !reducedMotion);
-    roomSound.endMemory();
+    roomSound.endMemory(skipped);
     states.go('Menu');
   };
 
