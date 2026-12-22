@@ -184,7 +184,6 @@ export const lt = {
   'pause.tree': 'Grįžti prie eglės',
   'pause.fire': 'Grįžti prie laužo',
   'pause.quit': 'Į meniu',
-  'memory.continue': 'Tęsti',
   'cutscene.skip': 'Praleisti',
   'cutscene.skipLabel': 'Praleisti sceną',
   'story.prologue': 'Prologas · Pavogta žvaigždė',

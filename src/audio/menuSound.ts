@@ -9,6 +9,7 @@ const MUSIC = 0.16;
 /** The music box after the star goes out: quieter, but still there. */
 const MUSIC_DARK = 0.06;
 const MEMORY_WIND = 0.3;
+const STUDY_BOX = 0.5;
 /** The gust that takes the letter. */
 const MEMORY_GUST = 0.6;
 
@@ -25,6 +26,9 @@ export class MenuSound {
   /** Memory II: the rest of the tune, and the pen; both end with the past. */
   private readonly memoryBoxAway: Howl;
   private readonly quill: Howl;
+  /** Memory III: the ropes of the bridges, and the tune the drawer ends. */
+  private readonly ropes: Howl;
+  private readonly studyBox: Howl;
   private readonly drawerOpen: Howl;
   private readonly drawerShut: Howl;
   /** In a memory the study's fire and music are gone. */
@@ -72,6 +76,8 @@ export class MenuSound {
     this.memoryBox = sound('memory-box', 0.6);
     this.memoryBoxAway = sound('memory-box-2', 0.6);
     this.quill = sound('quill', 0.22);
+    this.ropes = sound('rope-creak', 0.22);
+    this.studyBox = sound('memory-study', STUDY_BOX);
     this.drawerOpen = sound('drawer-open', 0.4);
     this.drawerShut = sound('drawer-shut', 0.4);
     Howler.volume(volumePercent / 100);
@@ -184,7 +190,18 @@ export class MenuSound {
         break;
       case 'drawerShut':
         this.play(this.drawerShut);
+        // Memory III's tune ends with the drawer: gone at its knock.
+        this.studyBox.fade(this.studyBox.volume(), 0, 800);
         break;
+      case 'ropes':
+        this.play(this.ropes);
+        break;
+      case 'letterTaken':
+        if (this.prologueCues.note) this.play(this.prologueCues.note, 0.85);
+        this.studyBox.volume(STUDY_BOX);
+        this.play(this.studyBox);
+        break;
+      case 'study':
       case 'present':
         this.stopMemory();
         break;
@@ -205,7 +222,15 @@ export class MenuSound {
 
   /** What a memory plays once and a skip must silence. */
   private get memoryOnce(): readonly Howl[] {
-    return [this.memoryBox, this.memoryBoxAway, this.quill, this.drawerOpen, this.drawerShut];
+    return [
+      this.memoryBox,
+      this.memoryBoxAway,
+      this.quill,
+      this.ropes,
+      this.studyBox,
+      this.drawerOpen,
+      this.drawerShut,
+    ];
   }
 
   private stopMemory(): void {

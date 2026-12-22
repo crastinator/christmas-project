@@ -15,7 +15,8 @@ Spiėk iki Kūčių vidurnakčio – ir sužinok, ką Kalėdų Senelis padarė p
 užnešk žariją keliu aplink kalną iki didžiojo žibinto ir užeik į Grinčo olą. Pirmą kartą paspaudus
 „Žaisti“, rodomas prologas – kat-scena kambaryje apie tai, kaip užgeso žvaigždė (praleisti galima
 mygtuku „Praleisti“ arba Esc). Matytas scenas galima peržiūrėti meniu skiltyje „Istorija“.
-Pirmą kartą įveikus mišką ir ežerus, kat-scenos parodo prisiminimus iš laikų prieš 50 metų.
+Pirmą kartą įveikus kiekvieną iš pirmųjų trijų gaublių, kat-scena parodo prisiminimą iš laikų prieš
+50 metų.
 Ketvirto gaublio prisiminimas ir finalas – dar kuriami.
 
 ## Paleidimas

@@ -153,9 +153,8 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 
 - **Forma (K25 išspręsta).** Istoriją pasakoja 3D kat-scenos žaidimo variklyje: tie patys low-poly
   modeliai (Blender skriptai), kamera juda tarp kadrų, apačioje rašomi lietuviški subtitrai.
-  Laikinos drobės iliustracijos (`src/ui/memoryScene.ts`) lieka, kol jas po vieną pakeis
-  kat-scenos, kad žaidimą visada būtų galima pereiti nuo pradžios iki galo. Prisiminimai bus
-  rodomi savo, pageltusiame „prisiminimų gaublyje“.
+  Jos pakeitė laikinas drobės iliustracijas. Prisiminimai rodomi savo,
+  pageltusiame „prisiminimų gaublyje“.
 - **Kanonas nesikeičia.** Kat-scenos parodo jau priimtą 50 metų paslaptį (K3), naujos istorijos
   nekuriame.
 - **Iš viso šešios:** prologas, prisiminimai I–IV ir finalas. Pirmiausia prologas, toliau – kai
@@ -183,6 +182,13 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   ištraukia stalo stalčių. Jame guli tas pats pageltęs laiškas su raudonu antspaudu. Senelis tiesia
   prie jo ranką, bet nepaliečia ir stalčių uždaro. Muzikinė dėžutė groja toliau nuo tos vietos,
   kur nutrūko prisiminime I, ir nutolsta su laišku. Kabinete girdėti tik laikrodis ir stalčius.
+- **Prisiminimas III (2026-12-22),** apie 29 s, įveikus tiltus. Praeityje laiškas vienas skrenda
+  virš virvinių tiltų ir rūko: vėjas nurimsta, laiškas krinta, gūsis jį vėl pagauna ir neša prie
+  vienintelio šviečiančio namelio po žvaigžde. Senelio kabinete prieš 50 metų (atskira, pageltusi
+  vieta tų pačių matmenų) laiškas įskrenda pro langą ir nutupia ant stalo. Senelis, matomas iš
+  nugaros, jį perskaito, o jo pirštinė keliauja žemėlapiu į šiaurę, kol sustoja ten, kur nieko
+  nenupiešta. Laišką jis uždaro stalčiuje, ir muzikinė dėžutė nutyla. Tas pats kadras dabar: iš
+  stalčiaus kyšo pageltęs kampelis, o Senelis tebestovi toje pačioje vietoje.
 - **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
   į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
   meniu skiltyje „Istorija“.

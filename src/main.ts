@@ -18,8 +18,7 @@ import { shotPositions, type MemoryCue } from './cutscene/memory';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
-import { MEMORY_BRIDGES, MemoryScene, type MemoryDef } from './ui/memoryScene';
-import { FOREST, LAKES, type Memory } from './room/memoryStage';
+import { BRIDGES, FOREST, LAKES, type Memory } from './room/memoryStage';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -69,14 +68,10 @@ const CURTAIN_FADE = 0.8;
 const COMPLETE_DELAY = 2.2;
 /** Seconds into the fly-out before a press may skip it. */
 const SKIP_GRACE = 0.6;
-/** Seconds between room frames while the memory card covers it. */
-const MEMORY_ROOM_FRAME = 0.1;
 /**
- * The memory after each globe, in play order: a cutscene, or the drawn card it has until its
- * cutscene is made (docs/ISTORIJA.md "Kat-scenos").
+ * The memory after each globe, in play order (docs/ISTORIJA.md "Kat-scenos").
  */
-const MEMORIES: readonly (Memory | MemoryDef)[] = [FOREST, LAKES, MEMORY_BRIDGES];
-const isCutscene = (m: Memory | MemoryDef): m is Memory => 'cutscene' in m;
+const MEMORIES: readonly Memory[] = [FOREST, LAKES, BRIDGES];
 
 function readSeed(params: URLSearchParams): number {
   const raw = params.get('seed');
@@ -144,7 +139,6 @@ function boot(app: HTMLElement): void {
   let completeFor = -1;
   /** Seconds since the fly-out began. */
   let flightAge = 0;
-  let roomDt = 0;
 
   const gameSound = new GameSound(import.meta.env.BASE_URL);
   gameSound.setVisible(!document.hidden);
@@ -249,7 +243,6 @@ function boot(app: HTMLElement): void {
       console.warn('Room model failed to load', err);
       roomSettled();
     });
-  const memory = new MemoryScene(app);
   /** Index of a memory watched again from „Istorija“; null = the globe just finished. */
   let memoryReplay: number | null = null;
   let memoryScene: CutscenePlayer<MemoryCue> | null = null;
@@ -380,11 +373,8 @@ function boot(app: HTMLElement): void {
     states.go('Memory');
   };
 
-  /** A card needs nothing; a cutscene needs the loaded room to play in. */
-  const canShowMemory = (index: number): boolean => {
-    const next = MEMORIES[index];
-    return next !== undefined && (!isCutscene(next) || room.loaded);
-  };
+  /** A memory needs the loaded room to play in. */
+  const canShowMemory = (index: number): boolean => MEMORIES[index] !== undefined && room.loaded;
 
   const startMemory = (next: Memory): void => {
     room.setProgress(save.completed);
@@ -620,13 +610,7 @@ function boot(app: HTMLElement): void {
     if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
     if (next === 'Memory') {
       const scene = MEMORIES[memoryReplay ?? runGlobe];
-      if (scene && isCutscene(scene)) startMemory(scene);
-      else if (scene) {
-        memory.show(scene, () => {
-          memoryReplay = null;
-          states.go('Menu');
-        });
-      }
+      if (scene) startMemory(scene);
     }
     if (next === 'Menu') {
       room.setProgress(save.completed);
@@ -719,7 +703,6 @@ function boot(app: HTMLElement): void {
         }
         goalHud.update();
       } else {
-        roomDt += frameDt;
         if (states.current === 'Prologue' && prologue) {
           for (const cue of prologue.advance(frameDt)) roomSound.prologue(cue);
           room.updatePrologue(prologue.time, frameDt);
@@ -744,12 +727,8 @@ function boot(app: HTMLElement): void {
             note: false,
           });
         }
-        // Behind the near-opaque memory card a few room frames a second are enough.
-        if (states.current !== 'Memory' || memoryScene || roomDt >= MEMORY_ROOM_FRAME) {
-          room.setRightInset(menu.cardInset());
-          room.render(roomDt);
-          roomDt = 0;
-        }
+        room.setRightInset(menu.cardInset());
+        room.render(frameDt);
         if (states.current === 'Menu' && room.loaded) display.probeFrame(frameDt);
         if (states.current === 'Menu') roomSound.clock(room.clockHalf);
         curtain.set(room.curtain);
@@ -763,10 +742,8 @@ function boot(app: HTMLElement): void {
           states.go(leavingDone ? 'Sill' : 'Menu');
         }
         if (states.current === 'Sill' && room.celebrationDone) {
-          // A drawn card shows every time; a cutscene once, then from „Istorija“.
-          const scene = MEMORIES[runGlobe];
-          const wanted = scene !== undefined && (firstFinish || !isCutscene(scene));
-          states.go(wanted && canShowMemory(runGlobe) ? 'Memory' : 'Menu');
+          // By itself only once, then from „Istorija“.
+          states.go(firstFinish && canShowMemory(runGlobe) ? 'Memory' : 'Menu');
         }
       }
       curtain.update(frameDt);

@@ -67,7 +67,7 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
   // The fly-out can be over between two polls: any state on the way to the memory counts.
   await expect.poll(() => state(page), { timeout: 30_000 }).toMatch(/TransitionOut|Sill|Memory/);
   await expect.poll(() => state(page), { timeout: 30_000 }).toMatch(/Sill|Memory/);
-  // Memory I is a cutscene (tests/e2e/memory.spec.ts watches it whole).
+  // Every memory is a cutscene (tests/e2e/memory*.spec.ts watch them whole).
   await expect.poll(() => state(page), { timeout: 30_000 }).toBe('Memory');
   await tapPlay(page, page.getByRole('button', { name: 'Praleisti sceną' }));
   await expect.poll(() => state(page)).toBe('Menu');
@@ -108,9 +108,8 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
   await expect(page.locator('.hud-goals li[data-goal="bridge"] .hud-goal-count')).toHaveText('1/3');
   await page.evaluate(() => window.__game?.debug.solveAll());
   await expect(page.locator('.hud-shards')).toHaveText(/Šukės 3\/3/);
-  const memory3 = page.getByRole('dialog', { name: /Prisiminimas III ·/ });
-  await expect(memory3).toBeVisible({ timeout: 60_000 });
-  await tapPlay(page, memory3.getByRole('button', { name: 'Tęsti' }));
+  await expect.poll(() => state(page), { timeout: 60_000 }).toBe('Memory');
+  await tapPlay(page, page.getByRole('button', { name: 'Praleisti sceną' }));
   await expect.poll(() => state(page)).toBe('Menu');
   const save3 = await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'));
   expect(JSON.parse(save3 ?? '{}')).toEqual({

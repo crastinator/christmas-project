@@ -456,6 +456,7 @@ export class RoomView {
       kit: this.kitRef,
       elf: this.elfModel,
       oldGlobe: this.oldGlobe,
+      reducedMotion,
     });
     // A cut to another place must not stall on its shaders.
     for (const place of this.memory.places) this.postFx.compile(place.scene, this.camera);

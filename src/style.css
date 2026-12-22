@@ -599,8 +599,7 @@ canvas {
   cursor: pointer;
 }
 
-.pause,
-.memory {
+.pause {
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -626,8 +625,7 @@ canvas {
   text-align: center;
 }
 
-.pause-card button,
-.memory-continue {
+.pause-card button {
   min-height: 2.9rem;
   border: 0;
   border-radius: 0.6rem;
@@ -638,8 +636,7 @@ canvas {
   cursor: pointer;
 }
 
-.pause-card button:first-of-type,
-.memory-continue {
+.pause-card button:first-of-type {
   background: var(--berry);
 }
 
@@ -693,73 +690,6 @@ canvas {
 @media (pointer: coarse) {
   .prompt-key {
     display: none;
-  }
-}
-
-.memory {
-  overflow-y: auto;
-  background: rgb(13 20 48 / 92%);
-  animation: memory-in 1.2s ease-out;
-}
-
-.memory-card {
-  display: grid;
-  gap: 0.6rem;
-  width: min(40rem, 100%);
-  color: var(--snow);
-  text-align: center;
-}
-
-.memory-art {
-  width: 100%;
-  max-height: 45dvh;
-  object-fit: contain;
-  border-radius: 0.6rem;
-  box-shadow: 0 0 0 3px rgb(233 185 73 / 50%);
-}
-
-.memory-card h2 {
-  margin: 0.3rem 0 0;
-  color: var(--gold);
-  font-size: 1.2rem;
-}
-
-.memory-text p {
-  margin: 0.3rem 0;
-  line-height: 1.45;
-}
-
-.memory-continue {
-  justify-self: center;
-  min-width: 10rem;
-}
-
-@keyframes memory-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (max-height: 500px) {
-  .memory-card {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    text-align: left;
-  }
-
-  .memory-art {
-    grid-row: span 3;
-    max-height: 80dvh;
-  }
-
-  .memory-continue {
-    justify-self: start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .memory {
-    animation: none;
   }
 }
 

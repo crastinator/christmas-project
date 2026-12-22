@@ -98,7 +98,13 @@ export interface GuidingStar {
 }
 
 /** The Guiding Star whole at `place`, its beam, and the patch of ground round `at` it reaches. */
-export function guidingStar(place: THREE.Vector3, at: THREE.Vector3, radius: number): GuidingStar {
+export function guidingStar(
+  place: THREE.Vector3,
+  at: THREE.Vector3,
+  radius: number,
+  /** The light it throws on what stands there. */
+  light = 520,
+): GuidingStar {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
@@ -146,7 +152,7 @@ export function guidingStar(place: THREE.Vector3, at: THREE.Vector3, radius: num
   );
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(at.x, at.y + 0.4, at.z);
-  const warm = new THREE.PointLight(0xffd58c, 520, 22, 1.6);
+  const warm = new THREE.PointLight(0xffd58c, light, 22, 1.6);
   warm.position.set(at.x, at.y + 10, at.z + 4);
   const root = new THREE.Group();
   root.add(star, beam, pool, warm);

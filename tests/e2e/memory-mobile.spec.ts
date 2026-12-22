@@ -8,6 +8,7 @@ for (const [name, size] of [
   for (const [globe, title, times] of [
     [1, 'I', [5, 10.5, 18.3]],
     [2, 'II', [5, 11, 19.1]],
+    [3, 'III', [5, 15, 25]],
   ] as const) {
     test(`phone ${name}: memory ${title} fits, a tap on the picture does not skip it`, async ({
       page,

@@ -5,7 +5,7 @@ kyla iš rūko. Jas jungia virviniai tiltai, o signaliniai žiburiai ir stovyklo
 
 - **Muzika:** styginiai ir bedugnės vėjas.
 - **Šukės:** 3.
-- **Prisiminimas III:** laiškas pasiekia Kalėdų Senelio stalą (žr.
+- **Prisiminimas III:** kat-scena: laiškas perskrenda tiltus ir pasiekia Kalėdų Senelio stalą (žr.
   [Paslaptis](../Paslaptis%20%2850%20met%C5%B3%29.md)).
 
 ## Išdėstymas
