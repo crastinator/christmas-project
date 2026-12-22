@@ -35,7 +35,9 @@ Globe 4, the Grinch's cave on the Ice Mountain:
 The memory cutscenes:
   Memory_Ledge, Grinch_Child (+ Child_Arm: points up from the shoulder), Santa
   Santa_Arm (points up from its origin at the shoulder, thumb towards -x),
-  Desk_Drawer (+ Desk_Drawer_Back: stays in the desk while the drawer slides out)
+  Desk_Drawer (+ Desk_Drawer_Back: stays in the desk while the drawer slides out),
+  Writing_Stone, Candle_Stub (+ Candle_Stub_Flame), Quill (origin at its nib),
+  Child_Letter (+ Letter_Line_1..4: they grow from their left end as he writes, Letter_Seal)
 """
 
 import math
@@ -1566,6 +1568,62 @@ def memory_props():
     asset(lp.join("Santa", santa))
 
 
+def writing_props():
+    """What the small child writes his letter with in memory II, up on the ledge."""
+    rng = lp.rng_for("memory-writing")
+    # A slab of rock across his knees; origin on its flat top, in the middle.
+    asset(lp.join("Writing_Stone", [
+        lp.lathe("WS_top", "stoneLight", [(0.3, -0.13), (0.4, -0.09), (0.42, -0.02), (0.39, 0.0)],
+                 sides=9),
+        # It grows out of the cliff below the ledge.
+        lp.ico("WS_foot", "stone", 1.0, 2, loc=(0, -0.5, -0.85), scale=(0.62, 0.86, 0.78),
+               rng=rng, jit=0.06),
+    ]))
+    stub = lp.join("Candle_Stub", [
+        lp.lathe("CS_pool", "wax", [(0.075, 0.0), (0.06, 0.012), (0.034, 0.016)], sides=9),
+        lp.lathe("CS_wax", "wax", [(0.034, 0.0), (0.031, 0.075), (0.02, 0.082)], sides=7),
+        lp.cone("CS_wick", "coal", 0.004, 0.003, 0.02, sides=4, loc=(0, 0, 0.08)),
+    ])
+    flame = lp.lathe("Candle_Stub_Flame", "warm_glow",
+                     [(0.004, 0.092), (0.014, 0.112), (0.009, 0.142), (0.0, 0.172)], sides=6)
+    lp.parent(flame, stub)
+    asset(stub)
+    asset(lp.join("Quill", [
+        stick("QU_shaft", "linen", (0, 0, 0), (0, 0, 0.2), r=0.0035),
+        lp.prism("QU_vane", "snow", [(0.0, 0.07), (0.022, 0.1), (0.026, 0.17), (0.0, 0.25),
+                                     (-0.016, 0.19), (-0.014, 0.1)], 0.004),
+    ]))
+
+    # His letter, curled a little at its top and bottom edges.
+    def curl(y):
+        return 1.3 * y * y
+
+    bm = bmesh.new()
+    rows = []
+    for k in range(7):
+        y = -0.13 + 0.26 * k / 6
+        rows.append([bm.verts.new((x, y, curl(y) + z)) for x, z in
+                     ((-0.18, 0), (0.18, 0), (0.18, 0.006), (-0.18, 0.006))])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(rows[0])))
+    bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    letter = lp.new_object("Child_Letter", bm, "paper")
+    for k, (width, tilt) in enumerate(((0.2, 0.03), (0.3, -0.02), (0.27, 0.025), (0.16, -0.03))):
+        y = 0.092 - k * 0.04
+        line = lp.box(f"Letter_Line_{k + 1}", "ink", (width, 0.013, 0.012),
+                      loc=(width / 2, 0, -0.002))
+        line.location = (-0.155, y, curl(y))
+        line.rotation_euler = (0, 0, tilt)
+        lp.parent(line, letter)
+    lp.parent(lp.cone("Letter_Seal", "berry", 0.03, 0.027, 0.016, sides=8,
+                      loc=(0.05, -0.08, curl(-0.08))), letter)
+    asset(letter)
+
+
 def desk_props():
     """Santa at his desk in the memories: his arm, and the drawer of the study's desk."""
     arm = [
@@ -1624,6 +1682,7 @@ def build():
     grinch_hand()
     memory_props()
     desk_props()
+    writing_props()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:
             raise RuntimeError(f"stray object {ob.name}")

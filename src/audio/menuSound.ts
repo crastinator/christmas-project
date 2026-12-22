@@ -9,6 +9,8 @@ const MUSIC = 0.16;
 /** The music box after the star goes out: quieter, but still there. */
 const MUSIC_DARK = 0.06;
 const MEMORY_WIND = 0.3;
+/** The gust that takes the letter. */
+const MEMORY_GUST = 0.6;
 
 /** The room mix is presentation-only and only starts after a trusted player gesture. */
 export class MenuSound {
@@ -20,6 +22,11 @@ export class MenuSound {
   private readonly prologueCues: Partial<Record<PrologueCue, Howl>>;
   private readonly memoryWind: Howl;
   private readonly memoryBox: Howl;
+  /** Memory II: the rest of the tune, and the pen; both end with the past. */
+  private readonly memoryBoxAway: Howl;
+  private readonly quill: Howl;
+  private readonly drawerOpen: Howl;
+  private readonly drawerShut: Howl;
   /** In a memory the study's fire and music are gone. */
   private hushed = false;
   private windOn = false;
@@ -63,6 +70,10 @@ export class MenuSound {
     };
     this.memoryWind = sound('abyss-wind', MEMORY_WIND, true);
     this.memoryBox = sound('memory-box', 0.6);
+    this.memoryBoxAway = sound('memory-box-2', 0.6);
+    this.quill = sound('quill', 0.22);
+    this.drawerOpen = sound('drawer-open', 0.4);
+    this.drawerShut = sound('drawer-shut', 0.4);
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
       this.startLoop(this.music, this.musicLevel);
@@ -148,8 +159,24 @@ export class MenuSound {
       case 'musicBox':
         this.play(this.memoryBox);
         break;
+      case 'musicBoxAway':
+        this.play(this.memoryBoxAway);
+        break;
+      case 'quill':
+        this.play(this.quill);
+        break;
+      case 'letterGone':
+        if (this.prologueCues.note) this.play(this.prologueCues.note);
+        if (this.memoryWind.playing()) this.memoryWind.fade(MEMORY_WIND, MEMORY_GUST, 700);
+        break;
+      case 'drawerOpen':
+        this.play(this.drawerOpen);
+        break;
+      case 'drawerShut':
+        this.play(this.drawerShut);
+        break;
       case 'present':
-        this.stopMemoryLoops();
+        this.stopMemory();
         break;
       case 'tick':
         this.play(this.tick);
@@ -159,16 +186,21 @@ export class MenuSound {
 
   /** The study's fire and music come back after a memory, played out or skipped. */
   endMemory(): void {
-    this.stopMemoryLoops();
+    this.stopMemory();
     this.hushed = false;
     this.startRoom();
     if (this.music.playing()) this.music.fade(this.music.volume(), this.musicLevel, 1500);
     if (this.fire.playing()) this.fire.fade(this.fire.volume(), this.fireGain, 1500);
   }
 
-  private stopMemoryLoops(): void {
+  /** What a memory plays once and a skip must silence. */
+  private get memoryOnce(): readonly Howl[] {
+    return [this.memoryBox, this.memoryBoxAway, this.quill, this.drawerOpen, this.drawerShut];
+  }
+
+  private stopMemory(): void {
     this.windOn = false;
-    for (const sound of [this.memoryWind, this.memoryBox]) {
+    for (const sound of [this.memoryWind, ...this.memoryOnce]) {
       if (sound.state() === 'loaded') sound.stop();
     }
   }
@@ -206,7 +238,7 @@ export class MenuSound {
       this.fire,
       this.tick,
       this.memoryWind,
-      this.memoryBox,
+      ...this.memoryOnce,
       ...Object.values(this.effects),
     ]) {
       if (sound.state() === 'loaded') sound.stop();

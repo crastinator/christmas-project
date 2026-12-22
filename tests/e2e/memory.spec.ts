@@ -116,3 +116,57 @@ test('„Istorija“ says so when the room failed to load', async ({ page }) => 
   await expect(page.locator('.story-list li').nth(1)).toContainText('Nepavyko įkelti');
   await expect(page.getByRole('button', { name: /Žiūrėti: Prisiminimas I ·/ })).toHaveCount(0);
 });
+
+test('memory II plays through the letter, the wind and the drawer', async ({ page }) => {
+  const errors = await openMemory(page, 2);
+  const line = page.locator('.cutscene-line');
+  await seek(page, 5);
+  await expect(line).toContainText('parašė laišką');
+  await seek(page, 11);
+  await expect(line).toContainText('laišką jis atidavė vėjui');
+  await seek(page, 19.1);
+  await expect(line).toContainText('atitraukė stalčių');
+  await seek(page, 26.5);
+  await page.waitForFunction(() => window.__game?.state === 'Menu');
+  await expect(page.getByRole('button', { name: 'Žaisti' })).toBeVisible();
+  expect(await page.evaluate(() => window.__game?.pulsingGlobes())).toEqual([2]);
+  expect(errors).toEqual([]);
+});
+
+test('memory II leaves the study as it was, played out or skipped', async ({ page }) => {
+  test.slow();
+  const calls = () => page.evaluate(() => window.__game?.renderInfo().calls ?? 0);
+  // Reloaded with the lakes done: the study before any memory was played in it.
+  await openMemory(page, 2);
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.roomReady === true);
+  await expect.poll(calls).toBeGreaterThan(20);
+  await page.waitForTimeout(1500);
+  const untouched = await calls();
+
+  const replay = async (): Promise<void> => {
+    await page.getByRole('button', { name: 'Istorija' }).click();
+    await page.getByRole('button', { name: 'Žiūrėti: Prisiminimas II ·' }).click();
+    await page.waitForFunction(() => window.__game?.state === 'Memory');
+  };
+  await replay();
+  await seek(page, 21.2);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__game?.state === 'Menu');
+  await expect.poll(calls).toBe(untouched);
+  await replay();
+  await seek(page, 26.55);
+  await page.waitForFunction(() => window.__game?.state === 'Menu');
+  // Once the camera is back at the room shot, nothing extra is drawn.
+  await expect.poll(calls).toBe(untouched);
+});
+
+test('with reduced motion memory II still plays to its end', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openMemory(page, 2);
+  await seek(page, 14);
+  await expect(page.locator('.cutscene-line')).toContainText('užšalusius ežerus');
+  await seek(page, 26.5);
+  await page.waitForFunction(() => window.__game?.state === 'Menu');
+  expect(errors).toEqual([]);
+});

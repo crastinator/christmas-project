@@ -97,6 +97,22 @@ it('the kit has the memory cutscene models (art/blender/kit.py, memory_props)', 
   }
 });
 
+it('the kit has what the child writes his letter with (art/blender/kit.py, writing_props)', () => {
+  const nodes = kitNodes();
+  for (const name of [
+    'Writing_Stone',
+    'Candle_Stub',
+    'Candle_Stub_Flame',
+    'Quill',
+    'Child_Letter',
+    'Letter_Line_1',
+    'Letter_Line_4',
+    'Letter_Seal',
+  ]) {
+    expect(nodes, name).toContain(name);
+  }
+});
+
 it('the kit has Santa at his desk (art/blender/kit.py, desk_props)', () => {
   const nodes = kitNodes();
   for (const name of ['Santa_Arm', 'Desk_Drawer', 'Desk_Drawer_Back']) {

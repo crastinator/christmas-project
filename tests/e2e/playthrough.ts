@@ -89,9 +89,8 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
     window.__game?.debug.solveAll();
   });
   await expect(page.locator('.hud-shards')).toHaveText(/Šukės 3\/3/);
-  const memory2 = page.getByRole('dialog', { name: /Prisiminimas II/ });
-  await expect(memory2).toBeVisible({ timeout: 60_000 });
-  await tapPlay(page, memory2.getByRole('button', { name: 'Tęsti' }));
+  await expect.poll(() => state(page), { timeout: 60_000 }).toBe('Memory');
+  await tapPlay(page, page.getByRole('button', { name: 'Praleisti sceną' }));
   await expect.poll(() => state(page)).toBe('Menu');
   const save2 = await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'));
   expect(JSON.parse(save2 ?? '{}')).toEqual({ version: 1, completed: ['forest', 'lakes'] });

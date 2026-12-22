@@ -3,11 +3,19 @@ import { createRng } from '../core/rng';
 import { shotPositions } from '../cutscene/memory';
 import { M, MEMORY_I } from '../cutscene/memoryForest';
 import { disposeTree } from '../render/dispose';
-import { hingeAtBase, isMesh, type Kit } from '../render/kit';
-import { softDotTexture } from '../render/softDot';
+import { isMesh, type Kit } from '../render/kit';
 import type { MemoryPlace, MemoryRoom, MemoryStage } from './memoryStage';
 import type { OldGlobe } from './oldGlobe';
-import { guidingStar, NIGHT, pastSky, pastStars, wrap, yellow, type GuidingStar } from './pastLook';
+import { guidingStar, pastStars, type GuidingStar } from './pastLook';
+import {
+  greenChild,
+  iceMountain,
+  pastNight,
+  PastSnow,
+  placed,
+  village,
+  yellowLand,
+} from './pastScene';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 
@@ -31,7 +39,7 @@ const REFLECTION = 0.85;
  */
 export class ForestMemory implements MemoryStage {
   /** Fifty years ago. */
-  private readonly past = new THREE.Scene();
+  private readonly past = pastNight();
   readonly places: readonly MemoryPlace[] = [
     {
       scene: this.past,
@@ -42,8 +50,7 @@ export class ForestMemory implements MemoryStage {
   private readonly child: THREE.Group;
   private readonly arm: THREE.Group | null;
   private readonly star: GuidingStar;
-  private readonly snow: THREE.Points;
-  private readonly flakes: { x: number; y: number; z: number; speed: number }[] = [];
+  private readonly snow: PastSnow;
   private readonly santa: THREE.Group;
   private readonly reflection = new THREE.Group();
   private readonly candle = new THREE.Vector3();
@@ -51,53 +58,19 @@ export class ForestMemory implements MemoryStage {
 
   constructor({ scene: room, kit, oldGlobe }: MemoryRoom) {
     this.oldGlobe = oldGlobe;
-    this.past.background = new THREE.Color(NIGHT);
-    this.past.fog = new THREE.Fog(NIGHT, 14, 95);
-    this.past.add(new THREE.HemisphereLight(0xe2c79a, 0x4a3520, 1.0));
-    // A weak moon from behind him; the star itself lights only the valley.
-    const moon = new THREE.DirectionalLight(0xffe3b8, 0.9);
-    moon.position.set(-6, 9, 7);
-    this.past.add(moon);
-    this.past.add(pastSky());
-
     const rng = createRng(0x50).fork('memory-forest');
     this.past.add(pastStars(rng));
     this.buildLand(kit, rng);
     this.star = guidingStar(STAR, VILLAGE, LIGHT_POOL);
     this.past.add(this.star.root);
 
-    // The child keeps his colour: the one green thing in the picture.
-    this.child = kit.compact('Grinch_Child', ['Child_Arm']);
-    this.child.rotation.y = Math.PI;
-    this.child.updateMatrixWorld(true);
-    const arm = this.child.getObjectByName('Child_Arm');
-    this.arm = arm ? hingeAtBase(arm) : null;
+    // The one green thing in the picture.
+    const child = greenChild(kit);
+    this.child = child.root;
+    this.arm = child.arm;
     this.past.add(this.child);
-
-    const count = 260;
-    for (let i = 0; i < count; i++) {
-      this.flakes.push({
-        x: rng.range(-9, 9),
-        y: rng.range(-4, 8),
-        z: rng.range(-16, 7),
-        speed: rng.range(0.25, 0.55),
-      });
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    this.snow = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        color: 0xf3e2c0,
-        size: 0.07,
-        map: softDotTexture(),
-        transparent: true,
-        opacity: 0.75,
-        depthWrite: false,
-      }),
-    );
-    this.snow.frustumCulled = false;
-    this.past.add(this.snow);
+    this.snow = new PastSnow(rng);
+    this.past.add(this.snow.points);
 
     this.santa = kit.compact('Santa');
     this.buildReflection(kit);
@@ -118,14 +91,7 @@ export class ForestMemory implements MemoryStage {
     this.updateChild(t);
     this.updateSanta(t);
     this.star.shimmer(t);
-    const attr = this.snow.geometry.getAttribute('position') as THREE.BufferAttribute;
-    this.flakes.forEach((f, i) => {
-      // The wind carries the snow across him, out over the valley.
-      const y = -4 + wrap(f.y + 4 - t * f.speed, 12);
-      const x = -9 + wrap(f.x + 9 + t * 0.9 + Math.sin(t * 0.8 + i) * 0.15, 18);
-      attr.setXYZ(i, x, y, f.z);
-    });
-    attr.needsUpdate = true;
+    this.snow.update(t);
   }
 
   private updateChild(t: number): void {
@@ -197,28 +163,7 @@ export class ForestMemory implements MemoryStage {
 
   /** The Ice Mountain round the ledge, and far below it the valley with the village. */
   private buildLand(kit: Kit, rng: ReturnType<typeof createRng>): void {
-    const land = new THREE.Group();
-    const put = (
-      name: string,
-      x: number,
-      y: number,
-      z: number,
-      scale: number,
-      turn = 0,
-    ): THREE.Group => {
-      const o = kit.clone(name);
-      o.position.set(x, y, z);
-      o.scale.setScalar(scale);
-      o.rotation.y = turn;
-      land.add(o);
-      return o;
-    };
-    put('Memory_Ledge', 0, 0, 0, 1, Math.PI);
-    put('Summit_Crown', -8.5, -4.5, -5, 2.7, 0.4);
-    put('Summit_Crown', -13, -7, -16, 3.6, 2.1);
-    put('Crag_B', -2.5, -0.3, 2.6, 1.1, 0.5);
-    put('Crag_A', 2.3, -0.45, 2.9, 0.8, 1.9);
-
+    const land = iceMountain(kit);
     const valley = new THREE.Mesh(
       new THREE.PlaneGeometry(170, 70, 30, 14),
       new THREE.MeshStandardMaterial({ color: VALLEY_DARK, flatShading: true, roughness: 0.9 }),
@@ -240,30 +185,22 @@ export class ForestMemory implements MemoryStage {
       hill.position.set(x, VALLEY_Y + h / 2 - 0.6, z);
       land.add(hill);
     }
-    for (const [name, dx, dz, turn] of [
-      ['House_A', -3.4, 1.5, 0.5],
-      ['House_B', 0.4, -1.6, -0.2],
-      ['House_C', 3.8, 1.2, -0.6],
-      ['House_A', 6.2, -2.6, -0.9],
-      ['House_B', -6.4, -2.2, 0.8],
-    ] as const) {
-      put(name, VILLAGE.x + dx, VALLEY_Y - 0.1, VILLAGE.z + dz, 1.15, turn);
-    }
+    land.add(village(kit, VILLAGE.x, VALLEY_Y - 0.1, VILLAGE.z));
     for (let i = 0; i < 26; i++) {
       const a = rng.range(0, Math.PI * 2);
       const r = rng.range(9, 19);
-      put(
-        rng.next() < 0.5 ? 'Fir_A' : 'Fir_B',
-        VILLAGE.x + Math.cos(a) * r,
-        VALLEY_Y - 0.2,
-        VILLAGE.z + Math.sin(a) * r * 0.6,
-        rng.range(0.8, 1.4),
+      land.add(
+        placed(
+          kit,
+          rng.next() < 0.5 ? 'Fir_A' : 'Fir_B',
+          VILLAGE.x + Math.cos(a) * r,
+          VALLEY_Y - 0.2,
+          VILLAGE.z + Math.sin(a) * r * 0.6,
+          rng.range(0.8, 1.4),
+        ),
       );
     }
-    kit.bake(land);
-    land.traverse((o) => {
-      if (isMesh(o) && !(o.material as THREE.Material).name.endsWith('_glow')) yellow(o);
-    });
+    yellowLand(kit, land);
     this.past.add(land);
   }
 

@@ -18,8 +18,8 @@ import type { MemoryCue } from './cutscene/memory';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
-import { MEMORY_BRIDGES, MEMORY_LAKES, MemoryScene, type MemoryDef } from './ui/memoryScene';
-import { FOREST, type Memory } from './room/memoryStage';
+import { MEMORY_BRIDGES, MemoryScene, type MemoryDef } from './ui/memoryScene';
+import { FOREST, LAKES, type Memory } from './room/memoryStage';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -75,7 +75,7 @@ const MEMORY_ROOM_FRAME = 0.1;
  * The memory after each globe, in play order: a cutscene, or the drawn card it has until its
  * cutscene is made (docs/ISTORIJA.md "Kat-scenos").
  */
-const MEMORIES: readonly (Memory | MemoryDef)[] = [FOREST, MEMORY_LAKES, MEMORY_BRIDGES];
+const MEMORIES: readonly (Memory | MemoryDef)[] = [FOREST, LAKES, MEMORY_BRIDGES];
 const isCutscene = (m: Memory | MemoryDef): m is Memory => 'cutscene' in m;
 
 function readSeed(params: URLSearchParams): number {

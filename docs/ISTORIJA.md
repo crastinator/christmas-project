@@ -175,6 +175,14 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   tik atspindys stikle: jis žiūri į tuščią žvaigždės vietą, nieko nesako, nusisuka ir nueina.
   Pageltusį gaublį naudos ir kiti prisiminimai. Pati scena rodoma kartą, pirmą kartą įveikus
   gaublį, vėliau – „Istorijoje“.
+- **Prisiminimas II (2026-12-22),** apie 27 s, įveikus ežerus. Pradžia ta pati – senas gaublys. Ant
+  tos pačios Ledinio kalno atbrailos vaikas, vėl tik iš nugaros, prie žvakės galiuko rašo laišką.
+  Ta pačia ranka, kuria prisiminime I siekė žvaigždės, jis iškelia laišką virš galvos. Vėjo gūsis
+  užpučia žvakę ir pagauna laišką: šviesus lapelis nuskrenda per užšalusius ežerus žvaigždės link,
+  o vaikas lieka mažas, vis dar iškėlęs ranką. Kabinete Kalėdų Senelis, matomas iš nugaros,
+  ištraukia stalo stalčių. Jame guli tas pats pageltęs laiškas su raudonu antspaudu. Senelis tiesia
+  prie jo ranką, bet nepaliečia ir stalčių uždaro. Muzikinė dėžutė groja toliau nuo tos vietos,
+  kur nutrūko prisiminime I, ir nutolsta su laišku. Kabinete girdėti tik laikrodis ir stalčius.
 - **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
   į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
   meniu skiltyje „Istorija“.
@@ -193,7 +201,7 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 
 ## Dar neišspręsta
 
-- Ar finale Kalėdų Senelis pasirodo iš priekio (prisiminime I – iš nugaros ir atspindys lange).
+- Ar finale Kalėdų Senelis pasirodo iš priekio (prisiminime I – iš nugaros ir atspindys lange, II – tik iš nugaros).
 
 ## Juodraštis: 50 metų paslaptis (K3, priimta kaip kryptis)
 

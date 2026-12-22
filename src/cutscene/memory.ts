@@ -1,7 +1,19 @@
 import type { CutsceneDef } from './timeline';
 
 /** Moments of a memory that its sound reacts to (src/audio/menuSound.ts). */
-export type MemoryCue = 'wake' | 'enter' | 'past' | 'musicBox' | 'present' | 'tick';
+export type MemoryCue =
+  | 'wake'
+  | 'enter'
+  | 'past'
+  | 'musicBox'
+  | 'present'
+  | 'tick'
+  // Memory II.
+  | 'quill'
+  | 'musicBoxAway'
+  | 'letterGone'
+  | 'drawerOpen'
+  | 'drawerShut';
 
 export type MemoryDef = CutsceneDef<MemoryCue>;
 

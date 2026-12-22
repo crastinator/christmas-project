@@ -21,19 +21,24 @@ export async function expectGlobeWithoutZFighting(page: Page, globe: number): Pr
   expect(await page.evaluate(() => window.__game?.zFighting())).toEqual([]);
 }
 
-/** Memory I (src/room/forestMemory.ts): the past from its cameras, then Santa in the study. */
-export async function expectMemoryWithoutZFighting(page: Page): Promise<void> {
-  await openMemory(page);
-  await page.evaluate(() => {
-    window.__game?.seekMemory(6);
-  });
-  await page.waitForFunction(() => (window.__game?.memoryTime ?? 0) > 6);
-  expect(await page.evaluate(() => window.__game?.zFighting())).toEqual([]);
-  expect(await page.evaluate(() => window.__game?.roomNearCuts())).toEqual([]);
-  // Santa and his reflection at the study's window.
-  await page.evaluate(() => {
-    window.__game?.seekMemory(19);
-  });
-  await page.waitForFunction(() => (window.__game?.memoryTime ?? 0) > 19);
-  expect(await page.evaluate(() => window.__game?.zFighting())).toEqual([]);
+/**
+ * A memory at its moments in the past, seen from all its cameras there, and in the study. The near
+ * plane is checked only in the past: in the study the check uses the menu's cameras, and their
+ * flights into the globes pass where Santa stands.
+ */
+export async function expectMemoryWithoutZFighting(
+  page: Page,
+  globe: number,
+  { past, study }: { past: readonly number[]; study: readonly number[] },
+): Promise<void> {
+  await openMemory(page, globe);
+  for (const time of [...past, ...study]) {
+    await page.evaluate((t) => {
+      window.__game?.seekMemory(t);
+    }, time);
+    await page.waitForFunction((t) => (window.__game?.memoryTime ?? 0) > t, time);
+    expect(await page.evaluate(() => window.__game?.zFighting()), `at ${time} s`).toEqual([]);
+    if (study.includes(time)) continue;
+    expect(await page.evaluate(() => window.__game?.roomNearCuts()), `at ${time} s`).toEqual([]);
+  }
 }
