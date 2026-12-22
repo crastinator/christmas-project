@@ -89,3 +89,10 @@ it('the kit has the Ice Mountain models (art/blender/kit.py, mountain_props)', (
     expect(nodes, name).toContain(name);
   }
 });
+
+it('the kit has the memory cutscene models (art/blender/kit.py, memory_props)', () => {
+  const nodes = kitNodes();
+  for (const name of ['Memory_Ledge', 'Grinch_Child', 'Child_Arm', 'Santa']) {
+    expect(nodes, name).toContain(name);
+  }
+});
