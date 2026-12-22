@@ -182,6 +182,38 @@ describe('trukdis-18 Grinčo šuo', () => {
     for (let tick = 0; tick < 60; tick++) expect(dog.step(elf, []).grabbed).toBe(false);
   });
 
+  it('a walking elf leaves a footprint every 0.25 m; without the boot the left ones are of a sock', () => {
+    const { dog, elf } = arrived(10);
+    const walk = (metres: number) => {
+      for (let i = 0; i < Math.round(metres / (ELF_SPEED * DT)); i++) {
+        elf.x += ELF_SPEED * DT;
+        dog.step(elf, []);
+      }
+    };
+    expect(dog.tracks).toEqual([]);
+    walk(2);
+    // Four steps of 1/15 m reach 0.25 m: 30 steps, 7 prints, left and right in turn.
+    expect(dog.tracks).toHaveLength(7);
+    dog.tracks.forEach((print, i) => {
+      const before = dog.tracks[i - 1];
+      if (before) expect(print.side).toBe(-before.side);
+      expect(print.sock).toBe(false);
+    });
+
+    for (let tick = 0; tick < 60 * 40 && !dog.boot; tick++) dog.step(elf, []);
+    expect(dog.bootless).toBe(true);
+    // The dog has sniffed up the old prints; new ones start from there.
+    const old = dog.tracks.length;
+    for (let i = 0; i < 12; i++) {
+      elf.z -= ELF_SPEED * DT;
+      dog.step(elf, []);
+    }
+    const fresh = dog.tracks.slice(old);
+    expect(fresh.length).toBeGreaterThanOrEqual(2);
+    for (const print of fresh) expect(print.sock).toBe(print.side === -1);
+    expect(fresh.some((print) => print.sock)).toBe(true);
+  });
+
   it('a jump (hop, respawn) leaves no footprints: it sniffs its way round over walkable tiles', () => {
     const { dog, elf } = arrived(9);
     for (let tick = 0; tick < 10; tick++) dog.step(elf, []);
