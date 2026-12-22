@@ -23,11 +23,12 @@ export const NEEDLE_SPEED = 7;
 export const NEEDLE_RANGE = 4.5;
 /** A needle hits the elf when its tip comes this close to his middle. */
 export const HIT_RADIUS = PLAYER_RADIUS + 0.08;
-/** A hit holds the elf still this long and pushes him along the needle's way. */
-export const STUN_TICKS = 30;
+/** A hit freezes the elf to the spot this long and pushes him along the needle's way. */
+export const STUN_TICKS = 60;
 export const KNOCKBACK = 4;
 
-export type TreeState = 'idle' | 'freezing' | 'frozen';
+/** 'calm': the globe is done, the spell is off this tree. */
+export type TreeState = 'idle' | 'freezing' | 'frozen' | 'calm';
 
 export interface SpellTree extends Point {
   /** Index into world.trees, for the view. */
@@ -98,6 +99,7 @@ export class IceSpell {
     near: ReadonlySet<SpellTree> = this.within(elf),
   ): { vx: number; vz: number } | null {
     for (const t of this.trees) {
+      if (t.state === 'calm') continue;
       if (t.state === 'idle') {
         if (near.has(t)) {
           t.state = 'freezing';
@@ -161,8 +163,8 @@ export class IceSpell {
   calm(): void {
     this.needles.length = 0;
     for (const t of this.trees) {
-      t.state = 'frozen';
-      t.left = Number.POSITIVE_INFINITY;
+      t.state = 'calm';
+      t.left = 0;
     }
   }
 }

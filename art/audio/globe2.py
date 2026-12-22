@@ -79,6 +79,14 @@ def effects():
         tone(burst, when, rng.uniform(2500, 6500), rng.uniform(0.04, 0.12), 0.06, 0.25)
     yield 'ice-break', burst
 
+    # Trukdis #11: a spruce shoots its needles – a hiss of air, then thin icy pings flying apart.
+    volley = buffer(0.8)
+    noise(volley, 0, 0.28, 38, (2200, 9500), lambda t: 0.85 * exp(-t / 0.06))
+    tone(volley, 0, 240, 0.4, 0.06, 0.25, glide=-300)
+    for k in range(8):
+        tone(volley, 0.01 + k * 0.022, 3100 + (k * 5 % 8) * 420, 0.1, 0.09, 0.4, glide=-900)
+    yield 'ice-volley', volley
+
     # One note per line of the star: rising through the E minor pentatonic.
     for k, note in enumerate([76, 79, 81, 83, 88]):
         b = buffer(1.6)

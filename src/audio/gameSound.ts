@@ -30,6 +30,7 @@ type Cue =
   | 'ice-slide'
   | 'ice-crack'
   | 'ice-break'
+  | 'ice-volley'
   | 'star-0'
   | 'star-1'
   | 'star-2'
@@ -67,6 +68,7 @@ const GAINS: Record<Cue, number> = {
   'ice-slide': 0.3,
   'ice-crack': 0.6,
   'ice-break': 0.7,
+  'ice-volley': 0.6,
   'star-0': 0.5,
   'star-1': 0.5,
   'star-2': 0.5,
@@ -90,6 +92,8 @@ const GAINS: Record<Cue, number> = {
 };
 /** Metres on a rope bridge between two creaks of its ropes. */
 const CREAK_EVERY = 3;
+/** Metres within which an enchanted spruce is heard (trukdis #11). */
+const ICE_HEARD = 7;
 const STAR_CUES = ['star-0', 'star-1', 'star-2', 'star-3', 'star-4'] as const;
 
 /**
@@ -149,6 +153,8 @@ export class GameSound {
     this.creaked = 0;
     const ev = sim.events;
     let lastBreak = -1;
+    const near = (p: { x: number; z: number }): boolean =>
+      Math.hypot(p.x - sim.player.x, p.z - sim.player.z) < ICE_HEARD;
     this.offs = [
       ev.on('fragile:crack', () => {
         this.play('fragile-crack');
@@ -188,6 +194,18 @@ export class GameSound {
       }),
       ev.on('block:broken', () => {
         this.play('ice-break');
+      }),
+      ev.on('ice:freeze', (e) => {
+        if (near(e)) this.play('fragile-crack', 1.15);
+      }),
+      ev.on('ice:volley', (e) => {
+        if (near(e)) this.play('ice-volley');
+      }),
+      ev.on('ice:hit', () => {
+        this.play('ice-crack');
+      }),
+      ev.on('ice:thaw', (e) => {
+        if (near(e)) this.play('ice-break', 1.2);
       }),
       ev.on('star:point', (e) => {
         if (e.lines > 0) this.play(STAR_CUES[Math.min(e.lines, STAR_CUES.length) - 1] ?? 'star-0');

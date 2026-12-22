@@ -20,7 +20,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 | 8   | 2026-12-09 | Pūga                 | Pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.                                                                                    | Kas 22–32 s Grinčas sukelia 14 s pūgą (snaigės, ekranas šiek tiek aptemsta); per ją ant kelių išauga 3 kauburiai, kurie stabdo kaip kliūtis; priėjus – „Peršokti“ (0,5 s šuolis į kitą pusę); po 30 s kauburys nugrimzta                                                           | 2 ir 4 gaubliai; 1-ajame – katalogas → „Išbandyti“                                                               | `src/disruptions/08-puga/`               | –                                                                            | atlikta (plona) |
 | 9   | 2026-12-10 | Žalias rūkas         | Jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.                                                                                          | Grinčas išleidžia du žalio rūko debesis (1,6 m spindulio), kurie 0,7 m/s slenka per gaublį ir niekada nepriartėja prie pradžios; nuo 6-os sekundės užėjus į debesį elfas tą pačią akimirką atsiduria pradžioje                                                                     | Nuo 4-ojo gaublio (Grinčo ola); 1-ajame – katalogas → „Išbandyti“                                                | `src/disruptions/09-zalias-rukas/`       | –                                                                            | atlikta (plona) |
 | 10  | 2026-12-11 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
-| 11  | 2026-12-12 | Ledo kerai           | Veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.                                                                                | Šešios eglės prie takų užkerėtos (šerkšno žiedas po jomis); priėjus per 2,2 m eglė 0,6 s dreba ir apauga ledu, tada paleidžia 8 adatų žiedą (viena – tiesiai į elfą, 7 m/s, iki 4,5 m); pataikiusi adata 0,5 s sustabdo ir atstumia; eglė 8 s ilsisi                               | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/11-ledo-kerai/`         | –                                                                            | atlikta (plona) |
+| 11  | 2026-12-12 | Ledo kerai           | Veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.                                                                                | Šešios eglės prie takų užkerėtos (šerkšnas ant šakų kraštų); priėjus per 2,2 m eglė 0,6 s dreba ir nuo apačios virsta ledu, tada paleidžia 8 adatų žiedą (viena – tiesiai į elfą, 7 m/s, iki 4,5 m); pataikiusi adata 1 s prišaldo ir atstumia; eglė 8 s ilsisi                    | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/11-ledo-kerai/`         | –                                                                            | atlikta         |
 | 12  | 2026-12-13 | Sniego seniai sargai | Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas; teisingai – pasitraukia, neteisingai – veikėjas grąžinamas į pradžią.                          | Du sniego seniai stovi ant būtinų vietų (ežeruose – ant žvaigždės taškų); „Kalbinti“ atveria klausimą su 3 atsakymais (klavišai 1–3, pelė, bakstelėjimas), pasaulis laukia; teisingai – sargas pasitraukia, neteisingai – elfas grįžta į pradžią ir kitą kartą gauna kitą klausimą | 2-asis gaublys (Užšalę ežerai)                                                                                   | `src/disruptions/12-sniego-seniai/`      | –                                                                            | atlikta (plona) |
 | 13  | 2026-12-14 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
 | 14  | 2026-12-15 | Grinčo juokas        | Iš dangaus krenta didelės raidės „CHA CHA CHA“ – kliūtys, nuo kurių reikia išsisukti.                                                                        | Grinčas kvatoja pirmą kartą po 6 s, paskui kas 16–22 s: trys žodžiai „CHA“ kas 0,6 s krenta ant elfo (šešėlis, 1,2 s kritimas); užkritusi raidė 0,5 s sustabdo ir atstumia, kitos 10 s stovi kaip kliūtys                                                                          | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/14-grinco-juokas/`      | –                                                                            | atlikta (plona) |
@@ -351,12 +351,17 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Ką reikia padaryti pažodžiui:** kai elfas eina pro eglę, ji sustingsta į ledą ir šauna ledo
   adatas.
 - **Mūsų interpretacija:** Grinčas užkeri iki šešių eglių prie takų (ne arčiau kaip 3,5 m viena nuo
-  kitos, toli nuo pradžios); po jomis šviečia šerkšno žiedas. Elfui priėjus per 2,2 m (apskritimo
-  zona) eglė lygiai 0,6 s dreba ir apauga ledo luobu – tai įspėjimas. Tada ji paleidžia 8 adatų
+  kitos, toli nuo pradžios); jų šakų kraštai apšerkšniję ir žybčioja. Elfui priėjus per 2,2 m (apskritimo
+  zona) eglė lygiai 0,6 s dreba, nuo apačios iki viršūnės pati virsta ledu, o iš šakų išauga
+  adatos (viena seka elfą) – tai įspėjimas. Tada ji paleidžia 8 adatų
   žiedą: viena skrenda tiesiai į elfą ten, kur jis tuo metu stovi, kitos – į visas puses, 7 m/s, iki
-  4,5 m (adata tirpsta atsitrenkusi į kliūtį ar gaublio kraštą). Pataikiusi adata 0,5 s sustabdo
-  elfą ir atstumia jį 4 m/s adatos kryptimi, HUD – „Ai! Ledo adata“. Užšalusi eglė 8 s ilsisi, paskui
-  ledas nutirpsta ir ją vėl galima pažadinti. Baigus gaublį adatos dingsta.
+  4,5 m (adata tirpsta atsitrenkusi į kliūtį ar gaublio kraštą). Pataikiusi adata 1 s prišaldo
+  elfą ir atstumia jį 4 m/s adatos kryptimi, ledo kristalai sukausto jam
+  kojas, HUD – „Ai! Ledo adata“. Nepataikiusios įsminga į sniegą. Užšalusi eglė 8 s ilsisi, paskui
+  ledas subyra šukėmis ir ją vėl galima pažadinti. Baigus gaublį kerai išsisklaido.
+- **Vaizdas ir garsas:** trijų miško eglių ledo atitikmenys, adata, šukė ir kristalai – `Ice_*`
+  modeliai `art/blender/kit.py`; tikroji eglė paslepiama `ctx.view.hideTree`. Žemos kokybės
+  grafikoje lieka ledas ir adatos, mažiau šukių, be pėdsakų ir žybčiojimo.
 - **Kaip išvengti:** per 0,6 s įspėjimą pasitrauk į šoną – adata skrenda tiesiai.
 - **Kur žaidime:** 1-asis gaublys (Užburtas eglių miškas) – jo temai. Gaublio riba 3, todėl ten
   dabar #1, #3 ir #11, o #4 „Apversti ženklai“ persikėlė į 2–4 gaublius (katalogas „Išbandyti“ ir
@@ -364,12 +369,11 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Priėmimo kriterijus:** eglė pabunda tik elfui esant arčiau 2,2 m; po 36 žingsnių (0,6 s) šauna
   8 adatas, viena tiksliai į elfą; nejudantį elfą adata pataiko, į šoną einančio – ne; adata skrenda
   7 m/s ir tirpsta ties 4,5 m, kliūtyje ar kraštu; eglė ilsisi 480 žingsnių; pataikius elfas
-  30 žingsnių stovi ir yra atstumiamas. 100 miško sėklų – bent 3 užkerėtos eglės. Išjungus nelieka
+  60 žingsnių stovi ir yra atstumiamas. 100 miško sėklų – bent 3 užkerėtos eglės. Išjungus nelieka
   zonų, stat'ų ir kabliukų.
 - **Failai:** `src/disruptions/11-ledo-kerai/`, `tests/e2e/trukdis-11.spec.ts`,
   `tests/e2e/trukdis-11-mobile.spec.ts`, `src/i18n/lt.ts`.
-- **Gilinti vėliau:** pačios eglės modelis, virstantis ledu; adatų garsas; ledo skeveldros.
-- **Būsena:** atlikta (plona).
+- **Būsena:** atlikta.
 
 ## #12 – Sniego seniai sargai
 

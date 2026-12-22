@@ -158,6 +158,43 @@ describe('trukdis-11 in the game', () => {
     expect(speed()).toBeGreaterThan(0);
   });
 
+  it('holds the elf for exactly one second', () => {
+    expect(STUN_TICKS / 60).toBe(1);
+  });
+
+  it('tells when a tree freezes, fires, hits and loses its ice', () => {
+    const sim = run();
+    const zone = sim.zones.all(SPELL_TAG)[0];
+    if (zone?.shape.kind !== 'circle') throw new Error('no enchanted tree');
+    const t = zone.shape;
+    const log: string[] = [];
+    for (const key of ['ice:freeze', 'ice:volley', 'ice:thaw'] as const) {
+      sim.events.on(key, (e) => {
+        if (e.x === t.x && e.z === t.z) log.push(key);
+      });
+    }
+    sim.events.on('ice:hit', () => log.push('ice:hit'));
+    const d = Math.hypot(t.x, t.z) || 1;
+    sim.teleport(t.x - (t.x / d) * 1.5, t.z - (t.z / d) * 1.5);
+    sim.advance(FREEZE_TICKS + 30);
+    expect(log).toEqual(['ice:freeze', 'ice:volley', 'ice:hit']);
+    sim.teleport(sim.world.spawn.x, sim.world.spawn.z);
+    sim.advance(REST_TICKS);
+    expect(log.at(-1)).toBe('ice:thaw');
+  });
+
+  it('lifts the spell when the globe is done: trees calm down and never wake', () => {
+    const t = tree();
+    const spell = new IceSpell([t]);
+    const near: Point = { x: 1, z: 0 };
+    for (let i = 0; i <= FREEZE_TICKS; i++) spell.step(near, []);
+    spell.calm();
+    expect(spell.needles).toHaveLength(0);
+    for (let i = 0; i < REST_TICKS * 2; i++) expect(spell.step(near, [])).toBeNull();
+    expect(t.state).toBe('calm');
+    expect(t.volleys).toBe(1);
+  });
+
   it('does nothing in globes without trees and leaves nothing behind when switched off', () => {
     for (const globe of [3, 4]) {
       const sim = run(1, globe);

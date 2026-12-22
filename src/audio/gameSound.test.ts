@@ -45,6 +45,20 @@ describe('GameSound', () => {
     expect(count('shake')).toBe(0);
   });
 
+  it('plays the ice spell of trukdis #11 only near its spruce', () => {
+    const sound = new GameSound('/');
+    const sim = new Simulation({ seed: 4, world: generateWorld({ seed: 4 }), activeRules: [] });
+    sound.attach(sim);
+    sound.setPlaying(true);
+    const { x, z } = sim.player;
+    sim.events.emit('ice:volley', { x: x + 20, z });
+    sim.events.flush();
+    expect(count('ice-volley')).toBe(0);
+    sim.events.emit('ice:volley', { x: x + 2, z });
+    sim.events.flush();
+    expect(count('ice-volley')).toBe(1);
+  });
+
   it('stops cues already playing when the game is hidden', () => {
     const sound = new GameSound('/');
     const sim = new Simulation({ seed: 4, world: generateWorld({ seed: 4 }), activeRules: [] });
