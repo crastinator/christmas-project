@@ -188,7 +188,8 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   vieta tų pačių matmenų) laiškas įskrenda pro langą ir nutupia ant stalo. Senelis, matomas iš
   nugaros, jį perskaito, o jo pirštinė keliauja žemėlapiu į šiaurę, kol sustoja ten, kur nieko
   nenupiešta. Laišką jis uždaro stalčiuje, ir muzikinė dėžutė nutyla. Tas pats kadras dabar: iš
-  stalčiaus kyšo pageltęs kampelis, o Senelis tebestovi toje pačioje vietoje.
+  stalčiaus kyšo pageltęs kampelis, o Senelis tebestovi toje pačioje vietoje. Pabaigoje kamera
+  nukrypsta prie gęstančio senojo gaublio.
 - **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
   į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
   meniu skiltyje „Istorija“.

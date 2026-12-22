@@ -27,7 +27,7 @@ export class BridgesMemory implements MemoryStage {
   private readonly light = new THREE.Vector3(1.38, 0.92, -0.2);
   private time = 0;
 
-  constructor({ scene: room, kit, oldGlobe, reducedMotion }: MemoryRoom) {
+  constructor({ scene: room, kit, oldGlobe, reducedMotion }: Omit<MemoryRoom, 'elf'>) {
     this.oldGlobe = oldGlobe;
     this.flight = new LetterFlight(kit, reducedMotion);
     this.study = new PastStudy(kit);
@@ -59,7 +59,8 @@ export class BridgesMemory implements MemoryStage {
       // He has not moved in fifty years; only his breath.
       this.santa.pose(0.02 + Math.sin(t * 1.4) * 0.006, 0.42, 0.12);
       for (const side of ['left', 'right'] as const) this.santa.reach(side, this.light, 0);
-      this.oldGlobe.lendLight(this.light, 0.55 * wake);
+      const away = 1 - smoothstep(t, B.leaveDrawer, B.leaveDrawer + 1);
+      this.oldGlobe.lendLight(this.light, 0.55 * wake, away);
     }
   }
 
