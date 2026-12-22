@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_HEARTS, Simulation } from '../sim/simulation';
-import type { RuleDef } from './rule';
+import type { RuleDef, ViewHost } from './rule';
 
 function rule(id: string, setup: RuleDef['setup']): RuleDef {
   return { id, kind: 'core', name: 'game.title', description: 'game.title', setup };
@@ -35,6 +35,29 @@ describe('RuleManager', () => {
     sim.rules.activate('flaky');
     expect(sim.rules.isActive('flaky')).toBe(true);
     expect(sim.stats.get('player.moveSpeed')).toBe(2);
+  });
+
+  it('shows the trees a rule hid again when it is switched off', () => {
+    const hidden = new Set<number>();
+    const undo = (): void => undefined;
+    const view: ViewHost = {
+      addToWorld: () => undo,
+      addIndicator: () => undo,
+      onFrame: () => undo,
+      lowDetail: () => false,
+      hideTree: (index) => {
+        hidden.add(index);
+        return () => hidden.delete(index);
+      },
+    };
+    const r = rule('hider', (ctx) => {
+      ctx.view?.hideTree(3);
+      ctx.view?.hideTree(5);
+    });
+    const sim = new Simulation({ seed: 1, rules: [r], activeRules: ['hider'], view });
+    expect([...hidden]).toEqual([3, 5]);
+    sim.rules.deactivate('hider');
+    expect(hidden.size).toBe(0);
   });
 
   it('owns interactables and removable obstacles', () => {

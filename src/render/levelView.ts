@@ -4,7 +4,7 @@ import { hash32 } from '../core/rng';
 import { TileFlag } from '../world/grid';
 import { TERRACE_STEP } from '../world/generate';
 import { BELL_GROVE, place } from '../world/templates';
-import type { PropKind, WorldData } from '../world/types';
+import type { PropKind, TreeSpawn, WorldData } from '../world/types';
 import { markShared } from './dispose';
 import type { Kit } from './kit';
 import { buildLakes } from './lakesView';
@@ -37,6 +37,8 @@ export interface LevelHandles {
   bells: THREE.Group[];
   stone: THREE.Group | null;
   reindeer: THREE.Group | null;
+  /** Shows or hides one of `world.trees`. */
+  showTree: (index: number, visible: boolean) => void;
   /** The campfire's flame by the lakes' shelter. */
   flame: THREE.Object3D | null;
 }
@@ -55,7 +57,6 @@ export function buildLevel(
   root.add(terrain);
   const ground = (x: number, z: number): number => groundHeight(world, x, z);
 
-  const firs: THREE.Matrix4[][] = [[], [], []];
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const at = (x: number, z: number, rotY: number, s: number): THREE.Matrix4 =>
@@ -64,11 +65,7 @@ export function buildLevel(
       q.setFromAxisAngle(up, rotY),
       new THREE.Vector3(s, s, s),
     );
-  for (const t of world.trees) firs[t.variant]?.push(at(t.x, t.z, t.rotY, t.scale * FIR_SCALE));
-  FIRS.forEach((name, k) => {
-    const list = firs[k];
-    if (list?.length) root.add(instanced(kit, name, list));
-  });
+  const showTree = buildFirs(world, kit, root);
 
   const props = new Map<PropKind, THREE.Matrix4[]>();
   for (const p of world.props) {
@@ -109,6 +106,7 @@ export function buildLevel(
     bells: [],
     stone: null,
     reindeer: null,
+    showTree,
     flame: buildLakes(world, kit, root),
   };
   const sites = world.sites;
@@ -144,6 +142,43 @@ export function buildLevel(
     handles.reindeer = deer;
   }
   return { root, handles };
+}
+
+/** Where a tree of the forest stands: every fir model fits this matrix. */
+export function treeMatrix(world: WorldData, t: TreeSpawn): THREE.Matrix4 {
+  const s = t.scale * FIR_SCALE;
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3(t.x, groundHeight(world, t.x, t.z) - 0.05, t.z),
+    new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.rotY),
+    new THREE.Vector3(s, s, s),
+  );
+}
+
+/** The forest, one instanced mesh per model; returns the switch for a single tree. */
+export function buildFirs(world: WorldData, kit: Kit, root: THREE.Group): LevelHandles['showTree'] {
+  const lists: THREE.Matrix4[][] = FIRS.map(() => []);
+  const slots = world.trees.map((t) => {
+    const list = lists[t.variant] ?? [];
+    return { variant: t.variant, at: list.push(treeMatrix(world, t)) - 1 };
+  });
+  const groups = FIRS.map((name, k) => {
+    const list = lists[k] ?? [];
+    if (list.length === 0) return null;
+    const g = instanced(kit, name, list);
+    root.add(g);
+    return g;
+  });
+  const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+  return (index, visible) => {
+    const slot = slots[index];
+    if (!slot) return;
+    const matrix = lists[slot.variant]?.[slot.at];
+    for (const mesh of groups[slot.variant]?.children ?? []) {
+      if (!(mesh instanceof THREE.InstancedMesh) || !matrix) continue;
+      mesh.setMatrixAt(slot.at, visible ? matrix : gone);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
 }
 
 function instanced(kit: Kit, name: string, list: THREE.Matrix4[]): THREE.Group {
