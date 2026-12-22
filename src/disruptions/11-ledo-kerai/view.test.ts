@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { beforeAll, expect, it, vi } from 'vitest';
+import type * as KitModule from '../../render/kit';
+import { FIR_SCALE, groundHeight } from '../../render/levelView';
+import type { ViewHost } from '../../rules/rule';
+import { Simulation } from '../../sim/simulation';
+import { FREEZE_TICKS, NEEDLES } from './logic';
+import rule from '.';
+
+const loaded = vi.hoisted((): { kit: KitModule.Kit | null } => ({ kit: null }));
+vi.mock('../../render/kit', async (original) => ({
+  ...(await original<typeof KitModule>()),
+  loadModels: () => Promise.resolve({ kit: loaded.kit }),
+}));
+
+beforeAll(async () => {
+  const { Kit } = await vi.importActual<typeof KitModule>('../../render/kit');
+  const file = readFileSync(new URL('../../../public/models/kit.glb', import.meta.url));
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loaded.kit = new Kit(await loader.parseAsync(new Uint8Array(file).buffer, ''));
+});
+
+/** The spell on a forest where every enchanted spruce is the model `variant`, and small. */
+async function enchanted(variant: 0 | 1 | 2) {
+  const world = new THREE.Group();
+  const frames: ((alpha: number) => void)[] = [];
+  const trees: number[] = [];
+  const view: ViewHost = {
+    addToWorld: (o) => {
+      world.add(o);
+      return () => o.removeFromParent();
+    },
+    addIndicator: () => () => undefined,
+    lowDetail: () => false,
+    hideTree: (index) => {
+      trees.push(index);
+      const tree = sim.world.trees[index];
+      if (tree) Object.assign(tree, { variant, scale: 0.85 });
+      return () => undefined;
+    },
+    onFrame: (fn) => {
+      frames.push(fn);
+      return () => undefined;
+    },
+  };
+  const sim = new Simulation({
+    seed: 12345,
+    globeIndex: 1,
+    rules: [rule],
+    activeRules: [rule.id],
+    view,
+  });
+  await vi.waitFor(() => {
+    expect(frames.length).toBeGreaterThan(0);
+  });
+  const fir = loaded.kit?.instanced(`Fir_${'ABC'[variant] ?? ''}`).body;
+  fir?.computeBoundingBox();
+  const stands = trees.map((index) => {
+    const t = sim.world.trees[index];
+    if (!t || !fir?.boundingBox) throw new Error('no tree');
+    const ground = groundHeight(sim.world, t.x, t.z);
+    return { x: t.x, z: t.z, ground, top: ground + fir.boundingBox.max.y * FIR_SCALE * t.scale };
+  });
+  /** Where the instances of a mesh are, each with the tree nearest to it. */
+  const placed = (name: string) => {
+    for (const fn of frames) fn(1);
+    const mesh = world.getObjectByName(name);
+    if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`no ${name}`);
+    return Array.from({ length: mesh.count }, (_, i) => {
+      const m = new THREE.Matrix4();
+      mesh.getMatrixAt(i, m);
+      const at = new THREE.Vector3().setFromMatrixPosition(m);
+      const tree = stands.reduce((a, b) =>
+        Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a,
+      );
+      return { at, tree };
+    });
+  };
+  return { sim, stands, placed };
+}
+
+it.each([0, 1, 2] as const)(
+  'spruce %i glints on its boughs, not in the air above them',
+  async (variant) => {
+    const { sim, placed } = await enchanted(variant);
+    let glints = 0;
+    let highest = 0;
+    for (let i = 0; i < 60; i++) {
+      sim.advance(5);
+      for (const { at, tree } of placed('Ice_Spell_Chips')) {
+        glints++;
+        expect(at.y).toBeLessThan(tree.top);
+        highest = Math.max(highest, (at.y - tree.ground) / (tree.top - tree.ground));
+      }
+    }
+    expect(glints).toBeGreaterThan(20);
+    expect(highest).toBeGreaterThan(0.75);
+  },
+);
+
+it.each([0, 1, 2] as const)('the needles grow out of spruce %i, below its tip', async (variant) => {
+  const { sim, stands, placed } = await enchanted(variant);
+  const [tree] = stands;
+  if (!tree) throw new Error('no enchanted spruce');
+  sim.teleport(tree.x + 1.5, tree.z);
+  sim.advance(FREEZE_TICKS - 2);
+  const needles = placed('Ice_Spell_Ice_Needle').filter((n) => n.tree === tree);
+  expect(needles).toHaveLength(NEEDLES);
+  for (const { at } of needles) {
+    expect(at.y - tree.ground).toBeLessThan((tree.top - tree.ground) * 0.75);
+  }
+});
