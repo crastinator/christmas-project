@@ -174,14 +174,7 @@ export class LetterFlight implements MemoryPlace {
       }
     }
     // A bridge that has already fallen hangs from its rock.
-    put(
-      'Bridge_Broken',
-      ROCKS[4][0] + 1.75,
-      ROCKS[4][1] + 0.12,
-      ROCKS[4][2] + 0.3,
-      1,
-      -Math.PI / 2,
-    );
+    put('Bridge_Broken', ROCKS[4][0] + 1.75, ROCKS[4][1] + 0.12, ROCKS[4][2] + 0.3, 1, Math.PI / 2);
 
     const hill = new THREE.Mesh(
       new THREE.ConeGeometry(11, 9, 11),
@@ -230,7 +223,7 @@ export class LetterFlight implements MemoryPlace {
 }
 
 /** A pillar of cold rock down into the fog, flat snow on its top. */
-function rock(rng: Rng, x: number, top: number, z: number, r: number): THREE.Mesh[] {
+export function rock(rng: Rng, x: number, top: number, z: number, r: number): THREE.Mesh[] {
   const sides = 9;
   const height = 11;
   const body = new THREE.CylinderGeometry(r, r * 0.72, height, sides, 4);
@@ -240,7 +233,8 @@ function rock(rng: Rng, x: number, top: number, z: number, r: number): THREE.Mes
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
     if (Math.abs(y) > height / 2 - 0.01) continue;
-    const key = `${pos.getX(i).toFixed(3)}/${y.toFixed(3)}/${pos.getZ(i).toFixed(3)}`;
+    // Not toFixed: one edge of the seam is at x = 0 and the other at -2e-16, "0.000" and "-0.000".
+    const key = [pos.getX(i), y, pos.getZ(i)].map((v) => Math.round(v * 1000)).join('/');
     const k = push.get(key) ?? rng.range(0.82, 1.16);
     push.set(key, k);
     pos.setX(i, pos.getX(i) * k);

@@ -39,6 +39,8 @@ export const B = {
   closed: 23.4,
   /** The cut to the study now. */
   present: 24.3,
+  /** The camera leaves the drawer for the old globe, which goes out. */
+  leaveDrawer: 27.2,
   sleep: 27.6,
   end: 29.0,
 } as const;
@@ -107,6 +109,13 @@ export const MEMORY_III: MemoryDef = {
       drift: { position: [1.42, 0.92, 0.0], target: [1.62, 0.7, -0.66], fov: 36 },
       portrait: DRAWER_PORTRAIT,
       portraitDrift: { position: [1.48, 0.94, 0.08], target: [1.64, 0.73, -0.66], fov: 46 },
+    },
+    {
+      // Off Santa and the corner before the end, when they are gone at once.
+      at: B.leaveDrawer,
+      move: 1.5,
+      pose: { position: [1.12, 1.06, -0.3], target: [1.25, 0.95, -0.8], fov: 32 },
+      portrait: { position: [1.14, 1.12, -0.12], target: [1.27, 0.97, -0.8], fov: 44 },
     },
   ],
   lines: [
