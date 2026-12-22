@@ -93,7 +93,9 @@ def body_parts():
         if side == "L":
             p["LeftBoot"] = boot(.09, side)
             p["leg.L"] += [
-                lp.box("sock", "snow", (.08, .166, .1), loc=(.09, -.03, .009)),
+                # Ends 16 mm below the boot's top; the thinner ankle joins it to the leg from inside.
+                lp.box("sock", "snow", (.08, .166, .075), loc=(.09, -.03, .009)),
+                lp.box("ankle", "snow", (.06, .06, .08), loc=(.09, 0, .05)),
                 # Rings stand 1 cm proud of the sock and 5 mm inside the boot's sides (no shared planes).
                 lp.box("stripe", "berry", (.1, .035, .03), loc=(.09, -.065, .03)),
                 lp.box("stripe2", "berry", (.1, .035, .03), loc=(.09, .02, .03)),

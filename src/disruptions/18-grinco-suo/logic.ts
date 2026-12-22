@@ -85,6 +85,8 @@ export class Dog {
   readonly tracks: Footprint[] = [];
   private path: Point[] = [];
   private last: Point | null = null;
+  /** Where the last footprint was left, or where the elf started walking from. */
+  private printedAt: Point | null = null;
   private side = 1;
   private still = 0;
   private near = 0;
@@ -291,13 +293,14 @@ export class Dog {
   }
 
   private track(elf: Point): void {
-    const last = this.tracks.at(-1) ?? this.last;
-    if (!last) return;
+    // Not the previous step's position: one step is shorter than PRINT_GAP, so no print would start.
+    const last = (this.printedAt ??= { x: elf.x, z: elf.z });
     const dx = elf.x - last.x;
     const dz = elf.z - last.z;
     const d = Math.hypot(dx, dz);
     if (d > JUMP) this.tracks.length = 0;
-    else if (d >= PRINT_GAP) {
+    if (d >= PRINT_GAP) this.printedAt = { x: elf.x, z: elf.z };
+    if (d >= PRINT_GAP && d <= JUMP) {
       this.side *= -1;
       this.tracks.push({
         x: elf.x,
@@ -338,6 +341,7 @@ export class Dog {
     this.armedAt = this.ticks + SETTLE_TICKS;
     this.still = this.near = 0;
     this.tracks.length = 0;
+    this.printedAt = null;
     this.trail.splice(0, this.trail.length, ...(this.pathTo(elf, this, obstacles) ?? []));
   }
 

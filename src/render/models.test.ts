@@ -188,6 +188,40 @@ describe('models have no z-fighting', () => {
   });
 });
 
+it('elf.glb: the sock ends at least 1 cm below the top of the boot (regression: white rim)', async () => {
+  const set = new FaceSet();
+  // Quantized vertices of a skinned mesh are not in metres: the bind matrices scale them back.
+  const toMetres = new THREE.Matrix4();
+  const visit = (node: GltfNode): void => {
+    const skin = node.getSkin();
+    const joint = skin?.listJoints()[0];
+    const bind = skin?.getInverseBindMatrices();
+    if (joint && bind) {
+      toMetres
+        .fromArray(joint.getWorldMatrix())
+        .multiply(new THREE.Matrix4().fromArray(bind.getElement(0, [])));
+    }
+    node.listChildren().forEach(visit);
+  };
+  for (const node of await topNodes('elf.glb')) {
+    visit(node);
+    addNode(set, node, new THREE.Matrix4(), () => false);
+  }
+  const corners = (look: string) =>
+    set.faces
+      .filter((f) => f.look === look)
+      .flatMap((f) => [f.a, f.b, f.c])
+      .map((p) => new THREE.Vector3(...p).applyMatrix4(toMetres));
+  const top = (points: THREE.Vector3[]) => Math.max(...points.map((p) => p.y));
+  const bootTop = top(corners('woodDark').filter((p) => p.x > 0 && p.y < 0.2));
+  expect(bootTop).toBeCloseTo(0.1, 2);
+  // Snow this low is only the sock; its ankle goes on up inside the leg (5 cm around x = 0.09).
+  const sock = corners('snow').filter((p) => p.y < 0.2);
+  const outside = sock.filter((p) => Math.hypot(p.x - 0.09, p.z) > 0.05);
+  expect(outside.length).toBeGreaterThan(0);
+  expect(top(outside)).toBeLessThanOrEqual(bootTop - 0.01);
+});
+
 it("the menu camera's near plane (kept far for depth precision) never cuts into the room", async () => {
   const { set, nodes } = await loadRoom();
   const { positions, globes } = roomCamera(nodes);
