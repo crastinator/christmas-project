@@ -69,14 +69,15 @@ export class CutsceneOverlay {
     return !this.root.hidden;
   }
 
-  show(onSkip: () => void): void {
+  /** `blackout`: the scene's first frame, which may be painted before the first update. */
+  show(blackout: number, onSkip: () => void): void {
     this.onSkip = onSkip;
     this.shownLine = null;
     this.typed.textContent = '';
     this.rest.textContent = '';
     this.live.textContent = '';
     this.note.classList.remove('shown');
-    this.black.style.opacity = '1';
+    this.black.style.opacity = blackout.toFixed(3);
     this.root.hidden = false;
     this.skipButton.focus();
   }

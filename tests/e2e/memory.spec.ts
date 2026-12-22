@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMemory, openRoom, playMemory } from './memory';
+import { openMemory, openRoom, playMemory, recordBlack } from './memory';
 
 const state = (page: Page) => page.evaluate(() => window.__game?.state);
 const seek = (page: Page, time: number) =>
@@ -62,7 +62,11 @@ test('memory I plays by itself only the first time the forest is finished', asyn
   await page.waitForFunction(() => window.__game?.roomReady === true);
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await finishForest(page);
+  const black = await recordBlack(page);
   await page.waitForFunction(() => window.__game?.state === 'Memory', null, { timeout: 30_000 });
+  await expect.poll(async () => (await black()).length).toBeGreaterThan(2);
+  // It glides in from the room: not one black frame on the way.
+  expect(Math.max(...(await black()))).toBe(0);
   await page.getByRole('button', { name: 'Praleisti sceną' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Menu');
 
@@ -80,7 +84,10 @@ test('with reduced motion the memory still plays to its end', async ({ page }) =
   const errors = await openMemory(page);
   await seek(page, 7);
   await expect(page.locator('.cutscene-line')).toContainText('Ledinio kalno');
+  const black = await recordBlack(page);
   await seek(page, 24.1);
   await page.waitForFunction(() => window.__game?.state === 'Menu');
+  // Cut to the room through black: the overlay lifts only once it is fully dark.
+  expect((await black()).at(-1)).toBe(1);
   expect(errors).toEqual([]);
 });

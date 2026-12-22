@@ -336,7 +336,7 @@ function boot(app: HTMLElement): void {
     menu.hide();
     canvas.style.cursor = '';
     states.go('Prologue');
-    cutsceneOverlay.show(() => {
+    cutsceneOverlay.show(prologue.blackout(), () => {
       finishPrologue(true);
     });
     return true;
@@ -380,7 +380,7 @@ function boot(app: HTMLElement): void {
     room.startMemory(reducedMotion);
     memoryScene = new CutscenePlayer(MEMORY_I, reducedMotion);
     canvas.style.cursor = '';
-    cutsceneOverlay.show(() => {
+    cutsceneOverlay.show(memoryScene.blackout(), () => {
       finishMemory(true);
     });
   };
@@ -713,6 +713,8 @@ function boot(app: HTMLElement): void {
             note: prologue.time >= PROLOGUE_AT.note && prologue.time < PROLOGUE_AT.noteAway,
           });
         }
+        // Before drawing: the frame that lifts the overlay must already show the room.
+        if (memoryScene?.done) finishMemory(false);
         if (memoryScene) {
           for (const cue of memoryScene.advance(frameDt)) roomSound.memory(cue);
           room.updateMemory(memoryScene.time);
@@ -735,7 +737,6 @@ function boot(app: HTMLElement): void {
         curtain.set(room.curtain);
         flightAge += frameDt;
         if (states.current === 'Prologue' && prologue?.done) finishPrologue(false);
-        if (memoryScene?.done) finishMemory(false);
         if (states.current === 'TransitionIn' && room.flyInDone && viewReady) {
           states.go('Playing');
         }
