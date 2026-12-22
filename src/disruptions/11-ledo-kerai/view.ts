@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
 import { loadModels, type Kit } from '../../render/kit';
-import { groundHeight, treeMatrix } from '../../render/levelView';
+import { FIR_SCALE, groundHeight, treeMatrix } from '../../render/levelView';
 import { hashNoise } from '../../render/noise';
 import type { RuleContext, RuleViewContext } from '../../rules/rule';
 import { heightAt } from '../../world/height';
@@ -22,6 +22,9 @@ import {
 const NEEDLE_Y = 0.7;
 /** Forest models by TreeSpawn.variant: the green spruce and the same one as ice. */
 const VARIANTS = ['A', 'B', 'C'] as const;
+/** The needles wait at this share of a small tree's height, and rise to NEEDLE_Y on this way. */
+const LOADED_UP = 0.6;
+const RISE = 0.9;
 /** The ice reaches the top at this share of the freeze; the needles grow from the other one on. */
 const ICED_AT = 0.85;
 const NEEDLES_FROM = 0.4;
@@ -82,6 +85,13 @@ function buildSpellView(
     return resource;
   };
   const count = Math.max(1, spell.trees.length);
+  /** Height and widest radius of the forest models; the smallest is half the tallest. */
+  const sizes = VARIANTS.map((v) => {
+    const body = kit.instanced(`Fir_${v}`).body;
+    body.computeBoundingBox();
+    const { min, max } = body.boundingBox ?? new THREE.Box3();
+    return { height: max.y, radius: Math.max(max.x, -min.x, max.z, -min.z) };
+  });
   const ice = own(iceMaterial());
   const instanced = (asset: string, n: number): THREE.InstancedMesh => {
     const mesh = own(new THREE.InstancedMesh(kit.instanced(asset).body, ice, n));
@@ -134,13 +144,20 @@ function buildSpellView(
   const shown = spell.trees.map((tr) => view.hideTree(tr.index));
   const stood = spell.trees.map((tr) => {
     const tree = ctx.world.trees[tr.index];
+    const variant = tree?.variant ?? 0;
+    const size = sizes[variant] ?? { height: 0, radius: 0 };
+    const scale = (tree?.scale ?? 1) * FIR_SCALE;
     return {
-      variant: tree?.variant ?? 0,
+      x: tr.x,
+      z: tr.z,
+      variant,
       matrix: tree ? treeMatrix(ctx.world, tree) : new THREE.Matrix4(),
-      scale: tree?.scale ?? 1,
+      height: size.height * scale,
+      radius: size.radius * scale,
       ground: groundHeight(ctx.world, tr.x, tr.z),
     };
   });
+  const loadedAt = (at: { height: number }): number => Math.min(NEEDLE_Y, LOADED_UP * at.height);
   const seen = spell.trees.map((tr) => ({ iced: false, volleys: tr.volleys, firedAt: -Infinity }));
   let flights = new Map<number, Flight>();
   let stuck: { at: Flight; start: number }[] = [];
@@ -194,8 +211,8 @@ function buildSpellView(
           x: tr.x,
           y: at.ground,
           z: tr.z,
-          height: 1.4 * at.scale,
-          radius: 0.55 * at.scale,
+          height: at.height,
+          radius: at.radius,
           count: few ? 10 : 34,
           start: now,
         });
@@ -206,10 +223,10 @@ function buildSpellView(
         was.firedAt = now;
         chips.burst({
           x: tr.x,
-          y: at.ground + 0.3,
+          y: at.ground + 0.2 * at.height,
           z: tr.z,
-          height: 0.7,
-          radius: 0.5,
+          height: 0.5 * at.height,
+          radius: 0.9 * at.radius,
           count: few ? 4 : 14,
           start: now,
         });
@@ -248,7 +265,7 @@ function buildSpellView(
             yaw: -a,
             flown: 0,
           };
-          f.y = at.ground + NEEDLE_Y + Math.sin(now * 70 + k) * 0.015;
+          f.y = at.ground + loadedAt(at) + Math.sin(now * 70 + k) * 0.015;
           putNeedle(f, 0, 0, load);
         }
       }
@@ -259,8 +276,8 @@ function buildSpellView(
           if (twinkle < 0.55) continue;
           const up = 0.15 + k * 0.17;
           const a = hashNoise(i * 31 + k) * Math.PI * 2;
-          const d = 0.66 * at.scale * (1.08 - up);
-          p.set(tr.x + Math.cos(a) * d, at.ground + up * 1.35 * at.scale, tr.z + Math.sin(a) * d);
+          const d = 1.18 * at.radius * (1.08 - up);
+          p.set(tr.x + Math.cos(a) * d, at.ground + up * 0.93 * at.height, tr.z + Math.sin(a) * d);
           chips.add(p, (twinkle - 0.55) * 1.5, now * 2 + k);
         }
       }
@@ -279,7 +296,14 @@ function buildSpellView(
         flown,
       };
       const dip = smoothstep(NEEDLE_RANGE - DIP, NEEDLE_RANGE, flown);
-      f.y = floorAt(f.x, f.z) + NEEDLE_Y - (NEEDLE_Y - 0.16) * dip;
+      const from = stood.find((at) => at.x === n.fromX && at.z === n.fromZ);
+      const start = from ? loadedAt(from) : NEEDLE_Y;
+      const up = THREE.MathUtils.lerp(
+        start,
+        NEEDLE_Y,
+        smoothstep(LOADED_AT, LOADED_AT + RISE, flown),
+      );
+      f.y = floorAt(f.x, f.z) + up - (up - 0.16) * dip;
       flying.set(n.id, f);
       putNeedle(f, -0.8 * dip, now * 14 + n.id, 1);
       const length = Math.min(TRAIL, flown - LOADED_AT) * (1 - dip);
