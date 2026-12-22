@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DT } from '../../core/loop';
 import { createRng } from '../../core/rng';
-import { Simulation } from '../../sim/simulation';
+import { passableMask } from '../../nav/reach';
+import { PLAYER_RADIUS, Simulation } from '../../sim/simulation';
 import { createFlatWorld } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
 import type { Point } from '../../world/types';
@@ -226,6 +227,40 @@ describe('trukdis-18 Grinčo šuo', () => {
       at = p;
     }
     expect(dog.trail.at(-1)).toEqual(elf);
+  });
+
+  it('after a respawn from beside a tree or a house it goes round them, never through', () => {
+    let tried = 0;
+    for (let seed = 0; seed < 8; seed++) {
+      const { world } = run(seed);
+      const { grid, obstacles, spawn } = world;
+      const passable = passableMask(grid, obstacles);
+      const inside = (p: Point, margin: number) =>
+        obstacles.some((o) => distance(p, o) < o.r + margin);
+      // Where the elf can stand although the tile's centre is too close to an obstacle.
+      const beside = grid
+        .indices((i) => grid.has(i, TileFlag.Walkable) && !passable[i])
+        .flatMap((i) => {
+          const c = grid.tileCenter(grid.pos(i).x, grid.pos(i).z);
+          return [-0.45, 0.45].flatMap((x) =>
+            [-0.45, 0.45].map((z) => ({ x: c.x + x, z: c.z + z })),
+          );
+        })
+        .filter((p) => !inside(p, PLAYER_RADIUS) && distance(p, spawn) > 3);
+      for (let n = 0; n < beside.length; n += Math.ceil(beside.length / 12)) {
+        const from = beside[n];
+        if (!from) continue;
+        const dog = new Dog(world, createRng(seed));
+        for (let tick = 0; tick < 20 * 60 + 5 * 60; tick++) dog.step(from, obstacles);
+        if (dog.state !== 'following') continue;
+        tried++;
+        for (let tick = 0; tick < 60 * 15; tick++) {
+          dog.step(spawn, obstacles);
+          expect(inside(dog, 0), `seed ${seed} from ${from.x},${from.z}`).toBe(false);
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(20);
   });
 
   it('in the game: without the boot he walks at exactly 80 %; walking to it gives it back', () => {
