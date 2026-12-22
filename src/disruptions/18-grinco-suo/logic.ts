@@ -56,6 +56,13 @@ const WANDER_LEASH = 5;
 /** Tiles it trots off at a time while resting. */
 const WANDER_TILES = 4;
 
+const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
 export type DogState = 'away' | 'following' | 'stealing' | 'waiting' | 'resting' | 'calm';
 export type DogEvent = 'grab' | 'drop' | 'return';
 
@@ -337,12 +344,14 @@ export class Dog {
 
   /** Back to the trail after the rest, sniffing its way to the elf first. */
   private follow(elf: Point, obstacles: readonly Obstacle[]): void {
+    const way = this.pathTo(elf, this, obstacles);
+    if (way) this.trail.splice(0, this.trail.length, ...way);
+    else this.enter(elf, obstacles);
     this.stateNow = 'following';
     this.armedAt = this.ticks + SETTLE_TICKS;
     this.still = this.near = 0;
     this.tracks.length = 0;
     this.printedAt = null;
-    this.trail.splice(0, this.trail.length, ...(this.pathTo(elf, this, obstacles) ?? []));
   }
 
   private leaveFootprints(elf: Point, obstacles: readonly Obstacle[]): void {
@@ -352,7 +361,7 @@ export class Dog {
       const tail = this.trail.at(-1) ?? { x: this.xNow, z: this.zNow };
       const way = this.pathTo(elf, tail, obstacles);
       if (way) this.trail.push(...way);
-      else this.trail.length = 0;
+      else this.enter(elf, obstacles);
       return;
     }
     const lastPrint = this.trail.at(-1) ?? { x: this.xNow, z: this.zNow };
@@ -414,9 +423,22 @@ export class Dog {
   /** Tile centres from `from` to the elf, ending at him; null when he cannot be reached from it. */
   private pathTo(elf: Point, from: Point, obstacles: readonly Obstacle[]): Point[] | null {
     const search = this.search(elf, obstacles);
-    const i = this.world.grid.worldToIndex(from.x, from.z);
-    if (!search || i < 0 || search.steps[i] === -1) return null;
-    return [...search.back(i).slice(1), { x: elf.x, z: elf.z }];
+    const { grid } = this.world;
+    const i = grid.worldToIndex(from.x, from.z);
+    if (!search || i < 0) return null;
+    const end = { x: elf.x, z: elf.z };
+    if (search.steps[i] !== -1) return [...search.back(i).slice(1), end];
+    // Beside an obstacle its own tile does not count as walkable: leave by the nearest open side.
+    const p = grid.pos(i);
+    const exit = SIDES.filter(
+      ([dx, dz]) =>
+        edgeOpen(this.world, i, dx, dz) &&
+        search.steps[grid.idx(p.x + dx, p.z + dz)] !== -1 &&
+        clear(from, grid.tileCenter(p.x + dx, p.z + dz), obstacles),
+    )
+      .map(([dx, dz]) => grid.idx(p.x + dx, p.z + dz))
+      .sort((a, b) => (search.steps[a] ?? 0) - (search.steps[b] ?? 0))[0];
+    return exit === undefined ? null : [...search.back(exit), end];
   }
 
   /** Breadth-first over ground the elf can walk, out from his tile. */
@@ -428,32 +450,30 @@ export class Dog {
     const start = grid.worldToIndex(elf.x, elf.z);
     if (start < 0) return null;
     const passable = passableMask(grid, obstacles);
+    const beside = !passable[start];
     passable[start] = 1;
     const steps = new Int32Array(grid.flags.length).fill(-1);
     const parent = new Int32Array(grid.flags.length).fill(-1);
     steps[start] = 0;
     const order = [start];
+    // Beside an obstacle the centre of the elf's tile may be inside it: he stands clear of it.
+    const centre = (i: number): Point => {
+      const p = grid.pos(i);
+      return beside && i === start ? { x: elf.x, z: elf.z } : grid.tileCenter(p.x, p.z);
+    };
     for (let q = 0; q < order.length; q++) {
       const i = order[q] ?? start;
       const p = grid.pos(i);
-      for (const [dx, dz] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
+      for (const [dx, dz] of SIDES) {
         if (!grid.inGlobe(p.x + dx, p.z + dz)) continue;
         const j = grid.idx(p.x + dx, p.z + dz);
         if (steps[j] !== -1 || !passable[j] || !edgeOpen(this.world, j, -dx, -dz)) continue;
+        if (beside && i === start && !clear(elf, centre(j), obstacles)) continue;
         steps[j] = (steps[i] ?? 0) + 1;
         parent[j] = i;
         order.push(j);
       }
     }
-    const centre = (i: number): Point => {
-      const p = grid.pos(i);
-      return grid.tileCenter(p.x, p.z);
-    };
     const back = (i: number): Point[] => {
       const out: Point[] = [];
       for (let k = i; k !== -1; k = parent[k] ?? -1) out.push(centre(k));
