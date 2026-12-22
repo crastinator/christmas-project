@@ -344,7 +344,10 @@ function boot(app: HTMLElement): void {
 
   const finishPrologue = (skipped: boolean): void => {
     if (!prologue || states.current !== 'Prologue') return;
-    if (skipped) prologue.skip();
+    if (skipped) {
+      prologue.skip();
+      roomSound.silencePrologue();
+    }
     prologue = null;
     prologueSeen = true;
     writePrologueSeen();

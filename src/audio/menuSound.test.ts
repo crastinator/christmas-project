@@ -3,22 +3,38 @@ import { MenuSound } from './menuSound';
 
 const stops = vi.hoisted(() => new Map<string, () => void>());
 const plays = vi.hoisted(() => new Map<string, () => void>());
+const volumes = vi.hoisted(() => new Map<string, (v?: number) => number>());
+const loading = vi.hoisted(() => new Set<string>());
+const onLoad = vi.hoisted(() => new Map<string, () => void>());
+
+/** The file arrives: from now on it can play. */
+function finishLoading(src: string): void {
+  loading.delete(src);
+  onLoad.get(src)?.();
+}
 
 vi.mock('howler', () => ({
   Howler: { volume: vi.fn() },
   Howl: class {
     readonly stop = vi.fn();
-    readonly on = vi.fn();
     readonly fade = vi.fn();
     readonly play = vi.fn();
     readonly rate = vi.fn();
     readonly volume = vi.fn(() => 0.3);
-    readonly state = () => 'loaded';
+    readonly state = () => (loading.has(this.src) ? 'loading' : 'loaded');
     readonly playing = () => false;
 
+    private readonly src: string;
+
     constructor(options: { src: string[] }) {
-      stops.set(options.src[0] ?? '', this.stop);
-      plays.set(options.src[0] ?? '', this.play);
+      this.src = options.src[0] ?? '';
+      stops.set(this.src, this.stop);
+      plays.set(this.src, this.play);
+      volumes.set(this.src, this.volume);
+    }
+
+    on(_event: 'load', fn: () => void): void {
+      onLoad.set(this.src, fn);
     }
   },
 }));
@@ -65,4 +81,51 @@ it('skipping memory II silences its tune and its drawer', () => {
     // Once before it plays, once on the skip.
     expect(stops.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(2);
   }
+});
+
+it('music that finishes loading during a memory stays silent until it ends', () => {
+  const src = '/audio/music-box.mp3';
+  loading.add(src);
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.memory('enter');
+  finishLoading(src);
+  expect(plays.get(src)).toHaveBeenCalledTimes(1);
+  expect(volumes.get(src)).toHaveBeenLastCalledWith(0);
+});
+
+it('wind that finishes loading late still blows in the past, but not after it', () => {
+  const src = '/audio/abyss-wind.mp3';
+  for (const over of [false, true]) {
+    loading.add(src);
+    const menu = new MenuSound('/', 25, true);
+    menu.activate();
+    menu.memory('past');
+    if (over) menu.memory('present');
+    finishLoading(src);
+    expect(plays.get(src)).toHaveBeenCalledTimes(over ? 0 : 1);
+  }
+});
+
+it.each([
+  [
+    'hiding the tab',
+    (menu: MenuSound) => {
+      menu.setVisible(false);
+    },
+  ],
+  [
+    'skipping',
+    (menu: MenuSound) => {
+      menu.silencePrologue();
+    },
+  ],
+])('%s stops the shards still flying in the prologue', (_name, stop) => {
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.prologue('shardsIn');
+  const shards = stops.get('/audio/shards-fly.mp3');
+  expect(shards).toHaveBeenCalledTimes(1);
+  stop(menu);
+  expect(shards).toHaveBeenCalledTimes(2);
 });
