@@ -1,36 +1,42 @@
 # Grinčo trukdžiai
 
-Visų iššūkio trukdžių žurnalas. Kiekvienas trukdis žaidime yra atskira taisyklė (`Rule`)
-kataloge `src/disruptions/NN-pavadinimas/` ir rodomas kaip **Grinčo prakeiksmo kortelė**
-(meniu → „Grinčo trukdžiai“ arba žaidime klavišu Tab).
-
-Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `atlikta` · `gilinama`
-
 ## Suvestinė
 
-| #   | Data       | Pavadinimas          | Originali užduotis                                                                                                                                           | Mūsų interpretacija                                                                                                                                                                                                                                                                | Kur žaidime                                                                                                      | Failai                                   | Commit                                                                       | Būsena          |
-| --- | ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
-| 1   | 2026-12-02 | Klampios pusnys      | Sukurti zonas, kuriose veikėjas juda dvigubai lėčiau.                                                                                                        | Po kiekvieno purtymo sniegas nusėda pusnimis, dažniausiai ant kelių; pusnyje elfas eina lygiai 0,5× greičiu                                                                                                                                                                        | 2 ir 3 gaubliai; pradinės pusnys ant kelių + naujos po purtymo                                                   | `src/disruptions/01-klampios-pusnys/`    | [`041fe30`](https://github.com/crastinator/christmas-project/commit/041fe30) | gilinama        |
-| 2   | 2026-12-03 | Varvekliai           | Veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.                                                                                              | Po uolų iškyšomis kabo varvekliai; priėjus per 1,6 m varveklis dreba lygiai 1,0 s ir krenta; pataikęs apsvaigina 0,5 s ir atmeta                                                                                                                                                   | Nuo 4-ojo gaublio (Grinčo ola): po uolomis virš atbrailų ir po salės skliautu; 1-ajame – katalogas → „Išbandyti“ | `src/disruptions/02-varvekliai/`         | [`667160f`](https://github.com/crastinator/christmas-project/commit/667160f) | atlikta (plona) |
-| 3   | 2026-12-04 | Anglių lietus        | Anglis sudūžta ir kelias sekundes ekranas aptemsta.                                                                                                          | Grinčas kas 12–18 s per kupolą meta 1–3 anglis; ≤ 6 m nuo elfo sudužusi anglis pakelia dūmus ir ekranas lygiai 3 s aptemsta (iki 35 % matomumo, niekada juodai)                                                                                                                    | 3-iasis gaublys; pirmas sviedinys po 6 s, šalia elfo                                                             | `src/disruptions/03-angliu-lietus/`      | [`69ad4c7`](https://github.com/crastinator/christmas-project/commit/69ad4c7) | atlikta (plona) |
-| 4   | 2026-12-05 | Apversti ženklai     | Veikėjui palietus apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.                                              | Grinčas gaublyje pastatė 3 kelio rodykles aukštyn kojomis; užlipus ant ženklo ekrano kairė ir dešinė susikeičia lygiai 5 s (aukštyn / žemyn nesikeičia), po to ženklai 3 s nebeveikia                                                                                              | 2 ir 3 gaubliai; ženklai dažniausiai ant kelių, ≥ 4 m nuo pradžios                                               | `src/disruptions/04-apversti-zenklai/`   | [`d6b95dd`](https://github.com/crastinator/christmas-project/commit/d6b95dd) | atlikta (plona) |
-| 5   | 2026-12-06 | Trys rakto dalys     | Vartai atsidaro tik surinkus visas tris dalis.                                                                                                               | Vartai užstoja kelią į užduoties vietą; surinkus tris dalis juos reikia atrakinti vietoje.                                                                                                                                                                                         | Nuo 3-iojo gaublio; oloje – salės žiotyse; 1-ajame – „Išbandyti“.                                                | `src/disruptions/05-rakto-dalys/`        | –                                                                            | atlikta (plona) |
-| 6   | 2026-12-07 |                      | Saugu eiti tik žaliais Grinčo pėdsakais, o kitur ledas lūžta.                                                                                                |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              | planuojama      |
-| 7   | 2026-12-08 |                      | Paimta netikra šukė pavirsta anglimi, o šalia pasirodo raštelis su užuomina apie tai, kas nutiko prieš 50 metų.                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              | planuojama      |
-| 8   | 2026-12-09 | Pūga                 | Pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.                                                                                    | Kas 22–32 s Grinčas sukelia 14 s pūgą (snaigės, ekranas šiek tiek aptemsta); per ją ant kelių išauga 3 kauburiai, kurie stabdo kaip kliūtis; priėjus – „Peršokti“ (0,5 s šuolis į kitą pusę); po 30 s kauburys nugrimzta                                                           | 2 ir 4 gaubliai; 1-ajame – katalogas → „Išbandyti“                                                               | `src/disruptions/08-puga/`               | –                                                                            | atlikta (plona) |
-| 9   | 2026-12-10 | Žalias rūkas         | Jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.                                                                                          | Grinčas išleidžia du žalio rūko debesis (1,6 m spindulio), kurie 0,7 m/s slenka per gaublį ir niekada nepriartėja prie pradžios; nuo 6-os sekundės užėjus į debesį elfas tą pačią akimirką atsiduria pradžioje                                                                     | Nuo 4-ojo gaublio (Grinčo ola); 1-ajame – katalogas → „Išbandyti“                                                | `src/disruptions/09-zalias-rukas/`       | –                                                                            | atlikta (plona) |
-| 10  | 2026-12-11 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
-| 11  | 2026-12-12 | Ledo kerai           | Veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.                                                                                | Šešios eglės prie takų užkerėtos (šerkšnas ant šakų kraštų); priėjus per 2,2 m eglė 0,6 s dreba ir nuo apačios virsta ledu, tada paleidžia 8 adatų žiedą (viena – tiesiai į elfą, 7 m/s, iki 4,5 m); pataikiusi adata 1 s prišaldo ir atstumia; eglė 8 s ilsisi                    | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/11-ledo-kerai/`         | –                                                                            | atlikta         |
-| 12  | 2026-12-13 | Sniego seniai sargai | Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas; teisingai – pasitraukia, neteisingai – veikėjas grąžinamas į pradžią.                          | Du sniego seniai stovi ant būtinų vietų (ežeruose – ant žvaigždės taškų); „Kalbinti“ atveria klausimą su 3 atsakymais (klavišai 1–3, pelė, bakstelėjimas), pasaulis laukia; teisingai – sargas pasitraukia, neteisingai – elfas grįžta į pradžią ir kitą kartą gauna kitą klausimą | 2-asis gaublys (Užšalę ežerai)                                                                                   | `src/disruptions/12-sniego-seniai/`      | –                                                                            | atlikta (plona) |
-| 13  | 2026-12-14 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
-| 14  | 2026-12-15 | Grinčo juokas        | Iš dangaus krenta didelės raidės „CHA CHA CHA“ – kliūtys, nuo kurių reikia išsisukti.                                                                        | Grinčas kvatoja pirmą kartą po 6 s, paskui kas 16–22 s: trys žodžiai „CHA“ kas 0,6 s krenta ant elfo (šešėlis, 1,2 s kritimas); užkritusi raidė 0,5 s sustabdo ir atstumia, kitos 10 s stovi kaip kliūtys                                                                          | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/14-grinco-juokas/`      | –                                                                            | atlikta (plona) |
-| 15  | 2026-12-16 | Užburtos eglės       | Eglių lemputės sumirksi tvarka, veikėjas jas paliečia ta pačia seka; seka ilgėja viena egle, suklydus – iš naujo.                                            | Namelį už miško užstoja užkerėtos šakos su spyna; proskynoje keturios eglės su simboliais parodo seką (1 s kiekviena), „Paliesti“ ta pačia tvarka; 2 → 3 → 4 eglės, kiekvienas ratas uždega spynos kristalą; suklydus – nuo 2, ta pati tvarka                                      | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/15-uzburtos-egles/`     | –                                                                            | atlikta         |
-| 16  | 2026-12-17 | Sugadintos dovanos   | Dovaną reikia nunešti iki lygio pabaigos; kas kelias sekundes ji sunkėja ir veikėjas juda vis sunkiau.                                                       | Elfas pradeda su Grinčo dovana rankose; kas 4 s nešama ji sunkėja (−8 % greičio, iki 35 %); „Padėti“ – svoris lieka; „Įteikti“ prie rogių toli nuo pradžios (3-iajame – už sutaisyto tilto) nuima prakeiksmą                                                                       | 3-iasis gaublys (Ledo tiltai)                                                                                    | `src/disruptions/16-sugadintos-dovanos/` | –                                                                            | atlikta (plona) |
-| 17  | 2026-12-18 | Lavina               | Su sniegu nuo kalno rieda dideli eglutės žaisliukai; jie atšoka nuo kliūčių į šalis, pataikęs į veikėją sudūžta ir atima vieną gyvybę.                       | Elfas turi 3 gyvybes (širdelės). Kas 15–20 s šlaitas virš elfo (8–14 m aukštyn keliu) 1,5 s dunda ir ima riedėti 6 žaisliukai; jie rieda keliu žemyn, atšoka nuo sienų, skardžių ir kliūčių; pataikęs sudūžta ir atima 1 gyvybę; netekus visų – atgal į pradžią                    | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/17-lavina/`             | –                                                                            | atlikta (plona) |
-| 18  | 2026-12-19 | Grinčo šuo           | Šuo eina veikėjo pėdsakais; kuo ilgiau veikėjas stovi, tuo arčiau prieina; priėjęs pagriebia batą ir nubėga; be bato veikėjas eina lėčiau, kol jo neatgauna. | Po 20 s šuo uodžia elfo pėdsakus 1,5 m/s; elfui stovint 3 s, perspėjęs pagriebia batą ir nubėga 5–7 plyteles; be bato elfas eina 80 % greičiu; priėjus prie šuns ar bato batas grįžta pats, o šuo 90 s žaidžia šalia ir nesiveja                                                   | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/18-grinco-suo/`         | –                                                                            | pagilinta       |
-| 19  | 2026-12-20 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
-| 20  | 2026-12-21 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
-| 21  | 2026-12-22 |                      |                                                                                                                                                              |                                                                                                                                                                                                                                                                                    |                                                                                                                  |                                          |                                                                              |                 |
+**2026-12-22:** įgyvendinta 13 iš [21 paskelbtos užduoties](ISSUKIS.md#žinučių-žurnalas),
+#16 įgyvendinta iš dalies, 7 neįgyvendintos (#6, #7, #10, #13, #19–21).
+
+Patikrinta pagal [taisyklių registrą](../src/disruptions/index.ts) (`b3d1c9c`), modulių
+`activation.globes`, gaublių tikslus ir testus. Visi 14 registruotų trukdžių turi vienetų ir
+[naršyklės testus](../tests/e2e/). Gaubliai lentelėje – įprastas žaidimas; meniu „Išbandyti“
+paleidžia vieną taisyklę pirmame gaublyje. Panaši mechanika kitur nėra atlikta užduotis.
+
+„Atlikta (plona)“ – veikia minimali versija, „gilinama“ – pagrindas veikia ir tobulinamas,
+„atlikta“ ir „pagilinta“ – galutinė versija.
+Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai žaidime gali skirtis.
+
+| #   | Data       | Pavadinimas                     | Originali užduotis                                                                                                                                           | Mūsų interpretacija                                                                                                                                                                                                                                                                | Kur žaidime                                                                                                      | Failai                                   | Commit                                                                       | Būsena          |
+| --- | ---------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- | --------------- |
+| 1   | 2026-12-02 | Klampios pusnys                 | Sukurti zonas, kuriose veikėjas juda dvigubai lėčiau.                                                                                                        | Po kiekvieno purtymo sniegas nusėda pusnimis, dažniausiai ant kelių; pusnyje elfas eina lygiai 0,5× greičiu                                                                                                                                                                        | 2 ir 3 gaubliai; pradinės pusnys ant kelių + naujos po purtymo                                                   | `src/disruptions/01-klampios-pusnys/`    | [`041fe30`](https://github.com/crastinator/christmas-project/commit/041fe30) | gilinama        |
+| 2   | 2026-12-03 | Varvekliai                      | Veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.                                                                                              | Po uolų iškyšomis kabo varvekliai; priėjus per 1,6 m varveklis dreba lygiai 1,0 s ir krenta; pataikęs apsvaigina 0,5 s ir atmeta                                                                                                                                                   | Nuo 4-ojo gaublio (Grinčo ola): po uolomis virš atbrailų ir po salės skliautu; 1-ajame – katalogas → „Išbandyti“ | `src/disruptions/02-varvekliai/`         | [`667160f`](https://github.com/crastinator/christmas-project/commit/667160f) | atlikta (plona) |
+| 3   | 2026-12-04 | Anglių lietus                   | Anglis sudūžta ir kelias sekundes ekranas aptemsta.                                                                                                          | Grinčas kas 12–18 s per kupolą meta 1–3 anglis; ≤ 6 m nuo elfo sudužusi anglis pakelia dūmus ir ekranas lygiai 3 s aptemsta (iki 35 % matomumo, niekada juodai)                                                                                                                    | 3-iasis gaublys; pirmas sviedinys po 6 s, šalia elfo                                                             | `src/disruptions/03-angliu-lietus/`      | [`69ad4c7`](https://github.com/crastinator/christmas-project/commit/69ad4c7) | atlikta (plona) |
+| 4   | 2026-12-05 | Apversti ženklai                | Veikėjui palietus apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.                                              | Grinčas gaublyje pastatė 3 kelio rodykles aukštyn kojomis; užlipus ant ženklo ekrano kairė ir dešinė susikeičia lygiai 5 s (aukštyn / žemyn nesikeičia), po to ženklai 3 s nebeveikia                                                                                              | 2 ir 3 gaubliai; ženklai dažniausiai ant kelių, ≥ 4 m nuo pradžios                                               | `src/disruptions/04-apversti-zenklai/`   | [`d6b95dd`](https://github.com/crastinator/christmas-project/commit/d6b95dd) | atlikta (plona) |
+| 5   | 2026-12-06 | Trys rakto dalys                | Vartai atsidaro tik surinkus visas tris dalis.                                                                                                               | Vartai užstoja kelią į užduoties vietą; surinkus tris dalis juos reikia atrakinti vietoje.                                                                                                                                                                                         | Nuo 3-iojo gaublio; oloje – salės žiotyse; 1-ajame – „Išbandyti“.                                                | `src/disruptions/05-rakto-dalys/`        | [`7ed26df`](https://github.com/crastinator/christmas-project/commit/7ed26df) | atlikta (plona) |
+| 6   | 2026-12-07 | Žali pėdsakai                   | Tik žali pėdsakai saugūs, kitur ledas lūžta.                                                                                                                 | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 7   | 2026-12-08 | Netikra šukė                    | Netikra šukė virsta anglimi, pasirodo raštelis.                                                                                                              | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 8   | 2026-12-09 | Pūga                            | Pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.                                                                                    | Kas 22–32 s Grinčas sukelia 14 s pūgą (snaigės, ekranas šiek tiek aptemsta); per ją ant kelių išauga 3 kauburiai, kurie stabdo kaip kliūtis; priėjus – „Peršokti“ (0,5 s šuolis į kitą pusę); po 30 s kauburys nugrimzta                                                           | 2 ir 4 gaubliai; 1-ajame – katalogas → „Išbandyti“                                                               | `src/disruptions/08-puga/`               | [`f76bb41`](https://github.com/crastinator/christmas-project/commit/f76bb41) | atlikta (plona) |
+| 9   | 2026-12-10 | Žalias rūkas                    | Jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.                                                                                          | Grinčas išleidžia du žalio rūko debesis (1,6 m spindulio), kurie 0,7 m/s slenka per gaublį ir niekada nepriartėja prie pradžios; nuo 6-os sekundės užėjus į debesį elfas tą pačią akimirką atsiduria pradžioje                                                                     | Nuo 4-ojo gaublio (Grinčo ola); 1-ajame – katalogas → „Išbandyti“                                                | `src/disruptions/09-zalias-rukas/`       | [`e52309a`](https://github.com/crastinator/christmas-project/commit/e52309a) | atlikta (plona) |
+| 10  | 2026-12-11 | Šviesos bijantys šikšnosparniai | Šikšnosparnius išbaido tik laikinai degantis žibintas.                                                                                                       | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 11  | 2026-12-12 | Ledo kerai                      | Veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.                                                                                | Šešios eglės prie takų užkerėtos (šerkšnas ant šakų kraštų); priėjus per 2,2 m eglė 0,6 s dreba ir nuo apačios virsta ledu, tada paleidžia 8 adatų žiedą (viena – tiesiai į elfą, 7 m/s, iki 4,5 m); pataikiusi adata 1 s prišaldo ir atstumia; eglė 8 s ilsisi                    | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/11-ledo-kerai/`         | [`0ad6dd1`](https://github.com/crastinator/christmas-project/commit/0ad6dd1) | atlikta         |
+| 12  | 2026-12-13 | Sniego seniai sargai            | Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas; teisingai – pasitraukia, neteisingai – veikėjas grąžinamas į pradžią.                          | Du sniego seniai stovi ant būtinų vietų (ežeruose – ant žvaigždės taškų); „Kalbinti“ atveria klausimą su 3 atsakymais (klavišai 1–3, pelė, bakstelėjimas), pasaulis laukia; teisingai – sargas pasitraukia, neteisingai – elfas grįžta į pradžią ir kitą kartą gauna kitą klausimą | 2-asis gaublys (Užšalę ežerai)                                                                                   | `src/disruptions/12-sniego-seniai/`      | [`59d11e3`](https://github.com/crastinator/christmas-project/commit/59d11e3) | atlikta (plona) |
+| 13  | 2026-12-14 | Pikti pingvinai                 | Pingvinai puola, kol gauna dalį taškų.                                                                                                                       | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 14  | 2026-12-15 | Grinčo juokas                   | Iš dangaus krenta didelės raidės „CHA CHA CHA“ – kliūtys, nuo kurių reikia išsisukti.                                                                        | Grinčas kvatoja pirmą kartą po 6 s, paskui kas 16–22 s: trys žodžiai „CHA“ kas 0,6 s krenta ant elfo (šešėlis, 1,2 s kritimas); užkritusi raidė 0,5 s sustabdo ir atstumia, kitos 10 s stovi kaip kliūtys                                                                          | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/14-grinco-juokas/`      | [`75b052f`](https://github.com/crastinator/christmas-project/commit/75b052f) | atlikta (plona) |
+| 15  | 2026-12-16 | Užburtos eglės                  | Eglių lemputės sumirksi tvarka, veikėjas jas paliečia ta pačia seka; seka ilgėja viena egle, suklydus – iš naujo.                                            | Namelį už miško užstoja užkerėtos šakos su spyna; proskynoje keturios eglės su simboliais parodo seką (1 s kiekviena), „Paliesti“ ta pačia tvarka; 2 → 3 → 4 eglės, kiekvienas ratas uždega spynos kristalą; suklydus – nuo 2, ta pati tvarka                                      | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/15-uzburtos-egles/`     | [`c781352`](https://github.com/crastinator/christmas-project/commit/c781352) | atlikta         |
+| 16  | 2026-12-17 | Sugadintos dovanos              | Dovaną reikia nunešti iki lygio pabaigos; kas kelias sekundes ji sunkėja ir veikėjas juda vis sunkiau.                                                       | Elfas pradeda su Grinčo dovana rankose; kas 4 s nešama ji sunkėja (−8 % greičio, iki 35 %); „Padėti“ – svoris lieka; „Įteikti“ prie rogių toli nuo pradžios (3-iajame – už sutaisyto tilto) nuima prakeiksmą; pristatyti nebūtina                                                  | 3-iasis gaublys (Ledo tiltai)                                                                                    | `src/disruptions/16-sugadintos-dovanos/` | [`9fc7a22`](https://github.com/crastinator/christmas-project/commit/9fc7a22) | iš dalies       |
+| 17  | 2026-12-18 | Lavina                          | Su sniegu nuo kalno rieda dideli eglutės žaisliukai; jie atšoka nuo kliūčių į šalis, pataikęs į veikėją sudūžta ir atima vieną gyvybę.                       | Elfas turi 3 gyvybes (širdelės). Kas 15–20 s šlaitas virš elfo (8–14 m aukštyn keliu) 1,5 s dunda ir ima riedėti 6 žaisliukai; jie rieda keliu žemyn, atšoka nuo sienų, skardžių ir kliūčių; pataikęs sudūžta ir atima 1 gyvybę; netekus visų – atgal į pradžią                    | 4-asis gaublys (Grinčo ola)                                                                                      | `src/disruptions/17-lavina/`             | [`975c958`](https://github.com/crastinator/christmas-project/commit/975c958) | atlikta (plona) |
+| 18  | 2026-12-19 | Grinčo šuo                      | Šuo eina veikėjo pėdsakais; kuo ilgiau veikėjas stovi, tuo arčiau prieina; priėjęs pagriebia batą ir nubėga; be bato veikėjas eina lėčiau, kol jo neatgauna. | Po 20 s šuo uodžia elfo pėdsakus 1,5 m/s; elfui stovint 3 s, perspėjęs pagriebia batą ir nubėga 5–7 plyteles; be bato elfas eina 80 % greičiu; priėjus prie šuns ar bato batas grįžta pats, o šuo 90 s žaidžia šalia ir nesiveja                                                   | 1-asis gaublys (Eglių miškas)                                                                                    | `src/disruptions/18-grinco-suo/`         | [`b3d1c9c`](https://github.com/crastinator/christmas-project/commit/b3d1c9c) | pagilinta       |
+| 19  | 2026-12-20 | Užburtas laikrodis              | Laikas bėga dvigubai greičiau, laikrodyje paslėpta nuotrauka.                                                                                                | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 20  | 2026-12-21 | Pavogta šukė                    | Šešėlis pagrobia šukę, pasivijus paaiškėja, kad tai elfas.                                                                                                   | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
+| 21  | 2026-12-22 | Grinčo olos finalas             | Kovą dėl dvyliktos šukės užbaigia nuotrauka, atsiveria laiško dėžutė.                                                                                        | –                                                                                                                                                                                                                                                                                  | –                                                                                                                | –                                        | –                                                                            | neįgyvendinta   |
 
 ---
 
@@ -48,7 +54,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Priėmimo kriterijus (testas):** <tikslūs skaičiai, kuriuos tikrina testas>
 - **Failai:** `src/disruptions/NN-.../`, ...
 - **Commit:** <hash ir nuoroda>
-- **Būsena:** planuojama / daroma / atlikta (plona) / atlikta / gilinama
+- **Būsena:** neįgyvendinta / daroma / iš dalies / atlikta (plona) / atlikta / gilinama
 - **Gilinti vėliau:** <idėjos, kurios netilpo į laiko ribą>
 ```
 
@@ -58,8 +64,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-02
 - **Originali užduotis:**
-  > Klampios pusnys. Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas, kuriose veikėjas
-  > juda dvigubai lėčiau.
+  > 1 Grinčo trukdis: Klampios pusnys. Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas, kuriose veikėjas juda dvigubai lėčiau.
 - **Ką reikia padaryti pažodžiui:** zonos, kuriose veikėjo greitis yra lygiai perpus mažesnis.
 - **Mūsų interpretacija:** kai Grinčas papurto gaublį, sniegas nusėda netolygiai ir suformuoja
   **pusnis**, dažniausiai ant kelių ir takų (70 % ant kelio plytelių, 30 % bet kur, kur galima
@@ -108,8 +113,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-03
 - **Originali užduotis:**
-  > Varvekliai. Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus,
-  > varveklis sudreba ir po sekundės nukrenta.
+  > 2 Grinčo trukdis: Varvekliai. Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.
 - **Ką reikia padaryti pažodžiui:** kai veikėjas priartėja, varveklis sudreba, o lygiai po 1 s
   nukrenta.
 - **Mūsų interpretacija:** gaublio pakraščiuose stovi apsnigtos uolos; Grinčas po jų iškyšomis
@@ -129,10 +133,8 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   - Visada įveikiama: nuo pirmo drebėjimo iki smūgio lieka 1,2 s, o išeiti reikia mažiau nei 1 m
     (net pusnyje tai užtrunka ~0,5 s). Uolos stovi ne ant kelių ir toliau nuo durų, todėl joks
     tikslas ar kelias neužstoja.
-- **Kur žaidime:** nuo 4-ojo gaublio – Grinčo olos (`activation.fromGlobe = 4`): ledo uolos ir
-  varvekliai ten tinka labiausiai, o miško gaublys lieka ramus pirmajai pažinčiai. Kol olos dar
-  nėra, išbandyti galima meniu → „Grinčo trukdžiai“ → „Išbandyti“ (1-asis gaublys tik su šiuo
-  prakeiksmu) arba `?debug=1&curse=trukdis-02`. Prieik prie bet kurios uolos.
+- **Kur žaidime:** 4-asis gaublys (Grinčo ola). Atskirai – meniu „Grinčo trukdžiai“ →
+  „Išbandyti“ arba `?debug=1&curse=trukdis-02`. Prieik prie uolos.
 - **Kaip įveikti / atsvara:** pastebėk drebantį varveklį ir smūgio žiedą – pasitrauk.
 - **Priėmimo kriterijus (testas):** 1,59 m – zona suveikia, 1,61 m – ne; būsena `trembling`
   59 žingsnius po suveikimo, 60-ame – `falling`; nuėjus toliau vis tiek nukrenta, sudužęs
@@ -152,7 +154,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   aktyvus 4-ajame) ir e2e (katalogo mygtukas, parametras).
 - **Grinčo ola (12-12):** varvekliai kabo po uolų lūpomis virš atbrailų (ne ant kelio į olą) ir po
   salės skliautu (ne virš stalo, eglutės, koridoriaus ir įėjimo); dreba ir pataiko tik elfui jų
-  žemės aukštyje. Commit'as – po sujungimo.
+  žemės aukštyje.
 - **Gilinti vėliau:** purtymas (12-07) sudrebina visus kabančius varveklius vienu metu; ledo
   skambesys drebant ir dūžtant (kai bus žaidimo garsas); varvekliai ant tikrų terasų skardžių
   (generatorius); daugiau varveklių didesniuose gaubliuose; pataikius iškrenta nešama dovana.
@@ -161,8 +163,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-04
 - **Originali užduotis:**
-  > Anglių lietus. Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir
-  > kelias sekundes ekranas aptemsta.
+  > 3 Grinčo trukdis: Anglių lietus. Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias sekundes ekranas aptemsta.
 - **Ką reikia padaryti pažodžiui:** anglis nukrenta ir sudūžta, po to kelias sekundes ekranas
   tamsesnis.
 - **Mūsų interpretacija:** Grinčas iš už stiklo kupolo svaido rusenančias anglis į gaublį. Kiekviena
@@ -206,8 +207,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-05
 - **Originali užduotis:**
-  > Apversti ženklai. Grinčas apsuko kelio rodykles į priešingą pusę. Užduotis: veikėjui palietus
-  > apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.
+  > 4 Grinčo trukdis: Apversti ženklai. Grinčas apsuko kelio rodykles į priešingą pusę. Užduotis: veikėjui palietus apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.
 - **Ką reikia padaryti pažodžiui:** palietus ženklą kelias sekundes kairė ir dešinė susikeičia.
 - **Mūsų interpretacija:** Grinčas gaublyje apvertė kelio rodykles – ant medinių stulpelių kabo
   lentelės su raudona rodykle aukštyn kojomis. Užlipus ant ženklo lentelė apsisuka, mirksi raudonai,
@@ -273,17 +273,23 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   `gate-unlock` (`art/audio/globe3.py`).
 - **Būsena:** atlikta (plona).
 
-## #6 – 2026-12-07
+## #6 – Žali pėdsakai
 
-> 6 Grinčo trukdis: Grinčas palieka pėdsakus ant ledo. Užduotis: saugu eiti tik žaliais Grinčo pėdsakais, o kitur ledas lūžta.
+- **Data:** 2026-12-07
+- **Originali užduotis:**
+  > 6 Grinčo trukdis: Grinčas palieka pėdsakus ant ledo. Užduotis: saugu eiti tik žaliais Grinčo pėdsakais, o kitur ledas lūžta.
+- **Ko trūksta:** Tiltuose yra trapus ledas, bet saugaus kelio nežymi žali Grinčo pėdsakai.
+- **Priėmimo kriterijus:** Einant žaliais pėdsakais ledas išlaiko, žengus šalia jų – lūžta.
+- **Būsena:** neįgyvendinta.
 
-**Būsena:** planuojama.
+## #7 – Netikra šukė
 
-## #7 – 2026-12-08
-
-> 7 Grinčo trukdis: Grinčas sumaišė šukes. Užduotis: paimta netikra šukė pavirsta anglimi, o šalia pasirodo raštelis su užuomina apie tai, kas nutiko prieš 50 metų.
-
-**Būsena:** planuojama.
+- **Data:** 2026-12-08
+- **Originali užduotis:**
+  > 7 Grinčo trukdis: Grinčas sumaišė šukes. Užduotis: paimta netikra šukė pavirsta anglimi, o šalia pasirodo raštelis su užuomina apie tai, kas nutiko prieš 50 metų.
+- **Ko trūksta:** Šukės ir #3 anglys yra atskiros mechanikos. Netikros šukės ir jos raštelio nėra.
+- **Priėmimo kriterijus:** Paėmus netikrą šukę jos vietoje lieka anglis, šalia pasirodo užuomina apie įvykį prieš 50 metų.
+- **Būsena:** neįgyvendinta.
 
 ## #8 – Pūga
 
@@ -343,6 +349,15 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Gilinti vėliau:** Grinčas, iš olos pučiantis rūką; garsas; rūkas po purtymo.
 - **Būsena:** atlikta (plona).
 
+## #10 – Šviesos bijantys šikšnosparniai
+
+- **Data:** 2026-12-11
+- **Originali užduotis:**
+  > 10 Grinčo trukdis: Šviesos bijantys šikšnosparniai. Šikšnosparniai saugo kelią olose. Užduotis: juos galima nubaidyti tik paėmus žibintą, kuris dega ribotą laiką.
+- **Ko trūksta:** Kalno žibintas atveria kelią į olą, bet nėra kelią saugančių šikšnosparnių ar juos baidančio nešamo žibinto.
+- **Priėmimo kriterijus:** Be šviesos šikšnosparniai nepasitraukia. Paėmus žibintą jie išsisklaido, o šviesa po riboto laiko užgęsta.
+- **Būsena:** neįgyvendinta.
+
 ## #11 – Ledo kerai
 
 - **Data:** 2026-12-12
@@ -363,9 +378,8 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   modeliai `art/blender/kit.py`; tikroji eglė paslepiama `ctx.view.hideTree`. Žemos kokybės
   grafikoje lieka ledas ir adatos, mažiau šukių, be pėdsakų ir žybčiojimo.
 - **Kaip išvengti:** per 0,6 s įspėjimą pasitrauk į šoną – adata skrenda tiesiai.
-- **Kur žaidime:** 1-asis gaublys (Užburtas eglių miškas) – jo temai. Gaublio riba 3, todėl ten
-  dabar #1, #3 ir #11, o #4 „Apversti ženklai“ persikėlė į 2–4 gaublius (katalogas „Išbandyti“ ir
-  `?debug=1&curse=trukdis-04` jį vis dar rodo 1-ajame). Kituose gaubliuose eglių nėra arba jos toli.
+- **Kur žaidime:** 1-asis gaublys (Užburtas eglių miškas) kartu su #15 ir #18.
+  #11 ir #15 naudoja skirtingas egles.
 - **Priėmimo kriterijus:** eglė pabunda tik elfui esant arčiau 2,2 m; po 36 žingsnių (0,6 s) šauna
   8 adatas, viena tiksliai į elfą; nejudantį elfą adata pataiko, į šoną einančio – ne; adata skrenda
   7 m/s ir tirpsta ties 4,5 m, kliūtyje ar kraštu; eglė ilsisi 480 žingsnių; pataikius elfas
@@ -379,7 +393,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-13
 - **Originali užduotis:**
-  > 12 Grinčo trukdis: Sniego seniai sargai. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžią.
+  > 12 Grinčo trukdis: Sargas su mįsle. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžą.
 - **Ką reikia padaryti pažodžiui:** sniego senis stovi kelyje; jis klausia apie Kalėdas; teisingas
   atsakymas – pasitraukia, neteisingas – elfas grįžta į pradžią.
 - **Mūsų interpretacija:** du sniego seniai (didesni už aikštės senį) stovi ant būtinų vietų –
@@ -403,6 +417,15 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   `tests/e2e/trukdis-12.spec.ts`, `tests/e2e/trukdis-12-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** daugiau klausimų; seniai su skirtingais veidais; garsas atsakius.
 - **Būsena:** atlikta (plona).
+
+## #13 – Pikti pingvinai
+
+- **Data:** 2026-12-14
+- **Originali užduotis:**
+  > 13 Grinčo trukdis: Pikti pingvinai. Kalėdų Senelis per Kalėdas pamiršo pingvinus. Užduotis: pingvinai puola veikėją, kol šis neatiduoda jiems dovanos - dalies surinktų taškų.
+- **Ko trūksta:** „Pingvinai“ yra #12 mįslės atsakymo variantas, ne puolantys veikėjai.
+- **Priėmimo kriterijus:** Pingvinai puola iki dovanos įteikimo. Įteikus dovaną sumažėja surinktų taškų skaičius ir puolimas baigiasi.
+- **Būsena:** neįgyvendinta.
 
 ## #14 – Grinčo juokas
 
@@ -435,7 +458,7 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 
 - **Data:** 2026-12-16
 - **Originali užduotis:**
-  > 15 Grinčo trukdis: Užburtos eglės. Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
+  > 15 Grinčo trukdis: Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
 - **Ką reikia padaryti pažodžiui:** kelias užrakintas; eglių lemputės mirksi tvarka; elfas
   paliečia egles ta pačia tvarka; kiekvieną kartą seka +1 eglė; suklydus – iš naujo.
 - **Mūsų interpretacija:** vienas iš trijų namelių stovi už miško; vienintelį taką prie jo užstoja
@@ -461,13 +484,13 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   modeliai – `art/blender/kit.py` (`charm_props`), `tests/e2e/trukdis-15.spec.ts`,
   `tests/e2e/trukdis-15-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** garsas kiekvienai eglei (skirtinga nata); daugiau užrakintų kelių.
-- **Būsena:** atlikta (plona).
+- **Būsena:** atlikta.
 
 ## #16 – Sugadintos dovanos
 
 - **Data:** 2026-12-17
 - **Originali užduotis:**
-  > 16 Grinčo trukdis: Sugadintos dovanos. Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
+  > 16 Grinčo trukdis: Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
 - **Ką reikia padaryti pažodžiui:** elfas neša dovaną iki lygio galo; kas kelias sekundes ji
   sunkėja; kuo sunkesnė, tuo lėčiau jis eina.
 - **Mūsų interpretacija:** gaublys prasideda elfui laikant Grinčo dovaną virš galvos. Kas 4 s
@@ -487,7 +510,10 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
 - **Failai:** `src/disruptions/16-sugadintos-dovanos/`, `tests/e2e/trukdis-16.spec.ts`,
   `tests/e2e/trukdis-16-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** dovanos girgždėjimas, kai sunkėja; elfo eisena su sunkia dovana.
-- **Būsena:** atlikta (plona).
+- **Būsena:** iš dalies. Dovaną galima palikti ant žemės ir užbaigti gaublį jos neįteikus.
+  [Trečiojo gaublio tikslai](../src/goals/globe3.ts) – tiltas, žiburiai ir laiškas.
+  [Dovanos taisyklė](../src/disruptions/16-sugadintos-dovanos/index.ts) įteikimą sieja su
+  sulėtinimo panaikinimu, ne su gaublio užbaigimu.
 
 ## #17 – Lavina
 
@@ -555,3 +581,30 @@ Būsenos: `planuojama` · `daroma` · `atlikta (plona)` (minimali versija) · `a
   `tests/e2e/trukdis-18-mobile.spec.ts`, `src/i18n/lt.ts`.
 - **Gilinti vėliau:** šuns lojimas iš tikro įrašo; šuo neša batą tiesiai iš burnos į elfo rankas.
 - **Būsena:** pagilinta.
+
+## #19 – Užburtas laikrodis
+
+- **Data:** 2026-12-20
+- **Originali užduotis:**
+  > 19 Grinčo trukdis: Grinčas užbūrė laikrodį, ir šis ėmė skubėti, todėl žaidimo laikas bėga dvigubai greičiau. Užduotis: veikėjas turi surasti laikrodį ir atidaryti jo langelį, kad jį pataisytų, o viduje randa nuotrauką su Kalėdų Seneliu ir Grinču, darytą prieš 50 metų.
+- **Ko trūksta:** Nėra dvigubos laiko tėkmės, laikrodžio taisymo ir nuotraukos, kurios reikės #21.
+- **Priėmimo kriterijus:** Iki taisymo žaidimo laikas bėga 2× greičiau. Atidarius langelį randama prieš 50 metų daryta Senelio ir Grinčo nuotrauka, pataisius laikrodį laikas vėl bėga įprastai.
+- **Būsena:** neįgyvendinta.
+
+## #20 – Pavogta šukė
+
+- **Data:** 2026-12-21
+- **Originali užduotis:**
+  > 20 Grinčo trukdis: Pavogta šukė. Veikėjui radus šukę, ją pagriebia paslaptingas šešėlis ir pabėga. Užduotis: veikėjas turi vytis šešėlį, o pasivijęs pamato, kad tai ne Grinčas, o elfas, kuris šnabžda: „Kalėdų Senelis liepė jos neatiduoti.“
+- **Ko trūksta:** Radus šukę neprasideda gaudynės, nėra elfo prisipažinimo.
+- **Priėmimo kriterijus:** Šešėlis pabėga su rasta šuke. Pasivijus jį atpažįstamas elfas ir pasigirsta žodžiai „Kalėdų Senelis liepė jos neatiduoti.“
+- **Būsena:** neįgyvendinta.
+
+## #21 – Grinčo olos finalas
+
+- **Data:** 2026-12-22
+- **Originali užduotis:**
+  > 21 Grinčo trukdis: Grinčo oloje veikėjas susiduria su pačiu Grinču, kuris saugo paskutinę, dvyliktąją šukę. Užduotis: Grinčas puola naudodamas ankstesnius trukdžius (varveklius, anglis, žalią rūką, savo šunį), tačiau jo nugalėti neįmanoma. Kova baigiasi tik tada, kai veikėjas paduoda Grinčui rastą seną nuotrauką: Grinčas nuleidžia rankas, ir šalia šukės atsiveria dėžutė su jo laišku Kalėdų Seneliui.
+- **Ko trūksta:** Ola yra, bet #2 ir #9 veikia joje savarankiškai, #3 – tiltuose, #18 – miške. Grinčas šių atakų nejungia, nėra nuotraukos perdavimo ir dėžutės su laišku.
+- **Priėmimo kriterijus:** Grinčas saugo 12-ąją šukę ir puola varvekliais, anglimis, rūku ir šunimi. Jo neįmanoma įveikti jėga. Tik padavus #19 nuotrauką Grinčas nuleidžia rankas ir šalia šukės atsiveria dėžutė su jo laišku Seneliui.
+- **Būsena:** neįgyvendinta.

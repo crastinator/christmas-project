@@ -151,36 +151,93 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 > pats. 💚
 > – G
 
+Šaltinis – 2026-12-22 16:47 UTC kanalo „🧌grinčo-trukdžiai“ eksportas (21 žinutė).
+Žemiau – Vilniaus laikas (UTC+2). #13 pateikta redaguota versija. Įgyvendinimo būsenos –
+[trukdžių suvestinėje](TRUKDZIAI.md#suvestinė).
+
 ### 2026-12-02, 08:00 – 1 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-> 1 Grinčo trukdis: Klampios pusnys. Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas,
-> kuriose veikėjas juda dvigubai lėčiau.
+> 1 Grinčo trukdis: Klampios pusnys. Grinčas supustė sniegą ant kelių. Užduotis: sukurti zonas, kuriose veikėjas juda dvigubai lėčiau.
 
-### 2026-12-03 – 2 Grinčo trukdis (🧌grinčo-trukdžiai)
+### 2026-12-03, 08:00 – 2 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-> Varvekliai. Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis
-> sudreba ir po sekundės nukrenta.
+> 2 Grinčo trukdis: Varvekliai. Grinčas apkalė uolas aštriais varvekliais. Užduotis: veikėjui priartėjus, varveklis sudreba ir po sekundės nukrenta.
 
-(Tekstas perduotas užduotyje; tikslus žinutės laikas ir pradžia nežinomi.)
+### 2026-12-04, 08:00 – 3 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-### 2026-12-04 – 3 Grinčo trukdis (🧌grinčo-trukdžiai)
+> 3 Grinčo trukdis: Anglių lietus. Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias sekundes ekranas aptemsta.
 
-> Anglių lietus. Grinčas mėto anglis, kurios kelia juodus dūmus. Užduotis: anglis sudūžta ir kelias
-> sekundes ekranas aptemsta.
+### 2026-12-05, 08:00 – 4 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-(Tekstas perduotas užduotyje; tikslus žinutės laikas ir pradžia nežinomi.)
+> 4 Grinčo trukdis: Apversti ženklai. Grinčas apsuko kelio rodykles į priešingą pusę. Užduotis: veikėjui palietus apverstą ženklą, valdymas kelioms sekundėms susikeičia: kairė tampa dešine, o dešinė – kaire.
 
-### 2026-12-06 – 5 Grinčo trukdis (🧌grinčo-trukdžiai)
+### 2026-12-06, 08:00 – 5 Grinčo trukdis (🧌grinčo-trukdžiai)
 
 > 5 Grinčo trukdis: Grinčas paslėpė tris rakto dalis. Užduotis: vartai atsidaro tik surinkus visas tris dalis.
 
-### 2026-12-07 – 6 Grinčo trukdis (🧌grinčo-trukdžiai)
+### 2026-12-07, 08:00 – 6 Grinčo trukdis (🧌grinčo-trukdžiai)
 
 > 6 Grinčo trukdis: Grinčas palieka pėdsakus ant ledo. Užduotis: saugu eiti tik žaliais Grinčo pėdsakais, o kitur ledas lūžta.
 
-### 2026-12-08 – 7 Grinčo trukdis (🧌grinčo-trukdžiai)
+### 2026-12-08, 10:49 – 7 Grinčo trukdis (🧌grinčo-trukdžiai)
 
 > 7 Grinčo trukdis: Grinčas sumaišė šukes. Užduotis: paimta netikra šukė pavirsta anglimi, o šalia pasirodo raštelis su užuomina apie tai, kas nutiko prieš 50 metų.
+
+### 2026-12-09, 08:00 – 8 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 8 Grinčo trukdis: Grinčas sukėlė pūgą, kuri užpusto kelią. Užduotis: pūgos metu ant kelio atsiranda sniego kauburiai, kuriuos reikia peršokti.
+
+### 2026-12-10, 08:00 – 9 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 9 Grinčo trukdis: Žalias rūkas. Grinčas leidžia žalią rūką. Užduotis: jei veikėjas patenka į rūką, jis teleportuojamas į žaidimo pradžią.
+
+### 2026-12-11, 08:27 – 10 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 10 Grinčo trukdis: Šviesos bijantys šikšnosparniai. Šikšnosparniai saugo kelią olose. Užduotis: juos galima nubaidyti tik paėmus žibintą, kuris dega ribotą laiką.
+
+### 2026-12-12, 09:03 – 11 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 11 Grinčo trukdis: Ledo kerai. Grinčas užkerėjo eglių mišką. Užduotis: veikėjui praeinant, eglės sustingsta į ledą ir paleidžia aštrias ledo adatas.
+
+### 2026-12-13, 08:39 – 12 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 12 Grinčo trukdis: Sargas su mįsle. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžą.
+
+### 2026-12-14, 08:26 – 13 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 13 Grinčo trukdis: Pikti pingvinai. Kalėdų Senelis per Kalėdas pamiršo pingvinus. Užduotis: pingvinai puola veikėją, kol šis neatiduoda jiems dovanos - dalies surinktų taškų.
+
+### 2026-12-15, 08:00 – 14 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 14 Grinčo trukdis: Grinčo juokas. Grinčas garsiai juokiasi iš savo olos. Užduotis: iš dangaus krenta didelės raidės „CHA CHA CHA“, kurios yra kliūtys, ir nuo jų reikia išsisukti.
+
+### 2026-12-16, 08:02 – 15 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 15 Grinčo trukdis: Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
+
+### 2026-12-17, 09:18 – 16 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 16 Grinčo trukdis: Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
+
+### 2026-12-18, 08:00 – 17 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 17 Grinčo trukdis: Žaisliukų lavina. Kartu su sniegu nuo kalno rieda dideli eglutės žaisliukai. Užduotis: žaisliukai atšoka nuo kliūčių į šalis, o pataikęs į veikėją žaisliukas sudūžta ir atima vieną gyvybę.
+
+### 2026-12-19, 08:00 – 18 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 18 Grinčo trukdis: Grinčo šuo. Šuo eina veikėjo pėdsakais. Užduotis: kuo ilgiau veikėjas stovi vietoje, tuo arčiau prieina šuo, todėl reikia nuolat judėti. Priėjęs šuo pagriebia veikėjo batą ir nubėga. Be bato veikėjas eina lėčiau, kol jo neatgauna.
+
+### 2026-12-20, 09:38 – 19 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 19 Grinčo trukdis: Grinčas užbūrė laikrodį, ir šis ėmė skubėti, todėl žaidimo laikas bėga dvigubai greičiau. Užduotis: veikėjas turi surasti laikrodį ir atidaryti jo langelį, kad jį pataisytų, o viduje randa nuotrauką su Kalėdų Seneliu ir Grinču, darytą prieš 50 metų.
+
+### 2026-12-21, 08:06 – 20 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 20 Grinčo trukdis: Pavogta šukė. Veikėjui radus šukę, ją pagriebia paslaptingas šešėlis ir pabėga. Užduotis: veikėjas turi vytis šešėlį, o pasivijęs pamato, kad tai ne Grinčas, o elfas, kuris šnabžda: „Kalėdų Senelis liepė jos neatiduoti.“
+
+### 2026-12-22, 08:13 – 21 Grinčo trukdis (🧌grinčo-trukdžiai)
+
+> 21 Grinčo trukdis: Grinčo oloje veikėjas susiduria su pačiu Grinču, kuris saugo paskutinę, dvyliktąją šukę. Užduotis: Grinčas puola naudodamas ankstesnius trukdžius (varveklius, anglis, žalią rūką, savo šunį), tačiau jo nugalėti neįmanoma. Kova baigiasi tik tada, kai veikėjas paduoda Grinčui rastą seną nuotrauką: Grinčas nuleidžia rankas, ir šalia šukės atsiveria dėžutė su jo laišku Kalėdų Seneliui.
 
 ---
 
