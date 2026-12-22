@@ -9,6 +9,14 @@ describe('memory I', () => {
     expect(new CutscenePlayer(MEMORY_I, true).blackout()).toBe(1);
   });
 
+  it('glides back to the room without going black, unless motion is reduced', () => {
+    for (const reduced of [false, true]) {
+      const player = new CutscenePlayer(MEMORY_I, reduced);
+      player.seek(M.end);
+      expect(player.blackout()).toBe(reduced ? 1 : 0);
+    }
+  });
+
   it('is fully black at both cuts between the study and the past', () => {
     for (const at of [M.past, M.present]) {
       const player = new CutscenePlayer(MEMORY_I);
