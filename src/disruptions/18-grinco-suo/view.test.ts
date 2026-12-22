@@ -52,6 +52,16 @@ function host(world: THREE.Group): { view: ViewHost; frame: () => void } {
   };
 }
 
+/** Steps until the dog has grabbed the standing elf's boot. */
+function loseBoot(sim: Simulation, eachStep?: () => void): void {
+  const base = sim.stats.get('player.moveSpeed', 1);
+  for (let tick = 0; tick < 60 * 40 && sim.stats.get('player.moveSpeed', 1) === base; tick++) {
+    sim.advance(1);
+    eachStep?.();
+  }
+  expect(sim.stats.get('player.moveSpeed', 1)).toBeLessThan(base);
+}
+
 describe('trukdis-18 view', () => {
   it("hides the elf's own boot while the dog has it, and puts it back when switched off", async () => {
     const world = new THREE.Group();
@@ -69,10 +79,7 @@ describe('trukdis-18 view', () => {
       view,
     });
     await Promise.resolve();
-    const base = sim.stats.get('player.moveSpeed', 1);
-    for (let tick = 0; tick < 60 * 40 && sim.stats.get('player.moveSpeed', 1) === base; tick++) {
-      sim.advance(1);
-    }
+    loseBoot(sim);
     frame();
     expect(elfBoot.scale.x).toBeLessThan(0.01);
     expect(world.getObjectByName('Grinch_Dog_Boot')?.visible).toBe(true);
@@ -81,5 +88,38 @@ describe('trukdis-18 view', () => {
     expect(elfBoot.scale.x).toBe(1);
     expect(disposed).toHaveBeenCalledTimes(1);
     expect(world.children).toEqual([elf]);
+  });
+
+  it('turns the head to the elf by at most 0.9 rad, however long no clip moves it', async () => {
+    const world = new THREE.Group();
+    const { view, frame } = host(world);
+    const sim = new Simulation({
+      seed: 12345,
+      globeIndex: 1,
+      rules: [rule],
+      activeRules: [rule.id],
+      view,
+    });
+    await Promise.resolve();
+    const head = world.getObjectByName('Head');
+    if (!head) throw new Error('no head');
+    const rest = new THREE.Quaternion();
+    let most = 0;
+    const look = () => {
+      frame();
+      most = Math.max(most, head.quaternion.angleTo(rest));
+    };
+    loseBoot(sim, look);
+    sim.advance(4 * 60);
+    const boot = world.getObjectByName('Grinch_Dog_Boot');
+    frame();
+    if (!boot) throw new Error('no boot');
+    sim.teleport(boot.position.x + 0.7, boot.position.z + 0.7);
+    for (let tick = 0; tick < 3 * 60; tick++) {
+      sim.advance(1);
+      look();
+    }
+    expect(most).toBeGreaterThan(0.1);
+    expect(most).toBeLessThanOrEqual(0.9 + 1e-6);
   });
 });
