@@ -266,8 +266,13 @@ canvas {
 }
 
 /* A rule has the stage (src/sim/stage.ts): the boxes step aside, so nothing covers the picture. */
-#app[data-stage] :is(.hud-curses, .hud-goal-box, .curse-card, .hud-toasts, .hud-bells) {
+#app[data-stage] :is(.hud-curses, .hud-goal-box, .hud-bells) {
   display: none;
+}
+
+/* These end with their animation, which `display: none` would start over afterwards. */
+#app[data-stage] :is(.curse-card, .hud-toasts) {
+  visibility: hidden;
 }
 
 #app[data-stage] .hud-indicators {
