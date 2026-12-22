@@ -26,8 +26,10 @@ const { smoothstep, lerp, clamp } = THREE.MathUtils;
 const STAR = new THREE.Vector3(16, 10.5, -50);
 const VALLEY_Y = -8.5;
 /** Where the star's light falls: beyond the lakes, short of the mountain. */
-const LIT = new THREE.Vector3(12.5, VALLEY_Y, -47);
+const LIT = new THREE.Vector3(12.5, VALLEY_Y + 0.2, -47);
 const LIT_RADIUS = 10;
+/** The valley's snow rises this far; the star's pool of light must lie above it, or it shows holes. */
+const SNOW_TOP = 0.5;
 const SNOW = 0x7a8290;
 const ICE = 0x2a343f;
 /** The frozen lakes: middle x, z and half-axes. */
@@ -111,7 +113,7 @@ export class LakesMemory implements MemoryStage {
   private readonly aim = new THREE.Vector3();
   private time = 0;
 
-  constructor({ scene: room, kit, oldGlobe }: MemoryRoom) {
+  constructor({ scene: room, kit, oldGlobe }: Omit<MemoryRoom, 'elf'>) {
     this.oldGlobe = oldGlobe;
     const rng = createRng(0x51).fork('memory-lakes');
     this.past.add(pastStars(rng));
@@ -270,10 +272,10 @@ export class LakesMemory implements MemoryStage {
     const holds = smoothstep(t, M.present + 0.6, M.pull);
     const wants = smoothstep(t, M.reach, M.reached) * (1 - smoothstep(t, M.back, M.push - 0.1));
     // He leans to the drawer to take the knob, and sits back as it comes.
-    const lean = 0.26 * holds * (1 - open) + 0.12 * wants + 0.05;
+    const lean = 0.2 * holds * (1 - open) + 0.1 * wants - 0.05;
     this.santa.position.copy(SANTA);
     this.santa.position.y += Math.sin(t * 1.4) * 0.004;
-    this.santa.rotation.set(-lean, SANTA_TURN, 0, 'YXZ');
+    this.santa.rotation.set(lean, SANTA_TURN, 0, 'YXZ');
     this.santa.updateMatrixWorld(true);
     this.santaArm.position.copy(this.santa.localToWorld(this.aim.copy(SHOULDER)));
 
@@ -290,7 +292,7 @@ export class LakesMemory implements MemoryStage {
 
     // The globe's light helps the candle over the open drawer, and goes home with the camera.
     const away = 1 - smoothstep(t, M.leave, M.leave + 1);
-    if (away > 0) this.oldGlobe.lendLight(this.aim.copy(OVER_DRAWER), 0.7 * away);
+    this.oldGlobe.lendLight(this.aim.copy(OVER_DRAWER), 0.7, away);
   }
 
   /** Fifty years in a drawer. */
@@ -319,7 +321,7 @@ export class LakesMemory implements MemoryStage {
     for (let i = 0; i < pos.count; i++) {
       const d = shore(pos.getX(i), valley.position.z - pos.getY(i));
       const bank = smoothstep(d, 0.85, 1.15);
-      pos.setZ(i, lerp(-1.2, rng.range(0.1, 0.5), bank));
+      pos.setZ(i, lerp(-1.2, rng.range(0.1, SNOW_TOP), bank));
     }
     land.add(valley);
     for (const [x, z, r, h] of [
