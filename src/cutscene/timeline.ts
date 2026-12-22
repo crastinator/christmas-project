@@ -21,6 +21,8 @@ export interface Shot {
   /** A framing for portrait screens (aspect below PORTRAIT_ASPECT); otherwise fitted. */
   portrait?: ShotPose;
   portraitDrift?: ShotPose;
+  /** With reduced motion the camera stands where the drift ends: that is where the action is. */
+  stillAtDrift?: boolean;
 }
 
 /** A subtitle shown from `at` to `until`. Voice-over can later hang on the same marks. */
@@ -214,7 +216,8 @@ export class CutscenePlayer<Id extends string = string> {
     const pose = (portrait && shot.portrait) || shot.pose;
     const drift = portrait && shot.portrait ? shot.portraitDrift : shot.drift;
     setPose(out, pose);
-    if (!drift || this.reducedMotion) return out;
+    if (!drift) return out;
+    if (this.reducedMotion) return shot.stillAtDrift ? setPose(out, drift) : out;
     const next = this.def.shots[index + 1];
     const start = shot.at + (this.isCut(shot) ? 0 : shot.move);
     const end = next ? next.at : this.def.duration;

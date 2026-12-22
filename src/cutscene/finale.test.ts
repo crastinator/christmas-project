@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { F, FINALE } from './finale';
 import { CutscenePlayer, FADE, type CameraFrame } from './timeline';
@@ -60,5 +60,28 @@ describe('the finale', () => {
     const last = FINALE.lines.at(-1);
     expect(last?.at).toBeLessThan(F.push);
     expect(last?.until).toBeGreaterThan(F.pushed);
+  });
+
+  it('has the landing sleigh in the picture, with reduced motion too', () => {
+    // Where it comes down (LAND_AT in src/room/finaleStage.ts).
+    const landed = new Vector3(4.4, 0.6, -0.6);
+    for (const reduced of [false, true]) {
+      for (const aspect of ASPECTS) {
+        const player = new CutscenePlayer(FINALE, reduced);
+        player.seek(F.meet - 0.5);
+        const shot = player.camera(aspect, {
+          position: new Vector3(),
+          target: new Vector3(),
+          fov: 50,
+        });
+        const camera = new PerspectiveCamera(shot.fov, aspect, 0.01, 100);
+        camera.position.copy(shot.position);
+        camera.lookAt(shot.target);
+        camera.updateMatrixWorld(true);
+        const at = landed.clone().project(camera);
+        expect(Math.abs(at.x), `reduced ${reduced}, ${aspect.toFixed(2)}`).toBeLessThan(0.8);
+        expect(Math.abs(at.y), `reduced ${reduced}, ${aspect.toFixed(2)}`).toBeLessThan(0.78);
+      }
+    }
   });
 });
