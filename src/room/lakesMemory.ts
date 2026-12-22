@@ -113,7 +113,7 @@ export class LakesMemory implements MemoryStage {
   private readonly aim = new THREE.Vector3();
   private time = 0;
 
-  constructor({ scene: room, kit, oldGlobe }: Omit<MemoryRoom, 'elf'>) {
+  constructor({ scene: room, kit, oldGlobe }: Pick<MemoryRoom, 'scene' | 'kit' | 'oldGlobe'>) {
     this.oldGlobe = oldGlobe;
     const rng = createRng(0x51).fork('memory-lakes');
     this.past.add(pastStars(rng));

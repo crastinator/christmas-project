@@ -2,7 +2,9 @@ import type * as THREE from 'three';
 import type { MemoryDef } from '../cutscene/memory';
 import type { StringKey } from '../i18n';
 import type { ElfModel, Kit } from '../render/kit';
+import { BridgesMemory } from './bridgesMemory';
 import { ForestMemory } from './forestMemory';
+import { MEMORY_III } from '../cutscene/memoryBridges';
 import { MEMORY_I } from '../cutscene/memoryForest';
 import { MEMORY_II } from '../cutscene/memoryLakes';
 import { LakesMemory } from './lakesMemory';
@@ -14,6 +16,8 @@ export interface MemoryRoom {
   kit: Kit;
   elf: ElfModel;
   oldGlobe: OldGlobe;
+  /** prefers-reduced-motion: the cameras stand still (src/cutscene/timeline.ts). */
+  reducedMotion: boolean;
 }
 
 /** A scene drawn instead of the room, in coordinates of its own. */
@@ -52,4 +56,10 @@ export const LAKES: Memory = {
   title: 'memory.lakes.title',
   cutscene: MEMORY_II,
   stage: (room) => new LakesMemory(room),
+};
+
+export const BRIDGES: Memory = {
+  title: 'memory.bridges.title',
+  cutscene: MEMORY_III,
+  stage: (room) => new BridgesMemory(room),
 };

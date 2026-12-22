@@ -13,7 +13,11 @@ export type MemoryCue =
   | 'musicBoxAway'
   | 'letterGone'
   | 'drawerOpen'
-  | 'drawerShut';
+  | 'drawerShut'
+  // Memory III.
+  | 'ropes'
+  | 'study'
+  | 'letterTaken';
 
 export type MemoryDef = CutsceneDef<MemoryCue>;
 

@@ -28,6 +28,11 @@ test('memory II has no z-fighting: writing, letter aloft, on the wind, drawer sh
   await expectMemoryWithoutZFighting(page, 2, { past: [7, 11.6, 15], study: [19, 21.4, 22.4] });
 });
 
+test('memory III has no z-fighting, over the bridges or in either study', async ({ page }) => {
+  test.slow();
+  await expectMemoryWithoutZFighting(page, 3, { past: [6, 14, 18.6, 22.2], study: [26] });
+});
+
 for (const globe of [1, 2, 3, 4]) {
   test(`globe ${globe} has no z-fighting`, async ({ page }) => {
     test.slow();

@@ -37,7 +37,9 @@ The memory cutscenes:
   Santa_Arm (points up from its origin at the shoulder, thumb towards -x),
   Desk_Drawer (+ Desk_Drawer_Back: stays in the desk while the drawer slides out),
   Writing_Stone, Candle_Stub (+ Candle_Stub_Flame), Quill (origin at its nib),
-  Child_Letter (+ Letter_Line_1..4: they grow from their left end as he writes, Letter_Seal)
+  Child_Letter (+ Letter_Line_1..4: they grow from their left end as he writes, Letter_Seal),
+  Past_Study (+ Past_Study_Flame): Santa's study fifty years ago, in the room's own coordinates,
+  Letter_Corner (what sticks out of the shut drawer; its origin on the drawer's top edge)
 """
 
 import math
@@ -1657,6 +1659,121 @@ def desk_props():
     asset(drawer)
 
 
+def study_props():
+    """
+    Memory III: the study fifty years ago (src/room/pastStudy.ts), only the corner round the desk
+    and the window. Laid out like room.py, so a cut between the two keeps every edge in place;
+    the drawer that opens is Desk_Drawer, the map on the desk is painted by the game.
+    """
+    rng = lp.rng_for("past-study")
+    half_w, wall_y, height = 2.6, 2.2, 3.0
+    parts = [lp.box("PS_sub", "woodDark", (5.18, 4.76, 0.1), loc=(0, -0.2, -0.12))]
+    for i in range(13):
+        shade = "wood" if rng.random() < 0.7 else "woodLight"
+        parts.append(lp.box(f"PS_plank{i}", shade, (0.388, 4.8, 0.1),
+                            loc=(-half_w + 0.4 * (i + 0.5), -0.2, -0.1)))
+    # The window wall round its opening, the wall on the right, wainscot and rail.
+    win, z0, z1 = 1.0, 1.0, 2.45
+    parts += [
+        lp.box("PS_under", "plaster", (5.2, 0.2, z0 - 0.03), loc=(0, wall_y + 0.1, 0)),
+        lp.box("PS_over", "plaster", (5.2, 0.2, height - z1), loc=(0, wall_y + 0.1, z1)),
+        lp.box("PS_right", "plaster", (0.2, 5.0, height), loc=(half_w + 0.1, -0.2, 0)),
+        lp.box("PS_wains", "woodDark", (5.16, 0.04, 0.9), loc=(0, wall_y - 0.02, 0)),
+        lp.box("PS_wains_r", "woodDark", (0.04, 4.76, 0.9), loc=(half_w - 0.02, -0.2, 0)),
+        lp.box("PS_rail", "wood", (5.2, 0.09, 0.05), loc=(0, wall_y - 0.045, 0.875)),
+        lp.box("PS_rail_r", "wood", (0.09, 4.8, 0.05), loc=(half_w - 0.045, -0.2, 0.875)),
+        lp.box("PS_sill", "woodLight", (2.1, 0.48, 0.06), loc=(0, wall_y - 0.06, z0 - 0.06)),
+        lp.box("PS_head", "woodLight", (2.16, 0.22, 0.08), loc=(0, wall_y + 0.1, z1 - 0.01)),
+    ]
+    for side in (-1, 1):
+        parts.append(lp.box(f"PS_side{side}", "plaster", (half_w - win, 0.2, z1 - z0 + 0.03),
+                            loc=(side * (win + half_w) / 2, wall_y + 0.1, z0 - 0.03)))
+        parts.append(lp.box(f"PS_jamb{side}", "woodLight", (0.08, 0.24, z1 - z0 - 0.01),
+                            loc=(side * (win + 0.03), wall_y + 0.1, z0)))
+    # Two casements: the left one shut, the right one blown open into the room.
+    leaf_w, leaf_h = 0.96, z1 - z0 - 0.04
+
+    def casement(name, hinge_x, turn, sign):
+        out = []
+        for x in (0.03, leaf_w - 0.03):
+            out.append(lp.box(f"{name}_v{x}", "woodLight", (0.06, 0.05, leaf_h),
+                              loc=(sign * x, 0, 0)))
+        for z in (0.0, leaf_h * 0.5 - 0.03, leaf_h - 0.06):
+            out.append(lp.box(f"{name}_h{z}", "woodLight", (leaf_w - 0.02, 0.03, 0.06),
+                              loc=(sign * leaf_w / 2, 0, z + 0.005 - 0.01 * (z > 1))))
+        ob = lp.join(name, out)
+        ob.location = (hinge_x, wall_y + 0.04, z0 + 0.02)
+        ob.rotation_euler = (0, 0, turn)
+        apply_all(ob)
+        return ob
+
+    parts.append(casement("PS_leafL", -win + 0.01, 0, 1))
+    parts.append(casement("PS_leafR", win - 0.01, 1.15, -1))
+    # The curtain beside the desk, as it hangs today.
+    for k in range(5):
+        parts.append(lp.cone(f"PS_curtain{k}", "berryDark" if k % 2 else "berry", 0.085, 0.07, 2.5 + 0.02 * (k % 2),
+                             sides=6, loc=(1.16 + k * 0.1, wall_y - 0.3 + 0.03 * (k % 2), 0.12)))
+    # The wall clock, its pendulum and its hands.
+    cx, cz, cy = 1.85, 2.0, wall_y
+    flat = (math.pi / 2, 0, 0)
+    parts += [
+        lp.cone("PS_clock", "woodDark", 0.33, 0.33, 0.06, sides=12, loc=(cx, cy - 0.01, cz), rot=flat),
+        lp.cone("PS_face", "paper", 0.28, 0.28, 0.03, sides=12, loc=(cx, cy - 0.055, cz), rot=flat),
+        lp.box("PS_hour", "coal", (0.03, 0.02, 0.15), loc=(cx, cy - 0.095, cz), rot=(0, 0.6, 0)),
+        lp.box("PS_minute", "coal", (0.018, 0.02, 0.22), loc=(cx, cy - 0.118, cz), rot=(0, -1.1, 0)),
+        lp.box("PS_case", "woodDark", (0.22, 0.07, 0.5), loc=(cx, cy - 0.035, cz - 0.8)),
+        lp.box("PS_rod", "straw", (0.03, 0.02, 0.3), loc=(cx, cy - 0.085, cz - 0.77)),
+        lp.cone("PS_bob", "straw", 0.06, 0.06, 0.02, sides=10, loc=(cx, cy - 0.1, cz - 0.78), rot=flat),
+    ]
+    # The desk of room.py, board for board, with its shut drawer.
+    dx, dy, w, d, h = 1.7, 1.0, 1.3, 0.75, 0.78
+    front = dy - d / 2
+    parts += [
+        lp.box("PS_top", "woodDark", (w, d, 0.06), loc=(dx, dy, h - 0.06)),
+        lp.box("PS_back", "wood", (w - 0.1, 0.04, 0.22), loc=(dx, dy + d / 2 - 0.06, h - 0.31)),
+        lp.box("PS_case_front", "woodDark", (w - 0.18, 0.03, 0.17), loc=(dx, front + 0.07, h - 0.225)),
+        lp.box("PS_drawer", "wood", (0.56, 0.03, 0.118), loc=(dx, front + 0.05, h - 0.199)),
+    ]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            parts.append(lp.box(f"PS_leg{sx}{sy}", "woodDark", (0.07, 0.07, h - 0.06),
+                                loc=(dx + sx * (w / 2 - 0.06), dy + sy * (d / 2 - 0.06), 0)))
+    # The candle, the ink with its quill, and the letters he did answer, tied in a bundle.
+    parts += [
+        lp.cone("PS_holder", "brass", 0.07, 0.07, 0.03, sides=8, loc=(dx + 0.45, dy - 0.2, h + 0.005)),
+        lp.cone("PS_candle", "wax", 0.03, 0.03, 0.22, sides=6, loc=(dx + 0.45, dy - 0.2, h + 0.03)),
+        lp.cone("PS_ink", "ink", 0.045, 0.04, 0.08, sides=6, loc=(dx - 0.5, dy + 0.27, h)),
+        lp.prism("PS_quill", "linen", [(0, 0), (0.02, 0.09), (0.018, 0.2), (-0.004, 0.27), (-0.016, 0.16),
+                                       (-0.01, 0.07)], 0.006, loc=(dx - 0.5, dy + 0.27, h + 0.05),
+                 rot=(0.1, 0.35, 0.5)),
+    ]
+    for k in range(9):
+        parts.append(lp.box(f"PS_letter{k}", "paper" if k % 2 else "linen", (0.2, 0.14, 0.013),
+                            loc=(dx - 0.53, dy - 0.16, h + 0.001 + k * 0.0145),
+                            rot=(0, 0, rng.uniform(-0.12, 0.12))))
+    parts.append(lp.box("PS_string", "berryDark", (0.02, 0.19, 0.15), loc=(dx - 0.53, dy - 0.16, h)))
+    study = lp.join("Past_Study", parts)
+    flame = lp.cone("Past_Study_Flame", "warm_glow", 0.016, 0.0, 0.06, sides=5,
+                    loc=(dx + 0.45, dy - 0.2, h + 0.255))
+    lp.parent(flame, study)
+    asset(study)
+
+    # A corner of the letter caught in the drawer: flat between the boards, then bent down.
+    bm = bmesh.new()
+    rows = [(0.045, 0.0, 0.08), (-0.012, 0.0, 0.052), (-0.036, -0.012, 0.026), (-0.055, -0.03, 0.002)]
+    top = [[bm.verts.new((x, y, z)) for x in (-half, half)] for y, z, half in rows]
+    low = [[bm.verts.new((x, y + 0.002, z - 0.004)) for x in (-half, half)] for y, z, half in rows]
+    for a, b, c, e in zip(top, top[1:], low, low[1:]):
+        bm.faces.new((a[0], b[0], b[1], a[1]))
+        bm.faces.new((c[0], c[1], e[1], e[0]))
+        bm.faces.new((a[0], c[0], e[0], b[0]))
+        bm.faces.new((a[1], b[1], e[1], c[1]))
+    bm.faces.new((top[0][0], top[0][1], low[0][1], low[0][0]))
+    bm.faces.new((top[-1][1], top[-1][0], low[-1][0], low[-1][1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    asset(lp.new_object("Letter_Corner", bm, "paper"))
+
+
 def build():
     lp.clear_scene()
     pedestal()
@@ -1683,6 +1800,7 @@ def build():
     memory_props()
     desk_props()
     writing_props()
+    study_props()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:
             raise RuntimeError(f"stray object {ob.name}")

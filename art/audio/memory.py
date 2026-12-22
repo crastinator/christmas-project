@@ -63,7 +63,25 @@ def lakes_sounds():
         yield name, drawer
 
 
+def memory_study():
+    """
+    Memory III: the same tune a fourth lower and in the minor, slower still. It starts as Santa
+    takes the letter and is cut off by the drawer (src/cutscene/memoryBridges.ts, 11.1 s later),
+    so it is written past that point.
+    """
+    step = 1.02
+    piece = buffer(16)
+    melody = [(0, 69), (1, 72), (2, 74), (4, 72), (6, 67), (8, 68), (9, 65), (10.4, 62)]
+    for beat, note in melody + [(0, 53), (4, 50), (8, 46)]:
+        hz = 440 * 2 ** ((note - 69) / 12)
+        volume = 0.44 if note >= 62 else 0.24
+        for ratio, gain, decay in [(1, 1, 1.0), (1.004, 0.45, 0.9), (2.01, 0.14, 0.22), (4.11, 0.03, 0.06)]:
+            tone(piece, beat * step, hz * ratio, volume * gain, decay, 4)
+    return piece
+
+
 if __name__ == '__main__':
     save('memory-box', memory_box())
     for name, sound in lakes_sounds():
         save(name, sound)
+    save('memory-study', memory_study())

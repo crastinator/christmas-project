@@ -118,13 +118,16 @@ export class PastSnow {
     this.points.frustumCulled = false;
   }
 
-  /** `gust`: how much further than the steady wind a gust has carried it, metres. */
-  update(t: number, gust = 0): void {
+  /**
+   * `gust`: how much further than the steady wind a gust has carried it, metres. `flown`: how far
+   * the camera has flown along -z; the snow it leaves behind comes round again ahead of it.
+   */
+  update(t: number, gust = 0, flown = 0): void {
     const attr = this.points.geometry.getAttribute('position') as THREE.BufferAttribute;
     this.flakes.forEach((f, i) => {
       const y = -4 + wrap(f.y + 4 - t * f.speed, 12);
       const x = -9 + wrap(f.x + 9 + t * 0.9 + gust + Math.sin(t * 0.8 + i) * 0.15, 18);
-      attr.setXYZ(i, x, y, f.z);
+      attr.setXYZ(i, x, y, 7 - wrap(7 - f.z - flown, 23) - flown);
     });
     attr.needsUpdate = true;
   }

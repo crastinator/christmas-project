@@ -47,6 +47,10 @@ Ką nusprendėme brainstorm'e ir kodėl. Agentams skirta techninė santrauka –
   Laiškas nutolsta žvaigždės link, vaikas lieka vietoje.
 - **Laiškas Senelio stalčiuje.** Senelis tiesia ranką, bet laiško nepaliečia. Kaip laiškas ten
   pateko, papasakos prisiminimas III.
+- **Prisiminimas III – kat-scena.** Vienas judesys: pirštinė žemėlapyje sustoja tuščioje šiaurėje.
+  Be žodžių aišku, kad Senelis laišką perskaitė, kalno ieškojo ir nutylėjo.
+- **Tas pats kadras prieš 50 metų ir dabar.** Stalčius uždaromas praeityje, o po užtemimo jis vis
+  dar uždarytas, tik kyšo laiško kampelis. Laiškas ten guli iki šiol.
 
 ## Dar neišspręsta
 

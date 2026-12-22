@@ -119,3 +119,10 @@ it('the kit has Santa at his desk (art/blender/kit.py, desk_props)', () => {
     expect(nodes, name).toContain(name);
   }
 });
+
+it('the kit has memory III’s study and letter (art/blender/kit.py, study_props)', () => {
+  const nodes = kitNodes();
+  for (const name of ['Past_Study', 'Past_Study_Flame', 'Letter_Corner']) {
+    expect(nodes, name).toContain(name);
+  }
+});

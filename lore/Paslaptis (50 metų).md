@@ -26,7 +26,7 @@ Grinčas sudaužė žvaigždę, „kad visi sužinotų, kaip tai – pasiklysti�
 4. Ola – Kūčių naktis, tuščias stalas ant kalno; rogės praskrenda pro šalį. _(juodraštis)_
 
 **Forma:** 3D kat-scenos pageltusiame gaublyje – žr. [Sprendimai](Sprendimai.md). Prisiminimai
-I ir II jau tokie, III kol kas – paveikslėlis.
+I–III jau tokie.
 
 **Atsargiai.** Organizatoriai gali paskelbti savo atsakymą kanale. Tada prisitaikome – tekstai laikomi
 tik vertimų failuose, kodo keisti nereikės.
