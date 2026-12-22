@@ -337,8 +337,8 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
   });
   view.addIndicator({
     id: 'trukdis-18:direction',
-    text: () => `${t('hud.bootless')} ${arrow}`,
-    visible: () => dog.bootless && arrow !== '',
+    text: () => (arrow ? `${t('hud.bootless')} ${arrow}` : t('hud.bootUnseen')),
+    visible: () => dog.bootless && (arrow !== '' || !actor),
   });
   view.addIndicator({
     id: 'trukdis-18:returned',
