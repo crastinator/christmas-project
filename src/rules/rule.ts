@@ -68,7 +68,10 @@ export interface RuleViewContext {
   addToWorld(obj: Object3D): void;
   addIndicator(ind: HudIndicator): void;
   addButton(button: HudButton): void;
+  /** `alpha` stays 1 while the rule waits: its ticks stand still, so there is nothing to blend. */
   onFrame(fn: (alpha: number) => void): void;
+  /** Another rule has the stage (src/sim/stage.ts) and this one is frozen. */
+  waiting(): boolean;
   /** True on the Low graphics profile: leave out particles that only decorate. */
   lowDetail(): boolean;
   /** Hides `world.trees[index]` (the rule draws its own) until switched off or the undo. */
