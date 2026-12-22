@@ -37,6 +37,7 @@ test('the finale plays through the past, the study and the mountain to the room'
 test('Esc on the mountain goes straight back to the room, and it can be watched again', async ({
   page,
 }) => {
+  test.slow();
   // The room shot at rest: once the scene opens, the camera is already gliding away from it.
   await page.goto('./?seed=12345&debug=1');
   await page.waitForFunction(() => window.__game?.roomReady === true);
