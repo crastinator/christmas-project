@@ -41,6 +41,20 @@ it('the kit has the bridges globe models (art/blender/kit.py)', () => {
   }
 });
 
+it('the kit has the ice spell models of trukdis #11 (art/blender/kit.py)', () => {
+  const nodes = kitNodes();
+  for (const name of [
+    'Ice_Fir_A',
+    'Ice_Fir_B',
+    'Ice_Fir_C',
+    'Ice_Needle',
+    'Ice_Grip',
+    'Ice_Chip',
+  ]) {
+    expect(nodes, name).toContain(name);
+  }
+});
+
 it('the kit has the cave globe models (art/blender/kit.py)', () => {
   const nodes = kitNodes();
   for (const name of [

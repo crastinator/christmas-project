@@ -34,11 +34,19 @@ const ledoKerai: RuleDef = {
         const t = byZone.get(z.id);
         if (t) near.add(t);
       }
+      const before = spell.trees.map((t) => t.state);
       const hit = spell.step(ctx.player, ctx.world.obstacles, near);
+      spell.trees.forEach((t, i) => {
+        if (t.state === before[i]) return;
+        const event =
+          t.state === 'freezing' ? 'ice:freeze' : t.state === 'frozen' ? 'ice:volley' : 'ice:thaw';
+        ctx.events.emit(event, { x: t.x, z: t.z });
+      });
       if (!hit) return;
       stunTicks = STUN_TICKS;
       lastHit = ctx.clock.tick;
       ctx.knockback(hit.vx, hit.vz);
+      ctx.events.emit('ice:hit', { x: ctx.player.x, z: ctx.player.z });
     }, 'post');
     ctx.events.on('globe:complete', () => {
       spell.calm();
@@ -53,7 +61,10 @@ const ledoKerai: RuleDef = {
     });
 
     if (ctx.view) {
-      setupSpellView(ctx, spell, () => ctx.clock.tick - lastHit < HIT_NOTICE_TICKS);
+      setupSpellView(ctx, spell, {
+        notice: () => ctx.clock.tick - lastHit < HIT_NOTICE_TICKS,
+        held: () => stunTicks,
+      });
     }
   },
 };

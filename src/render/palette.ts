@@ -70,6 +70,9 @@ export const PALETTE = {
   grinchFrost: 0xb4bfa0,
   /** Santa's cheeks after a flight. */
   cheek: 0xe39a80,
+  /** Trukdis #11: a spruce turned to ice, its lit and its deep facets. */
+  iceSpell: 0x93d6f5,
+  iceSpellDeep: 0x4696cc,
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;

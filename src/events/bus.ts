@@ -94,6 +94,11 @@ export type Events = {
   /** Trukdis #5: a key part picked up (`n` held of `total`) and the gate unlocked at (x, z). */
   'key:part': { index: number; n: number; total: number };
   'gate:unlocked': { x: number; z: number };
+  /** Trukdis #11: a spruce starts to freeze, fires its needles, its ice falls off; the elf is hit. */
+  'ice:freeze': { x: number; z: number };
+  'ice:volley': { x: number; z: number };
+  'ice:thaw': { x: number; z: number };
+  'ice:hit': { x: number; z: number };
   cheer: { amount: number; total: number };
   'globe:complete': Record<string, never>;
   'shake:start': { strength: number; dirX: number; dirZ: number };

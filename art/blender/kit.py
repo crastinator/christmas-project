@@ -7,6 +7,8 @@ Every asset is a top-level object at the origin, standing on z = 0 with its fron
 (+z in three.js). Named children the game relies on (src/render/kit.ts):
   Pedestal / Pedestal_Plate (front quad, UV 0..1, the globe name is painted on it)
   Fir_A, Fir_B, Fir_C, Tree_Big (+ Tree_Lights, Tree_Star)
+  Ice_Fir_A/B/C (the same spruces turned to ice), Ice_Needle (tip towards +x, middle at the
+  origin), Ice_Chip (a splinter) and Ice_Grip (the ice that holds the elf's legs); trukdis #11
   House_A/B/C (+ House_*_Windows: emissive, Wreath_Bow: tinted per goal)
   Lamp (+ Lamp_Glass), Fence, Present (+ Present_Ribbon), Shard, Bell, Bell_Post,
   Sign_Stone (+ Sign_Face: UV quad with the bell order), Reindeer (+ Reindeer_Head),
@@ -141,13 +143,18 @@ def fir(name, tiers, trunk_h, color, rng, snow=True):
     return lp.join(name, parts)
 
 
+FIR_TIERS = {
+    "A": [(0.95, 1.2, 0.3), (0.72, 1.0, 0.95), (0.48, 0.85, 1.55)],
+    "B": [(1.2, 1.3, 0.3), (0.98, 1.15, 0.95), (0.74, 1.0, 1.6), (0.45, 0.8, 2.2)],
+    "C": [(0.7, 0.9, 0.2), (0.48, 0.75, 0.65)],
+}
+
+
 def trees():
     rng = lp.rng_for("firs")
-    asset(fir("Fir_A", [(0.95, 1.2, 0.3), (0.72, 1.0, 0.95), (0.48, 0.85, 1.55)], 0.3,
-              "pine", rng))
-    asset(fir("Fir_B", [(1.2, 1.3, 0.3), (0.98, 1.15, 0.95), (0.74, 1.0, 1.6), (0.45, 0.8, 2.2)],
-              0.3, "pineDark", rng))
-    asset(fir("Fir_C", [(0.7, 0.9, 0.2), (0.48, 0.75, 0.65)], 0.2, "pineLight", rng))
+    asset(fir("Fir_A", FIR_TIERS["A"], 0.3, "pine", rng))
+    asset(fir("Fir_B", FIR_TIERS["B"], 0.3, "pineDark", rng))
+    asset(fir("Fir_C", FIR_TIERS["C"], 0.2, "pineLight", rng))
     big = fir("Tree_Big", [(1.55, 1.5, 0.4), (1.28, 1.3, 1.15), (1.0, 1.15, 1.9), (0.7, 1.0, 2.6),
                            (0.42, 0.8, 3.25)], 0.4, "pine", rng, snow=False)
     deco = []
@@ -176,6 +183,106 @@ def trees():
     star = lp.prism("Tree_Star", "gold_glow", star_pts, 0.09, loc=(0, 0, 4.3))
     lp.parent(star, big)
     asset(big)
+
+
+def faceted(name, verts, faces):
+    """A mesh from (corner indices, material) faces, turned outwards."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], [f for f, _ in faces])
+    names = sorted({m for _, m in faces})
+    for m in names:
+        me.materials.append(lp.mat(m))
+    for poly, (_, m) in zip(me.polygons, faces):
+        poly.material_index = names.index(m)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def ice_tier(name, r, h, z, rng, boughs=7):
+    """One tier of a frozen spruce: sharp boughs, each a ridge with a lit and a deep facet, frost
+    on the upper part and along the ridge; icicles hang from the tips."""
+    n = boughs * 2
+    turn = rng.uniform(0, math.tau)
+    rings = [[], [], []]
+    tips = []
+    for i in range(n):
+        a = turn + i / n * math.tau
+        bough = i % 2 == 0
+        reach = r * (rng.uniform(1.0, 1.14) if bough else 0.7)
+        drop = rng.uniform(-0.12, -0.05) if bough else 0.1
+        for ring, (d, y) in zip(rings, ((r * (0.3 if bough else 0.2), h * 0.66),
+                                        (r * (0.68 if bough else 0.44), h * 0.34),
+                                        (reach, drop))):
+            ring.append((math.cos(a) * d, math.sin(a) * d, z + y))
+        if bough:
+            tips.append(rings[2][-1])
+    verts = [(0, 0, z + h), (0, 0, z + 0.2)] + [v for ring in rings for v in ring]
+    faces = []
+    for i in range(n):
+        j = (i + 1) % n
+        lit = i % 2 == 0
+        up, mid, rim = (2 + k * n for k in range(3))
+        faces.append(((0, up + i, up + j), "snow"))
+        faces.append(((up + i, mid + i, mid + j, up + j), "snow" if lit else "ice"))
+        faces.append(((mid + i, rim + i, rim + j, mid + j), "iceSpell" if lit else "iceSpellDeep"))
+        faces.append(((1, rim + j, rim + i), "iceSpellDeep"))
+    parts = [faceted(name, verts, faces)]
+    for k, (x, y, tz) in enumerate(tips):
+        ln = rng.uniform(0.24, 0.5) * (0.7 + 0.3 * r)
+        parts.append(lp.cone(f"{name}_i{k}", "ice" if k % 2 else "snow", 0.0, 0.065, ln, sides=5,
+                             loc=(x * 0.9, y * 0.9, tz + 0.015 - ln)))
+    return parts
+
+
+def ice_crystal(name, material, r, h, loc, rot):
+    """A hexagonal crystal with a bevelled point."""
+    return lp.lathe(name, material, [(r * 0.8, 0), (r, h * 0.45), (0, h)], sides=5, loc=loc,
+                    rot=rot)
+
+
+def ice_spell_props():
+    """Trukdis #11: the enchanted spruces as ice, and what they shoot."""
+    rng = lp.rng_for("ice_spell")
+    for kind, tiers in FIR_TIERS.items():
+        name = f"Ice_Fir_{kind}"
+        parts = [lp.cone(f"{name}_trunk", "iceSpellDeep", 0.17, 0.12, 0.5, sides=6)]
+        for k, (r, h, z) in enumerate(tiers):
+            parts += ice_tier(f"{name}_t{k}", r, h, z, rng)
+        top_r, top_h, top_z = tiers[-1]
+        parts.append(ice_crystal(f"{name}_top", "iceSpell", 0.07, 0.42,
+                                 (0, 0, top_z + top_h - 0.16), (0, 0, 0)))
+        # Ice bursting out of the snow round the foot.
+        foot = tiers[0][0]
+        for k in range(9):
+            a = k / 9 * math.tau + rng.uniform(-0.25, 0.25)
+            d = foot * rng.uniform(0.72, 0.98)
+            lean = rng.uniform(0.2, 0.5)
+            parts.append(ice_crystal(f"{name}_c{k}", ("ice", "iceSpell", "iceSpellDeep")[k % 3],
+                                     rng.uniform(0.06, 0.1), rng.uniform(0.4, 0.8),
+                                     (math.cos(a) * d, math.sin(a) * d, -0.05), (0, lean, a)))
+        asset(lp.join(name, parts))
+    asset(lp.join("Ice_Needle", [
+        lp.lathe("IN_core", "iceSpell", [(0, -0.38), (0.075, -0.2), (0.055, 0.05), (0, 0.42)],
+                 sides=4, rot=(0, math.pi / 2, 0)),
+        lp.lathe("IN_frost", "snow", [(0, -0.44), (0.05, -0.3), (0.085, -0.17), (0, -0.1)],
+                 sides=4, rot=(0, math.pi / 2, 0)),
+    ]))
+    # Crystals closing round the elf, waist-high: his face and hat stay in view.
+    grip = []
+    for k in range(9):
+        a = k / 9 * math.tau + rng.uniform(-0.12, 0.12)
+        grip.append(ice_crystal(f"IG_{k}", ("iceSpell", "snow", "iceSpellDeep")[k % 3],
+                                rng.uniform(0.1, 0.14), rng.uniform(0.42, 0.78),
+                                (math.cos(a) * 0.27, math.sin(a) * 0.27, -0.04),
+                                (0, rng.uniform(0.05, 0.3), a)))
+    asset(lp.join("Ice_Grip", grip))
+    asset(lp.ico("Ice_Chip", "ice", 0.09, 0, scale=(0.5, 0.8, 1.3), rng=rng, jit=0.02))
 
 
 # --------------------------------------------------------------------------- houses
@@ -2063,6 +2170,7 @@ def build():
     lp.clear_scene()
     pedestal()
     trees()
+    ice_spell_props()
     houses()
     lamp()
     fence()
