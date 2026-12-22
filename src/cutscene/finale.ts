@@ -132,6 +132,7 @@ export const FINALE: MemoryDef = {
       drift: { position: [-3.2, 1.75, 0.35], target: [3.8, 2.0, -3.4], fov: 46 },
       portrait: { position: [-3.0, 1.75, 1.0], target: [4.4, 2.4, -4.6], fov: 62 },
       portraitDrift: { position: [-2.9, 1.7, 0.9], target: [4.4, 1.6, -0.9], fov: 62 },
+      stillAtDrift: true,
     },
     {
       // Face to face.

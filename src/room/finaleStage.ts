@@ -403,11 +403,8 @@ class NowOnMountain {
     // The back of his hand to the light, before his brow.
     const down = this.at.set(0.36, 0.52, 0.12);
     g.rest('left', down);
-    if (shade > 0) {
-      const brow = g.root.localToWorld(new THREE.Vector3(-0.03, 1.6, 0.5));
-      const side = g.root.localToWorld(new THREE.Vector3(-0.36, 0.52, 0.12));
-      g.reach('right', side.lerp(brow, shade), RAISED, TO_FACE);
-    } else g.rest('right', down);
+    const brow = g.root.localToWorld(new THREE.Vector3(-0.03, 1.6, 0.5));
+    g.raise('right', down, brow, shade, RAISED, TO_FACE);
   }
 
   private watching(t: number): void {

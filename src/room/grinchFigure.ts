@@ -96,7 +96,8 @@ export class GrinchFigure {
     const arm = (sign: number): Arm => {
       const upper = kit.compact('Grinch_Arm');
       const fore = kit.compact('Grinch_Forearm');
-      // The model is a left hand seen from its palm; the other one is turned over by `reach`.
+      // The model is a left hand.
+      upper.scale.x = fore.scale.x = sign;
       this.trunk.add(upper, fore);
       return { upper, fore, sign };
     };
@@ -177,6 +178,26 @@ export class GrinchFigure {
     if (side === 'right') goal.x *= -1;
     this.reach(side, this.trunk.localToWorld(goal), DOWN_BACK, INWARD);
   }
+
+  /** From resting at `at` (k = 0) to `target` in world space (k = 1); the elbow and palm turn too. */
+  raise(
+    side: 'left' | 'right',
+    at: THREE.Vector3,
+    target: THREE.Vector3,
+    k: number,
+    pole: THREE.Vector3,
+    palm: THREE.Vector3,
+  ): void {
+    goal.copy(at);
+    if (side === 'right') goal.x *= -1;
+    this.trunk.localToWorld(goal).lerp(target, k);
+    this.reach(
+      side,
+      goal,
+      poleNow.lerpVectors(DOWN_BACK, pole, k),
+      palmNow.lerpVectors(INWARD, palm, k),
+    );
+  }
 }
 
 /** Lays a limb modelled upwards from its joint along `from`..`to`, its palm towards `palm`. */
@@ -202,6 +223,8 @@ const INWARD = new THREE.Vector3(0, 0.3, -1);
 const shoulder = new THREE.Vector3();
 const hand = new THREE.Vector3();
 const goal = new THREE.Vector3();
+const poleNow = new THREE.Vector3();
+const palmNow = new THREE.Vector3();
 const side3 = new THREE.Vector3();
 const elbow = new THREE.Vector3();
 const wrist = new THREE.Vector3();
