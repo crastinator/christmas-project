@@ -74,9 +74,12 @@ export class OldGlobe {
     this.light.intensity = k * 0.22;
   }
 
-  /** Lends the globe's light to another place in the room (world space) until the next `wake`. */
-  lendLight(place: THREE.Vector3, intensity: number): void {
-    this.light.position.copy(this.root.worldToLocal(place));
-    this.light.intensity = intensity;
+  /**
+   * Lends the globe's light to another place in the room (world space) until the next `wake`.
+   * `share` below 1 is on its way there: 0 leaves it as `wake` set it.
+   */
+  lendLight(place: THREE.Vector3, intensity: number, share = 1): void {
+    this.light.position.lerp(this.root.worldToLocal(place), share);
+    this.light.intensity = THREE.MathUtils.lerp(this.light.intensity, intensity, share);
   }
 }
