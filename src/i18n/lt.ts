@@ -15,6 +15,7 @@ export const lt = {
   'menu.storyIntro': 'Čia gali dar kartą peržiūrėti jau matytas istorijos scenas.',
   'menu.storyWatch': 'Žiūrėti',
   'menu.storyLocked': 'Dar neatrasta',
+  'menu.storyFailed': 'Nepavyko įkelti',
   'menu.close': 'Uždaryti',
   'menu.sound': 'Garsas',
   'menu.soundPercent': '{percent} %',

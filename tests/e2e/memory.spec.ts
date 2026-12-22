@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMemory, openRoom, playMemory, recordBlack } from './memory';
+import { openMemory, openMenu, openRoom, playMemory, recordBlack } from './memory';
 
 const state = (page: Page) => page.evaluate(() => window.__game?.state);
 const seek = (page: Page, time: number) =>
@@ -90,4 +90,29 @@ test('with reduced motion the memory still plays to its end', async ({ page }) =
   // Cut to the room through black: the overlay lifts only once it is fully dark.
   expect((await black()).at(-1)).toBe(1);
   expect(errors).toEqual([]);
+});
+
+test('„Žiūrėti“ before the room has loaded plays the memory once it has', async ({ page }) => {
+  let deliver = () => {};
+  const held = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route('**/models/room.glb', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Istorija' }).click();
+  await page.getByRole('button', { name: /Žiūrėti: Prisiminimas I ·/ }).click();
+  expect(await state(page)).toBe('Menu');
+  deliver();
+  await page.waitForFunction(() => window.__game?.state === 'Memory');
+});
+
+test('„Istorija“ says so when the room failed to load', async ({ page }) => {
+  await page.route('**/models/room.glb', (route) => route.abort());
+  const failed = page.waitForEvent('console', (m) => m.text().includes('Room model failed'));
+  await openMenu(page);
+  await failed;
+  await page.getByRole('button', { name: 'Istorija' }).click();
+  await expect(page.locator('.story-list li').nth(1)).toContainText('Nepavyko įkelti');
+  await expect(page.getByRole('button', { name: /Žiūrėti: Prisiminimas I ·/ })).toHaveCount(0);
 });

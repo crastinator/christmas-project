@@ -18,6 +18,8 @@ export interface StoryEntry {
   title: StringKey;
   /** Seen already; the rest are listed but locked, so the player sees there is more. */
   seen: boolean;
+  /** False when the room it plays in failed to load. */
+  playable: boolean;
   watch(): void;
 }
 
@@ -218,7 +220,7 @@ export class Menu {
       const name = el('span');
       name.textContent = t(entry.title);
       li.append(name);
-      if (entry.seen) {
+      if (entry.seen && entry.playable) {
         const watch = button(t('menu.storyWatch'));
         watch.setAttribute('aria-label', `${t('menu.storyWatch')}: ${t(entry.title)}`);
         watch.addEventListener('click', () => {
@@ -229,7 +231,7 @@ export class Menu {
       } else {
         li.classList.add('locked');
         const locked = el('span', 'story-locked');
-        locked.textContent = t('menu.storyLocked');
+        locked.textContent = t(entry.seen ? 'menu.storyFailed' : 'menu.storyLocked');
         li.append(locked);
       }
       list.append(li);
