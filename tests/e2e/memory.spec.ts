@@ -136,25 +136,18 @@ test('memory II plays through the letter, the wind and the drawer', async ({ pag
 test('memory II leaves the study as it was, played out or skipped', async ({ page }) => {
   test.slow();
   const calls = () => page.evaluate(() => window.__game?.renderInfo().calls ?? 0);
-  // Reloaded with the lakes done: the study before any memory was played in it.
-  await openMemory(page, 2);
-  await page.reload();
-  await page.waitForFunction(() => window.__game?.roomReady === true);
+  // The study before any memory was played in it.
+  await openRoom(page, 2);
   await expect.poll(calls).toBeGreaterThan(20);
   await page.waitForTimeout(1500);
   const untouched = await calls();
 
-  const replay = async (): Promise<void> => {
-    await page.getByRole('button', { name: 'Istorija' }).click();
-    await page.getByRole('button', { name: 'Žiūrėti: Prisiminimas II ·' }).click();
-    await page.waitForFunction(() => window.__game?.state === 'Memory');
-  };
-  await replay();
+  await playMemory(page, 2);
   await seek(page, 21.2);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__game?.state === 'Menu');
   await expect.poll(calls).toBe(untouched);
-  await replay();
+  await playMemory(page, 2);
   await seek(page, 26.55);
   await page.waitForFunction(() => window.__game?.state === 'Menu');
   // Once the camera is back at the room shot, nothing extra is drawn.
