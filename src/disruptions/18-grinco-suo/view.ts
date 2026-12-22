@@ -134,6 +134,8 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
   let disposed = false;
   let foot: THREE.Object3D | undefined;
   let head: THREE.Object3D | undefined;
+  /** The head as the clips left it, without the turn to the elf. */
+  const headPose = new THREE.Quaternion();
   let jaw: THREE.Object3D | undefined;
   let action: THREE.AnimationAction | undefined;
   /** The camera the boot was last drawn with; rules get no camera of their own. */
@@ -148,6 +150,7 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
       model.scene.scale.setScalar(DOG_SCALE);
       root.add(model.scene);
       head = model.scene.getObjectByName('Head');
+      if (head) headPose.copy(head.quaternion);
       jaw = model.scene.getObjectByName('Jaw');
       const shoe = model.scene.getObjectByName('LooseBoot');
       if (!shoe) return;
@@ -284,6 +287,8 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
     }
     root.visible = true;
 
+    // The mixer writes a bone only when its value changes: left turned, the head would keep turning.
+    head?.quaternion.copy(headPose);
     const clip = clipFor(dog, speed, elfDistance);
     const next = actor.actions.get(clip);
     if (next && next !== action) {
@@ -296,6 +301,7 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
       action.timeScale = keyed ? Math.max(0.5, speed / keyed) : 1;
     }
     actor.mixer.update(dt);
+    if (head) headPose.copy(head.quaternion);
     root.updateWorldMatrix(true, true);
     const lookAt = watchesElf(dog, speed, elfDistance)
       ? Math.max(-LOOK_MAX, Math.min(LOOK_MAX, wrap(toElf - root.rotation.y)))
