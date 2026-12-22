@@ -70,7 +70,8 @@ function clipFor(dog: Dog, speed: number, elfDistance: number): Clip {
   switch (dog.state) {
     case 'stealing': {
       const since = dog.since('grab');
-      return since < GRAB_CLIP ? 'grab' : since < GRAB_TICKS ? 'hop' : 'run';
+      if (since < GRAB_TICKS) return since < GRAB_CLIP ? 'grab' : 'hop';
+      return speed > MOVING ? 'run' : 'idle';
     }
     case 'waiting':
       return dog.since('drop') < DROP_CLIP ? 'drop' : 'sit';
@@ -272,7 +273,8 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
 
     const dx = dog.x - dog.previous.x;
     const dz = dog.z - dog.previous.z;
-    const speed = Math.hypot(dx, dz) / DT;
+    // While another rule has the stage his last step stays in `previous`, but he stands.
+    const speed = view.waiting() ? 0 : Math.hypot(dx, dz) / DT;
     const x = dog.previous.x + dx * alpha;
     const z = dog.previous.z + dz * alpha;
     const elfDistance = Math.hypot(ctx.player.x - x, ctx.player.z - z);

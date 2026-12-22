@@ -195,8 +195,13 @@ export class RuleManager {
         },
         onFrame: (fn) => {
           live();
-          d.add(view.onFrame(fn));
+          d.add(
+            view.onFrame((alpha) => {
+              fn(sim.frozen(id) ? 1 : alpha);
+            }),
+          );
         },
+        waiting: () => sim.frozen(id),
         lowDetail: () => view.lowDetail(),
         hideTree: (index) => {
           live();
