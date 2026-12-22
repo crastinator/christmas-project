@@ -74,11 +74,12 @@ export class MenuSound {
       clock: sound('clock-push', 0.43),
     };
     this.globe = sound('globe-enter', 0.28);
+    const shards = sound('shards-fly', 0.45);
     this.prologueCues = {
       handRise: this.effects.grinch,
       starCrack: sound('ice-crack', 0.5),
       starShatter: sound('star-shatter', 0.75),
-      shardsIn: sound('shards-fly', 0.45),
+      shardsIn: shards,
       globeHit: sound('shard', 0.3),
       note: sound('paper', 0.6),
       tick: this.tick,
@@ -95,7 +96,7 @@ export class MenuSound {
     this.finale = {
       sleighPast: sound('sleigh-past', 0.4),
       lanternOut: this.effects['fire-off'],
-      shardsJoin: sound('shards-fly', 0.45),
+      shardsJoin: shards,
       starWhole: sound('star-whole', 0.6),
       midnight: sound('midnight', 0.55),
       sleighLands: sound('sleigh-lands', 0.5),
@@ -245,9 +246,12 @@ export class MenuSound {
     }
   }
 
-  /** The study's fire and music come back after a memory, played out or skipped. */
-  endMemory(): void {
-    this.stopMemory();
+  /**
+   * The study's fire and music come back after a memory, played out or skipped. Played out, the
+   * finale's tune rings on for its last second.
+   */
+  endMemory(skipped: boolean): void {
+    this.stopMemory(skipped ? undefined : this.finale.tuneWhole);
     this.hushed = false;
     this.startRoom();
     if (this.music.playing()) this.music.fade(this.music.volume(), this.musicLevel, 1500);
@@ -268,10 +272,10 @@ export class MenuSound {
     ];
   }
 
-  private stopMemory(): void {
+  private stopMemory(ringing?: Howl): void {
     this.windOn = false;
     for (const sound of [this.memoryWind, ...this.memoryOnce]) {
-      if (sound.state() === 'loaded') sound.stop();
+      if (sound !== ringing && sound.state() === 'loaded') sound.stop();
     }
   }
 

@@ -62,7 +62,7 @@ it('a skipped memory takes its wind and music box with it and wakes the study ag
   menu.memory('musicBox');
   expect(plays.get('/audio/abyss-wind.mp3')).toHaveBeenCalledTimes(1);
   expect(plays.get('/audio/memory-box.mp3')).toHaveBeenCalledTimes(1);
-  menu.endMemory();
+  menu.endMemory(true);
   expect(stops.get('/audio/abyss-wind.mp3')).toHaveBeenCalledTimes(1);
   // Hidden and shown again, the wind must not come back into the menu.
   menu.setVisible(false);
@@ -76,7 +76,7 @@ it('skipping the finale silences the clock, the bells and the tune', () => {
   menu.memory('midnight');
   menu.memory('sleighLands');
   menu.memory('tuneWhole');
-  menu.endMemory();
+  menu.endMemory(true);
   for (const name of ['midnight', 'sleigh-lands', 'memory-tune']) {
     expect(plays.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(1);
     expect(stops.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(2);
@@ -88,7 +88,7 @@ it('skipping memory II silences its tune and its drawer', () => {
   menu.activate();
   menu.memory('musicBoxAway');
   menu.memory('drawerOpen');
-  menu.endMemory();
+  menu.endMemory(true);
   for (const name of ['memory-box-2', 'drawer-open']) {
     expect(plays.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(1);
     // Once before it plays, once on the skip.
@@ -133,14 +133,14 @@ it.each([
       menu.silencePrologue();
     },
   ],
-])('%s stops the shards still flying in the prologue', (_name, stop) => {
+])('%s stops the star still shattering in the prologue', (_name, stop) => {
   const menu = new MenuSound('/', 25, true);
   menu.activate();
-  menu.prologue('shardsIn');
-  const shards = stops.get('/audio/shards-fly.mp3');
-  expect(shards).toHaveBeenCalledTimes(1);
+  menu.prologue('starShatter');
+  const shatter = stops.get('/audio/star-shatter.mp3');
+  expect(shatter).toHaveBeenCalledTimes(1);
   stop(menu);
-  expect(shards).toHaveBeenCalledTimes(2);
+  expect(shatter).toHaveBeenCalledTimes(2);
 });
 
 it('memory III: the tune starts with the letter and is gone after the drawer', () => {
@@ -153,4 +153,20 @@ it('memory III: the tune starts with the letter and is gone after the drawer', (
   // Once before it plays, once at the cut to the study now.
   menu.memory('present');
   expect(stops.get('/audio/memory-study.mp3')).toHaveBeenCalledTimes(2);
+});
+
+it("the finale's tune rings out when the scene ends, and stops when it is skipped or hidden", () => {
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.memory('tuneWhole');
+  const tune = stops.get('/audio/memory-tune.mp3');
+  // Once before it plays.
+  expect(tune).toHaveBeenCalledTimes(1);
+  menu.memory('home');
+  menu.endMemory(false);
+  expect(tune).toHaveBeenCalledTimes(1);
+  menu.setVisible(false);
+  expect(tune).toHaveBeenCalledTimes(2);
+  menu.endMemory(true);
+  expect(tune).toHaveBeenCalledTimes(3);
 });
