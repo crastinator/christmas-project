@@ -356,6 +356,7 @@ export const lt = {
   'hud.dogClose': 'Šuo taikosi į batą – judėk!',
   'hud.bootGrabbed': 'Šuo pagriebė batą ir nubėgo!',
   'hud.bootless': 'Batas',
+  'hud.bootUnseen': 'Be bato eini lėčiau – susirask jį!',
   'hud.bootReturned': 'Batą atgavai!',
 } as const;
 

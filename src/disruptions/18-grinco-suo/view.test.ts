@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { t } from '../../i18n';
 import type { ViewHost } from '../../rules/rule';
 import { Simulation } from '../../sim/simulation';
 import rule from '.';
@@ -12,8 +13,10 @@ vi.mock('howler', () => ({
 }));
 
 const disposed = vi.fn();
+const model = { fails: false };
 vi.mock('../../render/kit', () => ({
   actorLoader: () => () => {
+    if (model.fails) return Promise.reject(new Error('offline'));
     const scene = new THREE.Group();
     const head = new THREE.Group();
     head.name = 'Head';
@@ -32,15 +35,19 @@ vi.mock('../../render/kit', () => ({
   },
 }));
 
-function host(world: THREE.Group): { view: ViewHost; frame: () => void } {
+function host(world: THREE.Group): { view: ViewHost; frame: () => void; shown: () => string[] } {
   const frames = new Set<(alpha: number) => void>();
+  const indicators: Parameters<ViewHost['addIndicator']>[0][] = [];
   return {
     view: {
       addToWorld: (o) => {
         world.add(o);
         return () => o.removeFromParent();
       },
-      addIndicator: () => () => undefined,
+      addIndicator: (def) => {
+        indicators.push(def);
+        return () => undefined;
+      },
       onFrame: (fn) => {
         frames.add(fn);
         return () => frames.delete(fn);
@@ -49,6 +56,7 @@ function host(world: THREE.Group): { view: ViewHost; frame: () => void } {
     frame: () => {
       for (const fn of frames) fn(0);
     },
+    shown: () => indicators.filter((i) => i.visible()).map((i) => i.text()),
   };
 }
 
@@ -121,5 +129,30 @@ describe('trukdis-18 view', () => {
     }
     expect(most).toBeGreaterThan(0.1);
     expect(most).toBeLessThanOrEqual(0.9 + 1e-6);
+  });
+
+  it('says why the elf is slow when the dog model does not load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    model.fails = true;
+    try {
+      const { view, frame, shown } = host(new THREE.Group());
+      const sim = new Simulation({
+        seed: 12345,
+        globeIndex: 1,
+        rules: [rule],
+        activeRules: [rule.id],
+        view,
+      });
+      await vi.waitFor(() => {
+        expect(warn).toHaveBeenCalled();
+      });
+      loseBoot(sim);
+      sim.advance(3 * 60);
+      frame();
+      expect(shown()).toEqual([t('hud.bootUnseen')]);
+    } finally {
+      model.fails = false;
+      warn.mockRestore();
+    }
   });
 });
