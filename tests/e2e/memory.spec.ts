@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMemory } from './memory';
+import { openMemory, openRoom, playMemory } from './memory';
 
 const state = (page: Page) => page.evaluate(() => window.__game?.state);
 const seek = (page: Page, time: number) =>
@@ -38,8 +38,10 @@ test('memory I plays through its three places and glides back to the room', asyn
 test('Esc in the past goes straight back to the room; a click on the picture does not', async ({
   page,
 }) => {
-  await openMemory(page);
+  await openRoom(page);
+  // Before the memory starts: its camera glides away at once.
   const room = await page.evaluate(() => window.__game?.roomCamera());
+  await playMemory(page);
   await seek(page, 7);
   await page.mouse.click(300, 300);
   expect(await state(page)).toBe('Memory');
