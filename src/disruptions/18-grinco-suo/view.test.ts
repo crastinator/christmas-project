@@ -35,7 +35,11 @@ vi.mock('../../render/kit', () => ({
   },
 }));
 
-function host(world: THREE.Group): { view: ViewHost; frame: () => void; shown: () => string[] } {
+function host(world: THREE.Group): {
+  view: ViewHost;
+  frame: (alpha?: number) => void;
+  shown: () => string[];
+} {
   const frames = new Set<(alpha: number) => void>();
   const indicators: Parameters<ViewHost['addIndicator']>[0][] = [];
   return {
@@ -57,8 +61,8 @@ function host(world: THREE.Group): { view: ViewHost; frame: () => void; shown: (
         return () => frames.delete(fn);
       },
     },
-    frame: () => {
-      for (const fn of frames) fn(0);
+    frame: (alpha = 0) => {
+      for (const fn of frames) fn(alpha);
     },
     shown: () => indicators.filter((i) => i.visible()).map((i) => i.text()),
   };
@@ -106,7 +110,7 @@ describe('trukdis-18 view', () => {
     const world = new THREE.Group();
     const { view, frame } = host(world);
     const sim = new Simulation({
-      seed: 12345,
+      seed: 3,
       globeIndex: 1,
       rules: [rule],
       activeRules: [rule.id],
@@ -126,13 +130,45 @@ describe('trukdis-18 view', () => {
     const boot = world.getObjectByName('Grinch_Dog_Boot');
     frame();
     if (!boot) throw new Error('no boot');
-    sim.teleport(boot.position.x + 0.7, boot.position.z + 0.7);
+    sim.teleport(boot.position.x - 0.7, boot.position.z - 0.7);
     for (let tick = 0; tick < 3 * 60; tick++) {
       sim.advance(1);
       look();
     }
-    expect(most).toBeGreaterThan(0.1);
+    expect(most).toBeGreaterThan(0.5);
     expect(most).toBeLessThanOrEqual(0.9 + 1e-6);
+  });
+
+  it('stands still while another rule has the stage', async () => {
+    const world = new THREE.Group();
+    const { view, frame } = host(world);
+    const sim = new Simulation({
+      seed: 12345,
+      globeIndex: 1,
+      rules: [rule],
+      activeRules: [rule.id],
+      view,
+    });
+    await Promise.resolve();
+    const dog = world.getObjectByName('Grinch_Dog');
+    if (!dog) throw new Error('no dog');
+    const drawn = (alpha: number) => {
+      frame(alpha);
+      return dog.position.clone();
+    };
+    // Until he is on his way: his place then changes within one tick.
+    let moving = false;
+    for (let tick = 0; tick < 60 * 40 && !moving; tick++) {
+      sim.advance(1);
+      moving = drawn(0).distanceTo(drawn(1)) > 0.01 && dog.visible;
+    }
+    expect(moving).toBe(true);
+    expect(sim.takeStage('trukdis-15', 'watch')).toBe(true);
+    const stood = drawn(0.2);
+    for (const alpha of [0.5, 0.9, 0.1]) {
+      sim.advance(1);
+      expect(drawn(alpha).distanceTo(stood)).toBeLessThan(1e-6);
+    }
   });
 
   it('says why the elf is slow when the dog model does not load', async () => {

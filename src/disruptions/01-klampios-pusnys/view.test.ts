@@ -19,6 +19,7 @@ describe('trukdis-01 view', () => {
       addButton: () => undefined,
       addShot: () => undefined,
       onFrame: (fn) => frames.push(fn),
+      waiting: () => false,
       lowDetail: () => false,
       hideTree: () => () => undefined,
     };
