@@ -186,6 +186,11 @@ export class RuleManager {
           live();
           d.add(view.onFrame(fn));
         },
+        lowDetail: () => view.lowDetail(),
+        hideTree: (index) => {
+          live();
+          return d.add(view.hideTree(index));
+        },
       },
       events: {
         on: (key, fn) => {

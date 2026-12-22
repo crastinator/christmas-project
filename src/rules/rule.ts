@@ -42,6 +42,10 @@ export interface RuleViewContext {
   addToWorld(obj: Object3D): void;
   addIndicator(ind: HudIndicator): void;
   onFrame(fn: (alpha: number) => void): void;
+  /** True on the Low graphics profile: leave out particles that only decorate. */
+  lowDetail(): boolean;
+  /** Hides `world.trees[index]` (the rule draws its own) until switched off or the undo. */
+  hideTree(index: number): () => void;
 }
 
 /** Implemented by the presentation layer; every call returns its undo. */
@@ -49,6 +53,8 @@ export interface ViewHost {
   addToWorld(obj: Object3D): () => void;
   addIndicator(ind: HudIndicator): () => void;
   onFrame(fn: (alpha: number) => void): () => void;
+  lowDetail(): boolean;
+  hideTree(index: number): () => void;
 }
 
 export interface PlayerView {

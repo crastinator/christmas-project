@@ -28,6 +28,7 @@ const NO_LEVEL_HANDLES: LevelHandles = {
   bells: [],
   stone: null,
   reindeer: null,
+  showTree: () => undefined,
   flame: null,
 };
 
@@ -64,6 +65,9 @@ export class GameView implements ViewHost {
   readonly worldRoot = new THREE.Group();
   private globe: GameGlobe | null = null;
   private readonly frameFns = new Set<(alpha: number) => void>();
+  /** Trees rules hide, with how many hide each; kept here as rules start before the level is built. */
+  private readonly hiddenTrees = new Map<number, number>();
+  private showTree: LevelHandles['showTree'] = () => undefined;
   private elf: ElfRig | null = null;
   private clip: ElfClip = 'idle';
   private readonly camTarget = new THREE.Vector3();
@@ -280,6 +284,7 @@ export class GameView implements ViewHost {
     this.globe = null;
     this.elf = null;
     this.sim = null;
+    this.showTree = () => undefined;
     this.landing = -1;
     this.backFromFall = -1;
     this.tumble = -1;
@@ -321,6 +326,27 @@ export class GameView implements ViewHost {
   onFrame(fn: (alpha: number) => void): () => void {
     this.frameFns.add(fn);
     return () => this.frameFns.delete(fn);
+  }
+
+  lowDetail(): boolean {
+    return this.profile?.level === 'low';
+  }
+
+  hideTree(index: number): () => void {
+    this.hiddenTrees.set(index, (this.hiddenTrees.get(index) ?? 0) + 1);
+    this.showTree(index, false);
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      const left = (this.hiddenTrees.get(index) ?? 1) - 1;
+      if (left > 0) {
+        this.hiddenTrees.set(index, left);
+        return;
+      }
+      this.hiddenTrees.delete(index);
+      this.showTree(index, true);
+    };
   }
 
   render(alpha: number, frameDt: number): void {
@@ -635,6 +661,8 @@ export class GameView implements ViewHost {
     }
     const { root, handles } = buildLevel(sim.world, models.kit);
     this.own(root);
+    this.showTree = handles.showTree;
+    for (const index of this.hiddenTrees.keys()) this.showTree(index, false);
     return handles;
   }
 }
