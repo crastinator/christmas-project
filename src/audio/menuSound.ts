@@ -1,5 +1,5 @@
 import { Howl, Howler } from 'howler';
-import type { MemoryCue } from '../cutscene/memoryForest';
+import type { MemoryCue } from '../cutscene/memory';
 import type { PrologueCue } from '../cutscene/prologue';
 import type { ToyCue } from '../room/toys';
 
@@ -125,7 +125,7 @@ export class MenuSound {
   }
 
   /**
-   * A memory's moment (src/cutscene/memoryForest.ts): the study falls silent on the way into the
+   * A memory's moment (src/cutscene/memory.ts): the study falls silent on the way into the
    * old globe; in the past only the wind and the slow music box; back in the study only the clock.
    */
   memory(cue: MemoryCue): void {

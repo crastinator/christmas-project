@@ -21,7 +21,7 @@ export async function expectGlobeWithoutZFighting(page: Page, globe: number): Pr
   expect(await page.evaluate(() => window.__game?.zFighting())).toEqual([]);
 }
 
-/** Memory I (src/room/memoryStage.ts): the past from its cameras, then Santa in the study. */
+/** Memory I (src/room/forestMemory.ts): the past from its cameras, then Santa in the study. */
 export async function expectMemoryWithoutZFighting(page: Page): Promise<void> {
   await openMemory(page);
   await page.evaluate(() => {

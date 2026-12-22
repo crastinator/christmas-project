@@ -14,11 +14,12 @@ import {
   withCompleted,
   writePrologueSeen,
 } from './save/save';
-import { MEMORY_I, type MemoryCue } from './cutscene/memoryForest';
+import type { MemoryCue } from './cutscene/memory';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
 import { MEMORY_BRIDGES, MEMORY_LAKES, MemoryScene, type MemoryDef } from './ui/memoryScene';
+import { FOREST, type Memory } from './room/memoryStage';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -71,14 +72,11 @@ const SKIP_GRACE = 0.6;
 /** Seconds between room frames while the memory card covers it. */
 const MEMORY_ROOM_FRAME = 0.1;
 /**
- * The memory after each globe, in play order: a cutscene (`card: null`), or the drawn card it has
- * until its cutscene is made (docs/ISTORIJA.md "Kat-scenos").
+ * The memory after each globe, in play order: a cutscene, or the drawn card it has until its
+ * cutscene is made (docs/ISTORIJA.md "Kat-scenos").
  */
-const MEMORIES: readonly { title: StringKey; card: MemoryDef | null }[] = [
-  { title: 'memory.forest.title', card: null },
-  { title: MEMORY_LAKES.title, card: MEMORY_LAKES },
-  { title: MEMORY_BRIDGES.title, card: MEMORY_BRIDGES },
-];
+const MEMORIES: readonly (Memory | MemoryDef)[] = [FOREST, MEMORY_LAKES, MEMORY_BRIDGES];
+const isCutscene = (m: Memory | MemoryDef): m is Memory => 'cutscene' in m;
 
 function readSeed(params: URLSearchParams): number {
   const raw = params.get('seed');
@@ -381,14 +379,14 @@ function boot(app: HTMLElement): void {
 
   /** A card needs nothing; a cutscene needs the loaded room to play in. */
   const canShowMemory = (index: number): boolean => {
-    const memoryDef = MEMORIES[index];
-    return memoryDef !== undefined && (memoryDef.card !== null || room.loaded);
+    const next = MEMORIES[index];
+    return next !== undefined && (!isCutscene(next) || room.loaded);
   };
 
-  const startMemory = (): void => {
+  const startMemory = (next: Memory): void => {
     room.setProgress(save.completed);
-    room.startMemory(reducedMotion);
-    memoryScene = new CutscenePlayer(MEMORY_I, reducedMotion);
+    room.startMemory(next, reducedMotion);
+    memoryScene = new CutscenePlayer(next.cutscene, reducedMotion);
     canvas.style.cursor = '';
     cutsceneOverlay.show(memoryScene.blackout(), () => {
       finishMemory(true);
@@ -618,13 +616,14 @@ function boot(app: HTMLElement): void {
     if (next === 'TransitionOut') roomSound.returnToRoom();
     if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
     if (next === 'Memory') {
-      const card = MEMORIES[memoryReplay ?? runGlobe]?.card;
-      if (card) {
-        memory.show(card, () => {
+      const scene = MEMORIES[memoryReplay ?? runGlobe];
+      if (scene && isCutscene(scene)) startMemory(scene);
+      else if (scene) {
+        memory.show(scene, () => {
           memoryReplay = null;
           states.go('Menu');
         });
-      } else startMemory();
+      }
     }
     if (next === 'Menu') {
       room.setProgress(save.completed);
@@ -762,7 +761,8 @@ function boot(app: HTMLElement): void {
         }
         if (states.current === 'Sill' && room.celebrationDone) {
           // A drawn card shows every time; a cutscene once, then from „Istorija“.
-          const wanted = firstFinish || !!MEMORIES[runGlobe]?.card;
+          const scene = MEMORIES[runGlobe];
+          const wanted = scene !== undefined && (firstFinish || !isCutscene(scene));
           states.go(wanted && canShowMemory(runGlobe) ? 'Memory' : 'Menu');
         }
       }
@@ -826,16 +826,16 @@ function boot(app: HTMLElement): void {
         if (state === 'TransitionIn' || state === 'TransitionOut') {
           throw new Error(`zFighting: no single scene in ${state}`);
         }
-        const past = room.pastScene();
-        if (past) return check.roomZFighting(past.scene, room.camera.far, past.views);
+        const place = room.memoryPlace();
+        if (place) return check.roomZFighting(place.scene, room.camera.far, place.views);
         return state === 'Playing' || state === 'Paused'
           ? check.gameZFighting(view.scene, view.camera)
           : check.roomZFighting(room.scene, room.camera.far, room.cameraViews());
       },
       roomNearCuts: async () => {
         const check = await import('./debug/zFightCheck');
-        const past = room.pastScene();
-        return check.roomNearCuts(past?.scene ?? room.scene, past?.views ?? room.cameraViews());
+        const place = room.memoryPlace();
+        return check.roomNearCuts(place?.scene ?? room.scene, place?.views ?? room.cameraViews());
       },
       ruleObjects: () => view.ruleObjectCount(),
       debug: {
