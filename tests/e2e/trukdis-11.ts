@@ -32,51 +32,33 @@ export async function needleHit(
   });
   expect(stunned).toBe(true);
   await expect(note).toBeVisible();
-  // The ice sits where its spruce stands, also up on a wooded terrace.
-  await expect.poll(() => page.evaluate(shellOffsets)).toEqual([0]);
+  // The spruce itself is ice now: the forest's own tree is hidden and the ice stands in its place.
+  await expect.poll(() => page.evaluate(iceSpell)).toMatchObject({ iced: 1, hidden: true });
   await page.evaluate(() => window.__game?.sim.rules.deactivate('trukdis-11'));
   await expect(note).toHaveCount(0);
+  // Switched off, nothing of the spell is left and every tree is back.
+  await expect.poll(() => page.evaluate(iceSpell)).toEqual({ iced: 0, hidden: false, meshes: 0 });
   expect(errors).toEqual([]);
 }
 
-/** For every iced spruce, how far (cm) its shell's base is from the spruce's own base. */
-function shellOffsets(): number[] {
-  type Inst = {
+/** The spell's meshes, how many spruces are drawn as ice, and whether the forest hides trees. */
+function iceSpell(): { iced: number; hidden: boolean; meshes: number } {
+  type Mesh = {
     name: string;
     count: number;
     isInstancedMesh?: boolean;
+    parent: { name: string } | null;
     instanceMatrix: { array: ArrayLike<number> };
   };
-  const scene = window.__game?.gameScene() as {
-    getObjectByName(n: string): Inst | undefined;
-    traverse(fn: (o: Inst) => void): void;
-  };
-  const shells = scene.getObjectByName('Ice_Spell_Shells');
-  if (!shells) return [];
-  /** Instance i's position and x scale, read straight from the matrix buffer. */
-  const at = (o: Inst, i: number) => {
-    const e = o.instanceMatrix.array;
-    return {
-      s: e[i * 16] ?? 0,
-      x: e[i * 16 + 12] ?? 0,
-      y: e[i * 16 + 13] ?? 0,
-      z: e[i * 16 + 14] ?? 0,
-    };
-  };
-  const others: { x: number; y: number; z: number }[] = [];
+  const scene = window.__game?.gameScene() as { traverse(fn: (o: Mesh) => void): void };
+  const out = { iced: 0, hidden: false, meshes: 0 };
   scene.traverse((o) => {
-    if (!o.isInstancedMesh || o.name.startsWith('Ice_Spell')) return;
-    for (let i = 0; i < o.count; i++) others.push(at(o, i));
+    if (!o.isInstancedMesh) return;
+    if (o.name.startsWith('Ice_Spell')) out.meshes++;
+    if (o.name.startsWith('Ice_Spell_Ice_Fir')) out.iced += o.count;
+    if (!o.parent?.name.startsWith('Fir_')) return;
+    for (let i = 0; i < o.count; i++)
+      if (o.instanceMatrix.array[i * 16 + 5] === 0) out.hidden = true;
   });
-  const out = new Set<number>();
-  for (let i = 0; i < shells.count; i++) {
-    const shell = at(shells, i);
-    if (shell.s === 0) continue;
-    const tree = others.find(
-      (o) => Math.abs(o.x - shell.x) < 1e-3 && Math.abs(o.z - shell.z) < 1e-3,
-    );
-    // The level view sinks each spruce 5 cm into the snow.
-    if (tree) out.add(Math.round((shell.y - tree.y - 0.05) * 100));
-  }
-  return [...out];
+  return out;
 }

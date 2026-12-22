@@ -1,140 +1,339 @@
 import * as THREE from 'three';
 import { DT } from '../../core/loop';
 import { t } from '../../i18n';
+import { loadModels, type Kit } from '../../render/kit';
+import { groundHeight, treeMatrix } from '../../render/levelView';
 import { hashNoise } from '../../render/noise';
-import { groundHeight } from '../../render/levelView';
-import type { RuleContext } from '../../rules/rule';
+import type { RuleContext, RuleViewContext } from '../../rules/rule';
 import { heightAt } from '../../world/height';
 import { smoothstep } from '../../world/shared';
-import { FREEZE_TICKS, NEEDLES, type IceSpell } from './logic';
+import { IceChips } from './chips';
+import { frostedFirMaterial, growingIceMaterial, IcedFirs, iceMaterial } from './iceMaterial';
+import {
+  FREEZE_TICKS,
+  NEEDLE_RANGE,
+  NEEDLE_SPEED,
+  NEEDLES,
+  STUN_TICKS,
+  type IceSpell,
+} from './logic';
 
 /** Needles fly at the elf's chest. */
 const NEEDLE_Y = 0.7;
-/** Seconds the ice takes to thaw off a tree when it wakes up again. */
-const THAW = 1.2;
-/** Size of the ice shell over a tree of scale 1 (the kit's spruce). */
-const SHELL_R = 0.95;
-const SHELL_H = 2.7;
+/** Forest models by TreeSpawn.variant: the green spruce and the same one as ice. */
+const VARIANTS = ['A', 'B', 'C'] as const;
+/** The ice reaches the top at this share of the freeze; the needles grow from the other one on. */
+const ICED_AT = 0.85;
+const NEEDLES_FROM = 0.4;
+/** Metres from the trunk where the needles wait to be shot. */
+const LOADED_AT = 0.62;
+/** Metres before the end of its flight where a needle starts to dip into the snow. */
+const DIP = 1.1;
+/** Seconds a needle stays stuck in the snow. */
+const STUCK_TIME = 1.6;
+/** Seconds before the ice falls off that it starts to rattle. */
+const RATTLE = 0.6;
+const TRAIL = 1.1;
 
-export function setupSpellView(ctx: RuleContext, spell: IceSpell, hitNotice: () => boolean): void {
+export interface SpellHits {
+  /** The HUD says a needle hit. */
+  notice: () => boolean;
+  /** Ticks the elf stays frozen to the spot. */
+  held: () => number;
+}
+
+interface Flight {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  flown: number;
+}
+
+export function setupSpellView(ctx: RuleContext, spell: IceSpell, hits: SpellHits): void {
   const view = ctx.view;
   if (!view) return;
-  const trees = spell.trees;
-  const shellGeo = new THREE.ConeGeometry(SHELL_R, SHELL_H, 7, 1, true).translate(
-    0,
-    SHELL_H / 2,
-    0,
-  );
-  const shellMat = new THREE.MeshStandardMaterial({
-    color: 0xbfe9ff,
-    emissive: 0x4fb4ff,
-    emissiveIntensity: 0.5,
-    transparent: true,
-    opacity: 0.55,
-    roughness: 0.15,
-    metalness: 0.1,
-    flatShading: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const ringGeo = new THREE.RingGeometry(0.7, 0.95, 24).rotateX(-Math.PI / 2);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: 0x7fd0ff,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-  });
-  const needleGeo = new THREE.ConeGeometry(0.05, 0.5, 5).rotateZ(-Math.PI / 2);
-  const needleMat = new THREE.MeshStandardMaterial({
-    color: 0xe6f7ff,
-    emissive: 0x7fd0ff,
-    emissiveIntensity: 0.8,
-    roughness: 0.2,
-  });
-  const maxNeedles = Math.max(1, trees.length * NEEDLES);
-  const shells = new THREE.InstancedMesh(shellGeo, shellMat, Math.max(1, trees.length));
-  const rings = new THREE.InstancedMesh(ringGeo, ringMat, Math.max(1, trees.length));
-  const needles = new THREE.InstancedMesh(needleGeo, needleMat, maxNeedles);
-  shells.name = 'Ice_Spell_Shells';
-  rings.name = 'Ice_Spell_Rings';
-  for (const mesh of [shells, rings, needles]) {
-    mesh.frustumCulled = false;
-    view.addToWorld(mesh);
-  }
-  rings.renderOrder = 1;
+  view.addIndicator({ id: 'trukdis-11:hit', text: () => t('hud.needleHit'), visible: hits.notice });
+  let off = false;
   ctx.own(() => {
-    for (const r of [
-      shellGeo,
-      shellMat,
-      ringGeo,
-      ringMat,
-      needleGeo,
-      needleMat,
-      shells,
-      rings,
-      needles,
-    ])
-      r.dispose();
+    off = true;
   });
+  void loadModels(import.meta.env.BASE_URL).then(
+    ({ kit }) => {
+      if (!off) buildSpellView(ctx, view, kit, spell, hits);
+    },
+    () => {
+      // The app reports a failed kit load; the simulation still fires its needles.
+    },
+  );
+}
+
+function buildSpellView(
+  ctx: RuleContext,
+  view: RuleViewContext,
+  kit: Kit,
+  spell: IceSpell,
+  hits: SpellHits,
+): void {
+  const own = <T extends { dispose(): void }>(resource: T): T => {
+    ctx.own(() => {
+      resource.dispose();
+    });
+    return resource;
+  };
+  const count = Math.max(1, spell.trees.length);
+  const ice = own(iceMaterial());
+  const instanced = (asset: string, n: number): THREE.InstancedMesh => {
+    const mesh = own(new THREE.InstancedMesh(kit.instanced(asset).body, ice, n));
+    mesh.name = `Ice_Spell_${asset}`;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    view.addToWorld(mesh);
+    return mesh;
+  };
+  const forest = (prefix: string, material: THREE.Material): IcedFirs[] =>
+    VARIANTS.map((v) => {
+      const firs = own(new IcedFirs(kit.instanced(`${prefix}_${v}`).body, material, count));
+      firs.mesh.name = `Ice_Spell_${prefix}_${v}`;
+      view.addToWorld(firs.mesh);
+      return firs;
+    });
+  const green = forest('Fir', own(frostedFirMaterial()));
+  const iced = forest('Ice_Fir', own(growingIceMaterial()));
+  const needles = instanced('Ice_Needle', count * NEEDLES * 2);
+  const grip = instanced('Ice_Grip', 1);
+
+  const glint = own(iceMaterial());
+  glint.emissive.set(0xbfe9ff);
+  glint.emissiveIntensity = 0.3;
+  const chips = new IceChips(kit.instanced('Ice_Chip').body, glint);
+  chips.mesh.name = 'Ice_Spell_Chips';
+  own(chips.mesh);
+  view.addToWorld(chips.mesh);
+
+  // A trail thins out behind each needle: the cone's wide end is at the needle's middle.
+  const trailGeometry = own(
+    new THREE.ConeGeometry(0.06, 1, 5, 1, true).rotateZ(Math.PI / 2).translate(-0.5, 0, 0),
+  );
+  const trailMaterial = own(
+    new THREE.MeshBasicMaterial({
+      color: 0xd8f3ff,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    }),
+  );
+  const trails = own(new THREE.InstancedMesh(trailGeometry, trailMaterial, count * NEEDLES));
+  trails.name = 'Ice_Spell_Trails';
+  trails.frustumCulled = false;
+  trails.count = 0;
+  view.addToWorld(trails);
+
+  // The rule draws its spruces itself for as long as the spell is on them.
+  const shown = spell.trees.map((tr) => view.hideTree(tr.index));
+  const stood = spell.trees.map((tr) => {
+    const tree = ctx.world.trees[tr.index];
+    return {
+      variant: tree?.variant ?? 0,
+      matrix: tree ? treeMatrix(ctx.world, tree) : new THREE.Matrix4(),
+      scale: tree?.scale ?? 1,
+      ground: groundHeight(ctx.world, tr.x, tr.z),
+    };
+  });
+  const seen = spell.trees.map((tr) => ({ iced: false, volleys: tr.volleys, firedAt: -Infinity }));
+  let flights = new Map<number, Flight>();
+  let stuck: { at: Flight; start: number }[] = [];
+  /** The elf at the last two ticks, to draw his ice where he is drawn. */
+  const elf = { x: ctx.player.x, z: ctx.player.z, prevX: ctx.player.x, prevZ: ctx.player.z };
+  ctx.onTick(() => {
+    elf.prevX = elf.x;
+    elf.prevZ = elf.z;
+    elf.x = ctx.player.x;
+    elf.z = ctx.player.z;
+  }, 'post');
+  let wasHeld = false;
 
   const m = new THREE.Matrix4();
+  const bend = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const s = new THREE.Vector3();
   const p = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
-  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-  /** Sim tick each tree last changed state, for the grow and thaw animations. */
-  const since = trees.map(() => 0);
-  const seen = trees.map((tr) => tr.state);
+  const s = new THREE.Vector3();
+  const e = new THREE.Euler(0, 0, 0, 'YZX');
+  const floorAt = (x: number, z: number): number =>
+    Math.max(groundHeight(ctx.world, x, z), heightAt(ctx.world, x, z));
+  const putNeedle = (f: Flight, pitch: number, roll: number, size: number): void => {
+    if (needles.count >= count * NEEDLES * 2) return;
+    q.setFromEuler(e.set(roll, f.yaw, pitch));
+    needles.setMatrixAt(
+      needles.count++,
+      m.compose(p.set(f.x, f.y, f.z), q, s.set(size, size, size)),
+    );
+  };
 
   view.onFrame((alpha) => {
-    const tick = ctx.clock.tick + alpha;
-    const now = tick * DT;
-    trees.forEach((tr, i) => {
-      if (seen[i] !== tr.state) {
-        seen[i] = tr.state;
-        since[i] = ctx.clock.tick;
+    const now = (ctx.clock.tick + alpha) * DT;
+    const few = view.lowDetail();
+    for (const f of [...green, ...iced]) f.begin();
+    needles.count = 0;
+    trails.count = 0;
+    chips.begin(now);
+    const x = elf.prevX + (elf.x - elf.prevX) * alpha;
+    const z = elf.prevZ + (elf.z - elf.prevZ) * alpha;
+
+    spell.trees.forEach((tr, i) => {
+      const at = stood[i];
+      const was = seen[i];
+      if (!at || !was) return;
+      const freeze =
+        tr.state === 'freezing' ? Math.min(1, 1 - (tr.left - alpha) / FREEZE_TICKS) : 0;
+      const frozen = tr.state === 'frozen';
+      const isIced = frozen || tr.state === 'freezing';
+      if (was.iced && !isIced) {
+        chips.burst({
+          x: tr.x,
+          y: at.ground,
+          z: tr.z,
+          height: 1.4 * at.scale,
+          radius: 0.55 * at.scale,
+          count: few ? 10 : 34,
+          start: now,
+        });
       }
-      const scale = ctx.world.trees[tr.index]?.scale ?? 1;
-      // Many spruces stand up on the wooded terraces: sit the ice where the tree itself stands.
-      const ground = groundHeight(ctx.world, tr.x, tr.z);
-      const age = (tick - (since[i] ?? 0)) * DT;
-      let ice: number;
-      if (tr.state === 'freezing') ice = smoothstep(0, FREEZE_TICKS * DT, age);
-      else if (tr.state === 'frozen') ice = 1;
-      // Thawing after a volley; a tree that never fired has no ice to lose.
-      else ice = tr.volleys > 0 ? 1 - smoothstep(0, THAW, age) : 0;
-      // A quiver while it freezes: the warning to step aside.
-      const quiver = tr.state === 'freezing' ? Math.sin(now * 60 + i) * 0.04 : 0;
-      q.setFromAxisAngle(up, hashNoise(i) * Math.PI);
-      const k = Math.max(0.001, ice) * scale;
-      shells.setMatrixAt(
-        i,
-        ice > 0 ? m.compose(p.set(tr.x + quiver, ground, tr.z), q, s.set(k, k, k)) : hidden,
+      was.iced = isIced;
+      if (tr.volleys !== was.volleys) {
+        was.volleys = tr.volleys;
+        was.firedAt = now;
+        chips.burst({
+          x: tr.x,
+          y: at.ground + 0.3,
+          z: tr.z,
+          height: 0.7,
+          radius: 0.5,
+          count: few ? 4 : 14,
+          start: now,
+        });
+      }
+      if (tr.state === 'calm') {
+        // The spell is off: the forest's own tree again (a second call does nothing).
+        shown[i]?.();
+        return;
+      }
+
+      // It shivers harder and harder, jerks as it fires, and rattles before the ice falls off.
+      const rest = frozen ? (tr.left - alpha) * DT : Infinity;
+      const shiver = freeze > 0 ? 0.02 + 0.05 * freeze : rest < RATTLE ? 0.03 : 0;
+      const since = now - was.firedAt;
+      const kick = since < 0.6 ? Math.exp(-since * 7) * Math.cos(since * 24) : 0;
+      q.setFromEuler(
+        e.set(Math.sin(now * 63 + i) * shiver, 0, Math.cos(now * 51 + i * 2) * shiver),
       );
-      // The resting spell: a faint frosty ring at the foot of each enchanted tree.
-      const pulse = 1 + 0.08 * Math.sin(now * 2 + i);
-      q.identity();
-      rings.setMatrixAt(
-        i,
-        m.compose(p.set(tr.x, ground + 0.02, tr.z), q, s.set(pulse * scale, 1, pulse * scale)),
-      );
+      bend.compose(p.set(0, 0, 0), q, s.set(1 + 0.12 * kick, 1 - 0.16 * kick, 1 + 0.12 * kick));
+      m.multiplyMatrices(at.matrix, bend);
+      const grown = frozen ? 1 : smoothstep(0, ICED_AT, freeze);
+      if (grown < 1) green[at.variant]?.add(m, grown);
+      if (grown > 0) iced[at.variant]?.add(m, grown);
+
+      // The needles grow out of the branches, one of them already following the elf.
+      const load = smoothstep(NEEDLES_FROM, 1, freeze);
+      if (load > 0) {
+        const aim = Math.atan2(z - tr.z, x - tr.x);
+        for (let k = 0; k < NEEDLES; k++) {
+          const a = aim + (k * 2 * Math.PI) / NEEDLES;
+          const d = LOADED_AT * (0.6 + 0.4 * load);
+          const f = {
+            x: tr.x + Math.cos(a) * d,
+            y: 0,
+            z: tr.z + Math.sin(a) * d,
+            yaw: -a,
+            flown: 0,
+          };
+          f.y = at.ground + NEEDLE_Y + Math.sin(now * 70 + k) * 0.015;
+          putNeedle(f, 0, 0, load);
+        }
+      }
+      // Asleep, an enchanted spruce glints now and then.
+      if (tr.state === 'idle' && !few) {
+        for (let k = 0; k < 6; k++) {
+          const twinkle = Math.sin(now * 2.2 + hashNoise(i * 13 + k) * 40);
+          if (twinkle < 0.55) continue;
+          const up = 0.15 + k * 0.17;
+          const a = hashNoise(i * 31 + k) * Math.PI * 2;
+          const d = 0.66 * at.scale * (1.08 - up);
+          p.set(tr.x + Math.cos(a) * d, at.ground + up * 1.35 * at.scale, tr.z + Math.sin(a) * d);
+          chips.add(p, (twinkle - 0.55) * 1.5, now * 2 + k);
+        }
+      }
     });
-    shells.instanceMatrix.needsUpdate = true;
-    rings.instanceMatrix.needsUpdate = true;
 
-    for (let i = 0; i < maxNeedles; i++) {
-      const n = spell.needles[i];
-      if (!n) {
-        needles.setMatrixAt(i, hidden);
-        continue;
+    const flying = new Map<number, Flight>();
+    for (const n of spell.needles) {
+      const back = (1 - alpha) * NEEDLE_SPEED * DT;
+      // It leaves from where it waited, so it never jumps back into the tree.
+      const flown = Math.max(LOADED_AT, n.flown - back);
+      const f: Flight = {
+        x: n.fromX + n.dx * flown,
+        y: 0,
+        z: n.fromZ + n.dz * flown,
+        yaw: -Math.atan2(n.dz, n.dx),
+        flown,
+      };
+      const dip = smoothstep(NEEDLE_RANGE - DIP, NEEDLE_RANGE, flown);
+      f.y = floorAt(f.x, f.z) + NEEDLE_Y - (NEEDLE_Y - 0.16) * dip;
+      flying.set(n.id, f);
+      putNeedle(f, -0.8 * dip, now * 14 + n.id, 1);
+      const length = Math.min(TRAIL, flown - LOADED_AT) * (1 - dip);
+      if (!few && length > 0.05) {
+        q.setFromEuler(e.set(0, f.yaw, 0));
+        trails.setMatrixAt(
+          trails.count++,
+          m.compose(p.set(f.x, f.y, f.z), q, s.set(length + 0.2, 1, 1)),
+        );
       }
-      const ground = heightAt(ctx.world, n.x, n.z);
-      q.setFromAxisAngle(up, -Math.atan2(n.dz, n.dx));
-      needles.setMatrixAt(i, m.compose(p.set(n.x, ground + NEEDLE_Y, n.z), q, s.set(1, 1, 1)));
     }
-    needles.instanceMatrix.needsUpdate = true;
-  });
+    // Needles that are gone: at the end of their way they stick in the snow, else they shatter.
+    for (const [id, f] of flights) {
+      if (flying.has(id)) continue;
+      if (f.flown > NEEDLE_RANGE - 0.4) {
+        f.y = floorAt(f.x, f.z) + 0.16;
+        stuck.push({ at: f, start: now });
+      } else {
+        chips.burst({ ...f, height: 0.1, radius: 0.05, count: few ? 3 : 8, start: now });
+      }
+    }
+    flights = flying;
+    stuck = stuck.filter((n) => now - n.start < STUCK_TIME);
+    for (const n of stuck) {
+      putNeedle(n.at, -0.8, 0, 1 - smoothstep(STUCK_TIME * 0.6, STUCK_TIME, now - n.start));
+    }
 
-  view.addIndicator({ id: 'trukdis-11:hit', text: () => t('hud.needleHit'), visible: hitNotice });
+    const held = hits.held();
+    grip.count = 0;
+    if (held > 0) {
+      const age = (STUN_TICKS - held + alpha) * DT;
+      const left = (held - alpha) * DT;
+      const size = smoothstep(0, 0.12, age);
+      const rattle = left < 0.25 ? Math.sin(now * 80) * 0.02 : 0;
+      grip.count = 1;
+      grip.setMatrixAt(
+        0,
+        m.compose(p.set(x + rattle, ctx.player.y, z), q.identity(), s.set(size, size, size)),
+      );
+    } else if (wasHeld) {
+      chips.burst({
+        x,
+        y: ctx.player.y,
+        z,
+        height: 0.6,
+        radius: 0.3,
+        count: few ? 6 : 18,
+        start: now,
+      });
+    }
+    wasHeld = held > 0;
+
+    for (const f of [...green, ...iced]) f.end();
+    chips.end();
+    for (const mesh of [needles, trails, grip]) mesh.instanceMatrix.needsUpdate = true;
+  });
 }
