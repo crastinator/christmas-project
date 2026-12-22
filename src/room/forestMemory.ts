@@ -7,26 +7,13 @@ import { isMesh, type Kit } from '../render/kit';
 import type { MemoryPlace, MemoryRoom, MemoryStage } from './memoryStage';
 import type { OldGlobe } from './oldGlobe';
 import { guidingStar, pastStars, type GuidingStar } from './pastLook';
-import {
-  greenChild,
-  iceMountain,
-  pastNight,
-  PastSnow,
-  placed,
-  village,
-  yellowLand,
-} from './pastScene';
+import { greenChild, iceMountain, pastNight, PastSnow, yellowLand } from './pastScene';
+import { addValley, STAR, VILLAGE } from './valley';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 
-/** The past, in its own coordinates: the child at the origin looks along -z. */
-const STAR = new THREE.Vector3(16, 10.5, -50);
-const VALLEY_Y = -8.5;
-const VILLAGE = new THREE.Vector3(12.5, VALLEY_Y, -43);
 /** Radius of the patch of valley the star lights; it ends well short of the ledge. */
 const LIGHT_POOL = 11;
-/** The snow no starlight falls on. */
-const VALLEY_DARK = 0x59606e;
 /** Where Santa stands at the window; the reflection is as far behind the glass as he is before it. */
 const SANTA = new THREE.Vector3(0.58, 0.12, -1.35);
 const GLASS_Z = -2.38;
@@ -164,42 +151,7 @@ export class ForestMemory implements MemoryStage {
   /** The Ice Mountain round the ledge, and far below it the valley with the village. */
   private buildLand(kit: Kit, rng: ReturnType<typeof createRng>): void {
     const land = iceMountain(kit);
-    const valley = new THREE.Mesh(
-      new THREE.PlaneGeometry(170, 70, 30, 14),
-      new THREE.MeshStandardMaterial({ color: VALLEY_DARK, flatShading: true, roughness: 0.9 }),
-    );
-    const pos = valley.geometry.getAttribute('position');
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, rng.range(-0.35, 0.15));
-    valley.rotation.x = -Math.PI / 2;
-    valley.position.set(0, VALLEY_Y, -36);
-    land.add(valley);
-    for (const [x, z, r, h] of [
-      [-20, -54, 17, 9],
-      [34, -56, 18, 8],
-      [2, -60, 15, 6],
-    ] as const) {
-      const hill = new THREE.Mesh(
-        new THREE.ConeGeometry(r, h, 8),
-        new THREE.MeshStandardMaterial({ color: VALLEY_DARK, flatShading: true }),
-      );
-      hill.position.set(x, VALLEY_Y + h / 2 - 0.6, z);
-      land.add(hill);
-    }
-    land.add(village(kit, VILLAGE.x, VALLEY_Y - 0.1, VILLAGE.z));
-    for (let i = 0; i < 26; i++) {
-      const a = rng.range(0, Math.PI * 2);
-      const r = rng.range(9, 19);
-      land.add(
-        placed(
-          kit,
-          rng.next() < 0.5 ? 'Fir_A' : 'Fir_B',
-          VILLAGE.x + Math.cos(a) * r,
-          VALLEY_Y - 0.2,
-          VILLAGE.z + Math.sin(a) * r * 0.6,
-          rng.range(0.8, 1.4),
-        ),
-      );
-    }
+    addValley(kit, land, rng);
     yellowLand(kit, land);
     this.past.add(land);
   }

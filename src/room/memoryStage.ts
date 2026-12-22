@@ -8,7 +8,16 @@ import { MEMORY_III } from '../cutscene/memoryBridges';
 import { MEMORY_I } from '../cutscene/memoryForest';
 import { MEMORY_II } from '../cutscene/memoryLakes';
 import { LakesMemory } from './lakesMemory';
+import { FINALE as FINALE_SCENE } from '../cutscene/finale';
+import { FinaleStage } from './finaleStage';
 import type { OldGlobe } from './oldGlobe';
+
+/** The star's place outside the study's window, and the clock that waits for it. */
+export interface StudyNight {
+  readonly starPlace: THREE.Vector3;
+  /** `star` 0 = only its outline .. 1 = whole; `hour` 20..24. The room restores both afterwards. */
+  show(star: number, hour: number): void;
+}
 
 /** What a memory plays with in the study. It must leave all of it as it was. */
 export interface MemoryRoom {
@@ -18,6 +27,7 @@ export interface MemoryRoom {
   oldGlobe: OldGlobe;
   /** prefers-reduced-motion: the cameras stand still (src/cutscene/timeline.ts). */
   reducedMotion: boolean;
+  night: StudyNight;
 }
 
 /** A scene drawn instead of the room, in coordinates of its own. */
@@ -62,4 +72,11 @@ export const BRIDGES: Memory = {
   title: 'memory.bridges.title',
   cutscene: MEMORY_III,
   stage: (room) => new BridgesMemory(room),
+};
+
+/** Memory IV and the end of the story in one scene. */
+export const FINALE: Memory = {
+  title: 'memory.cave.title',
+  cutscene: FINALE_SCENE,
+  stage: (room) => new FinaleStage(room),
 };

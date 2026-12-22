@@ -24,6 +24,8 @@ export interface TestApi {
   pulsingGlobes(): number[];
   /** Menu room camera position. */
   roomCamera(): { x: number; y: number; z: number };
+  /** How whole the star outside the window is, 0..1, and the hour on the room clock. */
+  roomNight(): { star: number; hour: number };
   /** Menu room toy state, null until the room has loaded. */
   roomToys(): {
     fireOn: boolean;

@@ -12,6 +12,17 @@ const MEMORY_WIND = 0.3;
 const STUDY_BOX = 0.5;
 /** The gust that takes the letter. */
 const MEMORY_GUST = 0.6;
+/** The wind once Santa has come. */
+const SHELTERED_WIND = 0.1;
+
+type FinaleCue =
+  | 'sleighPast'
+  | 'lanternOut'
+  | 'shardsJoin'
+  | 'starWhole'
+  | 'midnight'
+  | 'sleighLands'
+  | 'tuneWhole';
 
 /** The room mix is presentation-only and only starts after a trusted player gesture. */
 export class MenuSound {
@@ -31,6 +42,7 @@ export class MenuSound {
   private readonly studyBox: Howl;
   private readonly drawerOpen: Howl;
   private readonly drawerShut: Howl;
+  private readonly finale: Record<FinaleCue, Howl>;
   /** In a memory the study's fire and music are gone. */
   private hushed = false;
   private windOn = false;
@@ -80,6 +92,15 @@ export class MenuSound {
     this.studyBox = sound('memory-study', STUDY_BOX);
     this.drawerOpen = sound('drawer-open', 0.4);
     this.drawerShut = sound('drawer-shut', 0.4);
+    this.finale = {
+      sleighPast: sound('sleigh-past', 0.4),
+      lanternOut: this.effects['fire-off'],
+      shardsJoin: sound('shards-fly', 0.45),
+      starWhole: sound('star-whole', 0.6),
+      midnight: sound('midnight', 0.55),
+      sleighLands: sound('sleigh-lands', 0.5),
+      tuneWhole: sound('memory-tune', 0.65),
+    };
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
       this.startLoop(this.music, this.musicGain);
@@ -208,6 +229,19 @@ export class MenuSound {
       case 'tick':
         this.play(this.tick);
         break;
+      case 'tuneWhole':
+        if (this.memoryWind.playing()) {
+          this.memoryWind.fade(this.memoryWind.volume(), SHELTERED_WIND, 2500);
+        }
+        this.play(this.finale[cue]);
+        break;
+      case 'home':
+        // The tune rings on in the study; only the wind stays on the mountain.
+        this.windOn = false;
+        if (this.memoryWind.state() === 'loaded') this.memoryWind.stop();
+        break;
+      default:
+        this.play(this.finale[cue]);
     }
   }
 
@@ -230,6 +264,7 @@ export class MenuSound {
       this.studyBox,
       this.drawerOpen,
       this.drawerShut,
+      ...Object.values(this.finale),
     ];
   }
 

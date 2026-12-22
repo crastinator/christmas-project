@@ -17,7 +17,7 @@ užnešk žariją keliu aplink kalną iki didžiojo žibinto ir užeik į Grinč
 mygtuku „Praleisti“ arba Esc). Matytas scenas galima peržiūrėti meniu skiltyje „Istorija“.
 Pirmą kartą įveikus kiekvieną iš pirmųjų trijų gaublių, kat-scena parodo prisiminimą iš laikų prieš
 50 metų.
-Ketvirto gaublio prisiminimas ir finalas – dar kuriami.
+Įveikus Grinčo olą, finalas užbaigia istoriją: žvaigždė vėl susideda, o Grinčas pasirodo visas.
 
 ## Paleidimas
 

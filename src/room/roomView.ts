@@ -155,6 +155,8 @@ export class RoomView {
   } | null = null;
   private starFill: THREE.Mesh | null = null;
   private hour = CLOCK_START_HOUR;
+  /** What `updateStar` last showed; `starGlow` is the saved progress. */
+  private starShown = 0;
   private starGlow = 0;
   private kitRef: Kit | null = null;
   private elfModel: ElfModel | null = null;
@@ -457,6 +459,13 @@ export class RoomView {
       elf: this.elfModel,
       oldGlobe: this.oldGlobe,
       reducedMotion,
+      night: {
+        starPlace: STAR_PLACE,
+        show: (star, hour) => {
+          this.updateStar(star);
+          this.setClock(hour);
+        },
+      },
     });
     // A cut to another place must not stall on its shaders.
     for (const place of this.memory.places) this.postFx.compile(place.scene, this.camera);
@@ -474,6 +483,9 @@ export class RoomView {
   endMemory(glide: boolean): void {
     this.memory?.dispose();
     this.memory = null;
+    // The finale moves the star and the clock; both go back to the saved progress.
+    this.updateStar(this.starGlow);
+    this.setClock(clockHour(this.starGlow * GLOBES.length));
     const from = this.cutsceneCamera;
     this.cutsceneCamera = null;
     this.glide = glide && from ? { from, t: 0, duration: RETURN_GLIDE } : null;
@@ -737,6 +749,11 @@ export class RoomView {
     this.camera.setViewOffset(v.fullWidth, size.y, v.offsetX, 0, size.x, size.y);
   }
 
+  /** The star outside the window and the clock as they are shown now, for tests. */
+  nightShown(): { star: number; hour: number } {
+    return { star: this.starShown, hour: this.hour };
+  }
+
   /** Camera position, for tests. */
   cameraPosition(): { x: number; y: number; z: number } {
     const p = this.camera.position;
@@ -913,6 +930,7 @@ export class RoomView {
   }
 
   private updateStar(glow: number): void {
+    this.starShown = glow;
     const fill = this.starFill;
     if (!fill) return;
     fill.visible = glow > 0;

@@ -1,11 +1,16 @@
-"""Build the memories' own sounds: the music box and the foley (Python 3 + ffmpeg)."""
+"""
+Build the memories' own sounds: the music box and the foley; and the finale's, with the tune
+played to its end at last (Python 3 + ffmpeg).
+"""
 
-from math import pi, sin
+from math import exp, pi, sin
 from pathlib import Path
+from random import Random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room import TAU, buffer, noise, save, tone, wood_crackle  # noqa: E402
+from globe1 import jingle, midi  # noqa: E402
+from room import TAU, buffer, mix, noise, save, tone, wood_crackle  # noqa: E402
 
 
 def memory_box():
@@ -80,8 +85,89 @@ def memory_study():
     return piece
 
 
+def sleigh_bells(piece, start, length, gain, seed):
+    """Harness bells at a trot, two shakes a stride; `gain` is a function of 0..1 through them."""
+    for i in range(int(length / 0.19)):
+        level = gain(i * 0.19 / length) * (1 if i % 2 == 0 else 0.6)
+        jingle(piece, start + i * 0.19, seed + i, 0.5 * level)
+        # The bells' own note under the jingle.
+        tone(piece, start + i * 0.19, 2093 * (1 + 0.003 * (i % 3)), 0.07 * level, 0.12, 0.4)
+
+
+def strike(piece, when, gain):
+    """A tall clock's bell: a hum below, a bright edge that goes first."""
+    for ratio, level, decay in [(0.5, 0.35, 1.5), (1, 0.6, 1.1), (1.19, 0.26, 0.8), (1.5, 0.16, 0.6),
+                                (2, 0.3, 0.45), (2.74, 0.12, 0.2), (4.07, 0.06, 0.08)]:
+        tone(piece, when, 261.6 * ratio, gain * level, decay, 3.4)
+    noise(piece, when, 0.03, round(when * 1000), (700, 3600), lambda t: 0.3 * gain * exp(-t / 0.006))
+
+
+def finale():
+    """The finale's own sounds (src/cutscene/finale.ts)."""
+    past = buffer(5.0)
+    sleigh_bells(past, 0, 4.6, lambda k: sin(pi * k) ** 1.5, 401)
+    yield 'sleigh-past', past
+
+    lands = buffer(6.4)
+    sleigh_bells(lands, 0, 4.9, lambda k: 0.15 + 0.85 * k ** 1.4, 450)
+    # The runners on the snow, and the bells coming to rest.
+    noise(lands, 4.0, 1.3, 403, (200, 2600), lambda t: 0.7 * sin(pi * t / 1.3) ** 2)
+    sleigh_bells(lands, 5.0, 0.8, lambda k: 0.5 * (1 - k), 480)
+    yield 'sleigh-lands', lands
+
+    star = buffer(5.0)
+    # The shattering turned about: the splinters gather first, then the chord, and no thump.
+    rng = Random(1224)
+    for i, note in enumerate([48, 60, 67, 72, 76, 79, 84, 88]):
+        hz = midi(note)
+        when = 0.02 + 0.028 * i
+        for ratio, level, decay in [(1, 0.24, 1.5), (1.003, 0.12, 1.4), (2.01, 0.08, 0.5), (4.1, 0.03, 0.12)]:
+            tone(star, when, hz * ratio, level, decay, 4.6)
+    for _ in range(30):
+        tone(star, 0.05 + rng.random() * 1.6, rng.choice([1047, 1319, 1568, 2093, 2637, 3136]),
+             0.045, rng.uniform(0.1, 0.4), 1.2)
+    yield 'star-whole', star
+
+    # Twelve, the first ones in the study; on the mountain they are far below, and fade.
+    midnight = buffer(16.4)
+    for k in range(12):
+        strike(midnight, k * 1.15, 0.85 if k < 4 else max(0.1, 0.42 - 0.05 * (k - 4)))
+    yield 'midnight', midnight
+
+    yield 'memory-tune', memory_tune()
+
+
+def memory_tune():
+    """
+    The tune the child never heard the end of. The same five notes, then the ones that were missing,
+    with a second voice, a bass and a soft bowed chord joining one after another; the last note falls
+    as the camera leaves the table.
+    """
+    step = 0.62
+    piece = buffer(19.5)
+    melody = [(0, 76), (1, 79), (2, 81), (4, 79), (6, 74), (8, 76), (10, 72), (12, 74), (13, 76),
+              (14, 77), (16, 76), (18, 74), (20, 71), (22, 74), (24, 72)]
+    second = [(8, 67), (10, 64), (12, 65), (14, 69), (16, 67), (18, 65), (20, 62), (22, 65), (24, 64), (24, 67)]
+    bass = [(0, 60), (4, 57), (8, 60), (12, 53), (16, 55), (20, 55), (24, 48), (24, 60)]
+    slow = lambda beat: beat * step + max(0, beat - 18) * 0.09  # noqa: E731
+    for notes, volume, sustain in [(melody, 0.42, 1.0), (second, 0.2, 0.9), (bass, 0.22, 1.2)]:
+        for beat, note in notes:
+            last = 1.9 if beat == 24 else 1
+            for ratio, level, decay in [(1, 1, 0.75), (1.003, 0.35, 0.7), (2.01, 0.24, 0.24), (4.11, 0.07, 0.07)]:
+                tone(piece, slow(beat), midi(note) * ratio, volume * level, decay * sustain * last, 3.6)
+    for beat, length, chord in [(8, 4, (48, 55, 64)), (12, 4, (53, 57, 65)), (16, 4, (48, 55, 64)),
+                                (20, 4, (55, 59, 65)), (24, 5, (48, 55, 64, 67))]:
+        span = slow(beat + length) - slow(beat) + 0.7
+        for note in chord:
+            hz = midi(note)
+            mix(piece, slow(beat), span, lambda t, hz=hz, span=span: 0.055 * sin(pi * t / span) ** 0.8
+                * (sin(TAU * hz * t) + 0.35 * sin(TAU * hz * 2.003 * t) + 0.5 * sin(TAU * hz * 1.004 * t)))
+    return piece
+
+
 if __name__ == '__main__':
     save('memory-box', memory_box())
-    for name, sound in lakes_sounds():
-        save(name, sound)
+    for sounds in (lakes_sounds(), finale()):
+        for name, sound in sounds:
+            save(name, sound)
     save('memory-study', memory_study())

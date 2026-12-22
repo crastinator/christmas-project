@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 const GLOBES = ['forest', 'lakes', 'bridges', 'cave'];
-const TITLES = ['Prisiminimas I ·', 'Prisiminimas II ·', 'Prisiminimas III ·'];
+const TITLES = ['Prisiminimas I ·', 'Prisiminimas II ·', 'Prisiminimas III ·', 'Finalas ·'];
 
 /** Opens the menu with the first `globe` globes done, without waiting for the room to load. */
 export async function openMenu(page: Page, globe = 1): Promise<void> {

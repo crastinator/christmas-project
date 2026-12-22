@@ -18,7 +18,7 @@ import { shotPositions, type MemoryCue } from './cutscene/memory';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
-import { BRIDGES, FOREST, LAKES, type Memory } from './room/memoryStage';
+import { BRIDGES, FINALE, FOREST, LAKES, type Memory } from './room/memoryStage';
 import { breakBlock, solveAll, solveGoal, useAt } from './debug/autoplay';
 import { debugEnabled, installTestApi } from './debug/testApi';
 import { DISRUPTIONS } from './disruptions';
@@ -71,7 +71,7 @@ const SKIP_GRACE = 0.6;
 /**
  * The memory after each globe, in play order (docs/ISTORIJA.md "Kat-scenos").
  */
-const MEMORIES: readonly Memory[] = [FOREST, LAKES, BRIDGES];
+const MEMORIES: readonly Memory[] = [FOREST, LAKES, BRIDGES, FINALE];
 
 function readSeed(params: URLSearchParams): number {
   const raw = params.get('seed');
@@ -607,7 +607,11 @@ function boot(app: HTMLElement): void {
       view.beginLanding();
     }
     if (next === 'TransitionOut') roomSound.returnToRoom();
-    if (next === 'Sill') room.celebrate(runGlobe, save.completed.length * 3, reducedMotion);
+    if (next === 'Sill') {
+      // The last three shards fly out, but the star becomes whole only in the finale.
+      const kept = firstFinish && MEMORIES[runGlobe] === FINALE ? 3 : 0;
+      room.celebrate(runGlobe, save.completed.length * 3 - kept, reducedMotion);
+    }
     if (next === 'Memory') {
       const scene = MEMORIES[memoryReplay ?? runGlobe];
       if (scene) startMemory(scene);
@@ -790,6 +794,7 @@ function boot(app: HTMLElement): void {
       },
       pulsingGlobes: () => room.globes.flatMap((globe, i) => (globe.isPulsing ? [i] : [])),
       roomCamera: () => room.cameraPosition(),
+      roomNight: () => room.nightShown(),
       roomToys: () => room.toyState(),
       toyScreenPos: (toy) => {
         const rect = canvas.getBoundingClientRect();

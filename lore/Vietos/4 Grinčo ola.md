@@ -5,7 +5,8 @@ pasirodyti visi atrakinti prakeiksmai.
 
 - **Muzika:** žemi pučiamieji.
 - **Šukės:** 3 – paskutinės.
-- **Finalas:** Grinčas pasirodo visas; žvaigždė vėl įsižiebia.
+- **Finalas:** prie olos žiočių Grinčas pasirodo visas, žvaigždė vėl įsižiebia, o prie seno Kūčių
+  stalo lauke pagaliau užimtos abi kėdės (žr. [Paslaptis](<../Paslaptis%20(50%20met%C5%B3).md>)).
 
 ## Kalnas
 

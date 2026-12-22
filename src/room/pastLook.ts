@@ -16,9 +16,9 @@ const YELLOWED = 0.82;
 
 const SKY_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform vec3 top;
+  uniform vec3 horizon;
   void main() {
-    vec3 top = vec3(0.028, 0.019, 0.011);
-    vec3 horizon = vec3(0.21, 0.14, 0.072);
     gl_FragColor = vec4(mix(horizon, top, smoothstep(0.32, 0.8, vUv.y)), 1.0);
   }
 `;
@@ -51,22 +51,41 @@ const BEAM_FRAG = /* glsl */ `
 `;
 const POOL_FRAG = /* glsl */ `
   varying vec2 vUv;
+  uniform float uGround;
   void main() {
     float d = length(vUv - 0.5) * 2.0;
-    float a = 0.42 * (1.0 - smoothstep(0.7, 1.0, d));
+    float a = 0.42 * (1.0 - smoothstep(0.7, 1.0, d)) * uGround;
     gl_FragColor = vec4(vec3(1.0, 0.83, 0.52) * a, a);
   }
 `;
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+function skyMaterial(top: number[], horizon: number[]): THREE.ShaderMaterial {
+  const uniforms = {
+    top: { value: new THREE.Vector3().fromArray(top) },
+    horizon: { value: new THREE.Vector3().fromArray(horizon) },
+  };
+  return new THREE.ShaderMaterial({
+    vertexShader: UV_VERT,
+    fragmentShader: SKY_FRAG,
+    uniforms,
+    depthWrite: false,
+  });
+}
+
+/** Tonight's blue sky, all round: the finale's cameras look every way. */
+export function nightSky(): THREE.Mesh {
+  const material = skyMaterial([0.01, 0.016, 0.05], [0.075, 0.1, 0.21]);
+  material.side = THREE.BackSide;
+  return new THREE.Mesh(new THREE.SphereGeometry(118, 24, 16), material);
+}
 
 /** The brown night far behind everything. */
 export function pastSky(): THREE.Mesh {
   const sky = new THREE.Mesh(
     new THREE.PlaneGeometry(220, 84),
-    new THREE.ShaderMaterial({
-      vertexShader: UV_VERT,
-      fragmentShader: SKY_FRAG,
-      depthWrite: false,
-    }),
+    skyMaterial([0.028, 0.019, 0.011], [0.21, 0.14, 0.072]),
   );
   sky.position.set(0, 4, -66);
   return sky;
@@ -95,6 +114,8 @@ export function pastStars(rng: Rng): THREE.Points {
 export interface GuidingStar {
   root: THREE.Group;
   shimmer(t: number): void;
+  /** Turns the beam elsewhere; `ground` 0..1 dims the patch it lights where it falls on nothing flat. */
+  aim(at: THREE.Vector3, radius: number, ground?: number): void;
 }
 
 /** The Guiding Star whole at `place`, its beam, and the patch of ground round `at` it reaches. */
@@ -127,37 +148,42 @@ export function guidingStar(
   star.add(glow, core);
   star.position.copy(place);
 
-  const down = at.clone().sub(place);
+  const uniforms = { uGround: { value: 1 } };
+  const lit = (vertexShader: string, fragmentShader: string): THREE.ShaderMaterial =>
+    new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  const length = place.distanceTo(at);
   const beam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, radius * 0.86, down.length(), 40, 1, true),
-    new THREE.ShaderMaterial({
-      vertexShader: BEAM_VERT,
-      fragmentShader: BEAM_FRAG,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    new THREE.CylinderGeometry(0.3, radius * 0.86, length, 40, 1, true),
+    lit(BEAM_VERT, BEAM_FRAG),
   );
-  beam.position.copy(place).addScaledVector(down, 0.5);
-  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), down.clone().negate().normalize());
-  const pool = new THREE.Mesh(
-    new THREE.CircleGeometry(radius, 40),
-    new THREE.ShaderMaterial({
-      vertexShader: UV_VERT,
-      fragmentShader: POOL_FRAG,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
-  );
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(radius, 40), lit(UV_VERT, POOL_FRAG));
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(at.x, at.y + 0.4, at.z);
   const warm = new THREE.PointLight(0xffd58c, light, 22, 1.6);
-  warm.position.set(at.x, at.y + 10, at.z + 4);
+  const down = new THREE.Vector3();
+  const aim: GuidingStar['aim'] = (to, wide, ground = 1) => {
+    down.copy(to).sub(place);
+    beam.position.copy(place).addScaledVector(down, 0.5);
+    beam.scale.set(wide / radius, down.length() / length, wide / radius);
+    beam.quaternion.setFromUnitVectors(UP, down.negate().normalize());
+    pool.position.set(to.x, to.y + 0.4, to.z);
+    pool.scale.setScalar(wide / radius);
+    warm.position.set(to.x, to.y + 10, to.z + 4);
+    warm.intensity = light * ground;
+    uniforms.uGround.value = ground;
+  };
+  aim(at, radius);
   const root = new THREE.Group();
   root.add(star, beam, pool, warm);
   return {
     root,
+    aim,
     shimmer(t) {
       glow.scale.setScalar(9 * (1 + Math.sin(t * 1.9) * 0.05));
       star.rotation.z = Math.sin(t * 0.4) * 0.03;

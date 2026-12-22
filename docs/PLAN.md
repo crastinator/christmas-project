@@ -130,8 +130,8 @@ Kiekvienas atliktas tikslas atveria vieną žvaigždės šukę: 4 gaubliai × 3 
   kiekvieną.
 
 Dabartinė (12-11) versija: žaidžiami visi keturi gaubliai, ola – aukštas Ledinis kalnas su atskira
-Grinčo sale (olos prisiminimas ir finalas dar kuriami:
-įveikus olą, iš palangės grįžtama tiesiai į kambarį). „Žaisti“ veda į pirmą neįveiktą,
+Grinčo sale. Pirmą kartą įveikus olą, rodomas finalas (12-22, `src/cutscene/finale.ts`).
+„Žaisti“ veda į pirmą neįveiktą,
 įveiktus galima žaisti iš naujo. Prakeiksmai gaubliuose (riba 3 / 4 / 5 / 6):
 
 | Gaublys         | Prakeiksmai                                                                |
@@ -259,7 +259,7 @@ apima `await RAPIER.init()` ir išteklių įkėlimą su progreso juosta. Įgyven
 `Playing` (`src/app/state.ts`). **12-04:** `Playing ⇄ Paused`, `Playing | Paused → TransitionOut`
 (išskridimas – įskridimo kelias atgal), `TransitionOut → Sill` (3 šukės išskrenda pro langą į
 žvaigždės vietą, žvaigždė prisipildo n/12, laikrodis pasistumia valanda, prie gaublio sušvinta
-šukė) `→ Memory` (prisiminimo kat-scena `src/cutscene/memory*.ts`,
+šukė) `→ Memory` (prisiminimo kat-scena `src/cutscene/memory*.ts`, finalas `finale.ts`,
 `src/room/memoryStage.ts`) `→ Menu`. Išėjus per pauzę –
 `TransitionOut → Menu` be išsaugojimo. `BlessingPick`, `Ending`, `Credits` – vėliau. Kiekvienas
 įskridimas po pirmo kuria naują simuliaciją (naujas miškas, jei nėra `?seed=`).

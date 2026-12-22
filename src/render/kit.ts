@@ -526,6 +526,17 @@ function mergeSkinnedParts(scene: THREE.Object3D): void {
   }
 }
 
+/** Hangs `o` on a hinge at `at` (its parent's space) without moving it; returns the hinge to turn. */
+export function hingeAt(o: THREE.Object3D, at: THREE.Vector3): THREE.Group {
+  const hinge = new THREE.Group();
+  hinge.name = `${o.name}_hinge`;
+  hinge.position.copy(at);
+  o.parent?.add(hinge);
+  hinge.add(o);
+  o.position.sub(at);
+  return hinge;
+}
+
 /**
  * Puts a kept node (a finger, the reindeer's head) on a hinge at the base of its geometry and
  * returns the hinge to rotate. Mesh quantization moves a node's origin to the middle of its
@@ -546,8 +557,7 @@ export function hingeAtBase(o: THREE.Object3D): THREE.Group {
       pts.push(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(toParent));
     }
   });
-  const hinge = new THREE.Group();
-  hinge.name = `${o.name}_hinge`;
+  const at = new THREE.Vector3();
   if (pts.length > 0) {
     let lo = Infinity;
     let hi = -Infinity;
@@ -557,11 +567,8 @@ export function hingeAtBase(o: THREE.Object3D): THREE.Group {
     }
     // The base: the lowest few percent of the vertices, averaged.
     const base = pts.filter((p) => p.y <= lo + (hi - lo) * 0.06);
-    for (const p of base) hinge.position.add(p);
-    hinge.position.divideScalar(base.length);
+    for (const p of base) at.add(p);
+    at.divideScalar(base.length);
   }
-  parent?.add(hinge);
-  hinge.add(o);
-  o.position.sub(hinge.position);
-  return hinge;
+  return hingeAt(o, at);
 }

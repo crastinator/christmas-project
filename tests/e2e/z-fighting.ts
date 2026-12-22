@@ -52,7 +52,7 @@ export async function expectMemoryWithoutZFighting(
   { past, study }: { past: readonly number[]; study: readonly number[] },
 ): Promise<void> {
   await openMemory(page, globe);
-  for (const time of [...past, ...study]) {
+  for (const time of [...past, ...study].sort((a, b) => a - b)) {
     await page.evaluate((t) => {
       window.__game?.seekMemory(t);
     }, time);
