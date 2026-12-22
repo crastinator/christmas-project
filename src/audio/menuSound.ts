@@ -76,10 +76,13 @@ export class MenuSound {
     this.drawerShut = sound('drawer-shut', 0.4);
     Howler.volume(volumePercent / 100);
     this.music.on('load', () => {
-      this.startLoop(this.music, this.musicLevel);
+      this.startLoop(this.music, this.musicGain);
     });
     this.fire.on('load', () => {
       this.startLoop(this.fire, this.fireGain);
+    });
+    this.memoryWind.on('load', () => {
+      if (this.windOn) this.startLoop(this.memoryWind, MEMORY_WIND);
     });
   }
 
@@ -127,6 +130,13 @@ export class MenuSound {
     // Each globe's shards land a step higher.
     const rate = cue === 'globeHit' ? 0.9 + (this.globeHits++ % 4) * 0.08 : 1;
     if (sound) this.play(sound, rate);
+  }
+
+  /** Skipped: what it was in the middle of must not ring on over the room. */
+  silencePrologue(): void {
+    for (const sound of Object.values(this.prologueCues)) {
+      if (sound.state() === 'loaded') sound.stop();
+    }
   }
 
   /** The music box back at its room volume (a replayed prologue that ends in the room). */
@@ -247,7 +257,12 @@ export class MenuSound {
 
   stopAll(): void {
     this.finishFlyIn();
+    this.silencePrologue();
     if (this.globe.state() === 'loaded') this.globe.stop();
+  }
+
+  private get musicGain(): number {
+    return this.hushed ? 0 : this.musicLevel;
   }
 
   private get fireGain(): number {
@@ -260,7 +275,7 @@ export class MenuSound {
   }
 
   private startRoom(): void {
-    this.startLoop(this.music, this.hushed ? 0 : this.musicLevel);
+    this.startLoop(this.music, this.musicGain);
     this.startLoop(this.fire, this.fireGain);
     if (this.windOn) this.startLoop(this.memoryWind, MEMORY_WIND);
   }
