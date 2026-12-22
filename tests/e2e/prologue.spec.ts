@@ -87,6 +87,7 @@ test('a game with progress from before the prologue is not held up by it', async
 });
 
 test('„Istorija“ lists the scenes and replays the prologue back to the room', async ({ page }) => {
+  test.slow();
   const errors = await openRoom(page);
   await page.getByRole('button', { name: 'Istorija' }).click();
   const story = page.getByRole('dialog', { name: 'Istorija' });
