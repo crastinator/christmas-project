@@ -34,6 +34,8 @@ Globe 4, the Grinch's cave on the Ice Mountain:
   Ice_Crystals (glowing), Stalagmite, Grinch_Bed, Grinch_Trunk (full of unanswered letters)
 The memory cutscenes:
   Memory_Ledge, Grinch_Child (+ Child_Arm: points up from the shoulder), Santa
+  Santa_Arm (points up from its origin at the shoulder, thumb towards -x),
+  Desk_Drawer (+ Desk_Drawer_Back: stays in the desk while the drawer slides out)
 """
 
 import math
@@ -1564,6 +1566,39 @@ def memory_props():
     asset(lp.join("Santa", santa))
 
 
+def desk_props():
+    """Santa at his desk in the memories: his arm, and the drawer of the study's desk."""
+    arm = [
+        lp.ico("SA_shoulder", "berryDark", 0.115, 1, loc=(0, 0, 0.03)),
+        lp.lathe("SA_sleeve", "berryDark", [(0.1, 0.0), (0.112, 0.08), (0.1, 0.24), (0.092, 0.34),
+                                            (0.1, 0.44)], sides=9),
+        lp.lathe("SA_cuff", "linen", [(0.1, 0.415), (0.122, 0.43), (0.122, 0.495), (0.09, 0.51)],
+                 sides=9),
+        lp.ico("SA_mitten", "berry", 0.08, 2, loc=(0, 0, 0.575), scale=(0.92, 0.66, 1.3)),
+        lp.ico("SA_thumb", "berry", 0.034, 1, loc=(-0.082, 0, 0.555), scale=(0.95, 0.9, 1.5)),
+    ]
+    asset(lp.join("Santa_Arm", arm))
+
+    # The desk's drawer (build_desk in room.py has its closed front). Origin: the middle of the
+    # front's outer face, at its bottom; the box reaches back to +y and is open on top. The front
+    # covers the study's own when closed.
+    w, h, deep = 0.58, 0.138, 0.38
+    drawer = [
+        lp.box("DD_front", "wood", (w, 0.018, h), loc=(0, 0.009, 0)),
+        lp.box("DD_floor", "woodLight", (w - 0.06, deep - 0.012, 0.012), loc=(0, 0.007 + deep / 2, 0.015)),
+        lp.cone("DD_knob", "brass", 0.013, 0.022, 0.03, sides=8, loc=(0, 0.004, h / 2),
+                rot=(math.pi / 2, 0, 0)),
+    ]
+    for side in (-1, 1):
+        drawer.append(lp.box(f"DD_side{side}", "woodDark", (0.014, deep, 0.105),
+                             loc=(side * (w / 2 - 0.034), 0.013 + deep / 2, 0.005)))
+    drawer = lp.join("Desk_Drawer", drawer)
+    # In front of the study's closed front and its knob, which would otherwise show in the drawer.
+    back = lp.box("Desk_Drawer_Back", "woodDark", (w - 0.09, 0.04, 0.1), loc=(0, 0.01, 0.03))
+    lp.parent(back, drawer)
+    asset(drawer)
+
+
 def build():
     lp.clear_scene()
     pedestal()
@@ -1588,6 +1623,7 @@ def build():
     grinch_figure("Grinch_Sit", True, rng)
     grinch_hand()
     memory_props()
+    desk_props()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:
             raise RuntimeError(f"stray object {ob.name}")

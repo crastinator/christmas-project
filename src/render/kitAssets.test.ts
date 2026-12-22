@@ -96,3 +96,10 @@ it('the kit has the memory cutscene models (art/blender/kit.py, memory_props)', 
     expect(nodes, name).toContain(name);
   }
 });
+
+it('the kit has Santa at his desk (art/blender/kit.py, desk_props)', () => {
+  const nodes = kitNodes();
+  for (const name of ['Santa_Arm', 'Desk_Drawer', 'Desk_Drawer_Back']) {
+    expect(nodes, name).toContain(name);
+  }
+});
