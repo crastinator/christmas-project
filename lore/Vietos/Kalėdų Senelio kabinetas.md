@@ -16,6 +16,7 @@ Meniu kambarys. Naktis, jauku, bet kažkas negerai.
   užtrauktos – jo nesimato.
 - **Eglutė:** lemputės dega → mirksi pakaitomis → užgesusios.
 - **Dovanos po egle:** paspaudus pašoka ir apsisuka.
+- **Stalo stalčius:** visada uždarytas; prisiminime II jame guli senas laiškas.
 - **Žvakė ant stalo:** užpučiama (kyla dūmelis) ir vėl uždegama. Plunksna rašalinėje sukruta.
 - **Stalas su Grinčo žemėlapiu ir rašteliu.** Paspaudus – Grinčo trukdžių katalogas.
 - **Meniu kortelė** kairėje: Žaisti, Tęsti, Grinčo trukdžiai, Nustatymai, Apie.

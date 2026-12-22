@@ -43,6 +43,10 @@ Ką nusprendėme brainstorm'e ir kodėl. Agentams skirta techninė santrauka –
 - **Kalėdų Senelis iš nugaros, veidas – tik atspindys lange.** Matyti, kad jis žino ir tyli. Vien
   atspindys atrodė kaip vaiduoklis kieme, todėl kadre stovi ir jis pats.
 - **Pageltęs gaublys ant laiškų krūvos** – įėjimas į visus prisiminimus.
+- **Prisiminimas II – ta pati ranka.** Prisiminime I ji siekė žvaigždės, čia atiduoda laišką vėjui.
+  Laiškas nutolsta žvaigždės link, vaikas lieka vietoje.
+- **Laiškas Senelio stalčiuje.** Senelis tiesia ranką, bet laiško nepaliečia. Kaip laiškas ten
+  pateko, papasakos prisiminimas III.
 
 ## Dar neišspręsta
 

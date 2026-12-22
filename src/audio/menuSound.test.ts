@@ -53,3 +53,16 @@ it('a skipped memory takes its wind and music box with it and wakes the study ag
   menu.setVisible(true);
   expect(plays.get('/audio/abyss-wind.mp3')).toHaveBeenCalledTimes(1);
 });
+
+it('skipping memory II silences its tune and its drawer', () => {
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.memory('musicBoxAway');
+  menu.memory('drawerOpen');
+  menu.endMemory();
+  for (const name of ['memory-box-2', 'drawer-open']) {
+    expect(plays.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(1);
+    // Once before it plays, once on the skip.
+    expect(stops.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(2);
+  }
+});

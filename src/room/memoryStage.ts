@@ -4,6 +4,8 @@ import type { StringKey } from '../i18n';
 import type { ElfModel, Kit } from '../render/kit';
 import { ForestMemory } from './forestMemory';
 import { MEMORY_I } from '../cutscene/memoryForest';
+import { MEMORY_II } from '../cutscene/memoryLakes';
+import { LakesMemory } from './lakesMemory';
 import type { OldGlobe } from './oldGlobe';
 
 /** What a memory plays with in the study. It must leave all of it as it was. */
@@ -44,4 +46,10 @@ export const FOREST: Memory = {
   title: 'memory.forest.title',
   cutscene: MEMORY_I,
   stage: (room) => new ForestMemory(room),
+};
+
+export const LAKES: Memory = {
+  title: 'memory.lakes.title',
+  cutscene: MEMORY_II,
+  stage: (room) => new LakesMemory(room),
 };
