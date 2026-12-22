@@ -14,7 +14,7 @@ import {
   withCompleted,
   writePrologueSeen,
 } from './save/save';
-import type { MemoryCue } from './cutscene/memory';
+import { shotPositions, type MemoryCue } from './cutscene/memory';
 import { P as PROLOGUE_AT, PROLOGUE, type PrologueCue } from './cutscene/prologue';
 import { CutscenePlayer, type CameraFrame } from './cutscene/timeline';
 import { CutsceneOverlay } from './ui/cutsceneOverlay';
@@ -775,6 +775,8 @@ function boot(app: HTMLElement): void {
   loop.start();
 
   if (debugEnabled(params)) {
+    const roomViews = () =>
+      room.cameraViews(prologue ? shotPositions(PROLOGUE, 0, PROLOGUE.duration) : []);
     installTestApi({
       get state() {
         return states.current;
@@ -833,12 +835,12 @@ function boot(app: HTMLElement): void {
         if (place) return check.roomZFighting(place.scene, room.camera.far, place.views);
         return state === 'Playing' || state === 'Paused'
           ? check.gameZFighting(view.scene, view.camera)
-          : check.roomZFighting(room.scene, room.camera.far, room.cameraViews());
+          : check.roomZFighting(room.scene, room.camera.far, roomViews());
       },
       roomNearCuts: async () => {
         const check = await import('./debug/zFightCheck');
         const place = room.memoryPlace();
-        return check.roomNearCuts(place?.scene ?? room.scene, place?.views ?? room.cameraViews());
+        return check.roomNearCuts(place?.scene ?? room.scene, place?.views ?? roomViews());
       },
       ruleObjects: () => view.ruleObjectCount(),
       debug: {

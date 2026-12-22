@@ -691,12 +691,14 @@ export class RoomView {
    * Every place the camera takes on this screen with its near plane, for the z-fighting and
    * near-plane checks (src/debug/zFightCheck.ts).
    */
-  cameraViews(): { position: THREE.Vector3; near: number }[] {
+  cameraViews(
+    extra: readonly (readonly [number, number, number])[] = [],
+  ): { position: THREE.Vector3; near: number }[] {
     const globes = this.globes.map((g) => g.center());
-    return roomCameraPositions(this.shot, this.screen(), globes, GLOBE_RADIUS).map((position) => ({
-      position,
-      near: roomNearAt(position, globes, GLOBE_RADIUS),
-    }));
+    return [
+      ...roomCameraPositions(this.shot, this.screen(), globes, GLOBE_RADIUS),
+      ...extra.map((p) => new THREE.Vector3(...p)),
+    ].map((position) => ({ position, near: roomNearAt(position, globes, GLOBE_RADIUS) }));
   }
 
   private applyPose(position: THREE.Vector3, target: THREE.Vector3, fov: number): void {

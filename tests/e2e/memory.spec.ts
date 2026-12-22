@@ -7,6 +7,22 @@ const seek = (page: Page, time: number) =>
     window.__game?.seekMemory(t);
   }, time);
 
+/** Where a sill globe is on screen once the camera, back from a scene, has come to rest. */
+async function settledGlobe(page: Page, index: number): Promise<{ x: number; y: number }> {
+  return page.evaluate(async (i) => {
+    let still = 0;
+    let last = { x: NaN, y: NaN };
+    while (still < 3) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const now = window.__game?.globeScreenPos(i);
+      if (!now) throw new Error('no such globe');
+      still = Math.hypot(now.x - last.x, now.y - last.y) < 0.5 ? still + 1 : 0;
+      last = now;
+    }
+    return last;
+  }, index);
+}
+
 /** From the room into the forest globe, solved, and out until the shards have flown. */
 async function finishForest(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__game?.state === 'Playing');
@@ -71,8 +87,7 @@ test('memory I plays by itself only the first time the forest is finished', asyn
   await page.waitForFunction(() => window.__game?.state === 'Menu');
 
   // The forest again: from the sill straight to the room.
-  const spot = await page.evaluate(() => window.__game?.globeScreenPos(0));
-  if (!spot) throw new Error('no forest globe');
+  const spot = await settledGlobe(page, 0);
   await page.mouse.click(spot.x, spot.y);
   await finishForest(page);
   await page.waitForFunction(() => window.__game?.state !== 'Sill', null, { timeout: 30_000 });
@@ -136,6 +151,10 @@ test('memory II plays through the letter, the wind and the drawer', async ({ pag
 test('memory II leaves the study as it was, played out or skipped', async ({ page }) => {
   test.slow();
   const calls = () => page.evaluate(() => window.__game?.renderInfo().calls ?? 0);
+  // Otherwise the FPS probe may change the quality, and the draw calls with it, half-way.
+  await page.addInitScript(() => {
+    localStorage.setItem('kaledos.menu.quality', 'medium');
+  });
   // The study before any memory was played in it.
   await openRoom(page, 2);
   await expect.poll(calls).toBeGreaterThan(20);

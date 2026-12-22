@@ -2,11 +2,19 @@ import { test } from '@playwright/test';
 import {
   expectGlobeWithoutZFighting,
   expectMemoryWithoutZFighting,
+  expectPrologueWithoutZFighting,
   expectRoomWithoutZFighting,
 } from './z-fighting';
 
 test('the menu room has no z-fighting', async ({ page }) => {
   await expectRoomWithoutZFighting(page);
+});
+
+test('the prologue has no z-fighting: the hand, the shards, the note, the elf', async ({
+  page,
+}) => {
+  test.slow();
+  await expectPrologueWithoutZFighting(page, [7, 13.5, 20, 34]);
 });
 
 test('memory I has no z-fighting, in the past or in the study', async ({ page }) => {
