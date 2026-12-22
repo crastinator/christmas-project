@@ -157,8 +157,8 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   pageltusiame „prisiminimų gaublyje“.
 - **Kanonas nesikeičia.** Kat-scenos parodo jau priimtą 50 metų paslaptį (K3), naujos istorijos
   nekuriame.
-- **Iš viso šešios:** prologas, prisiminimai I–IV ir finalas. Pirmiausia prologas, toliau – kai
-  formatas pasiteisins. Trukmė: prologas ir finalas 30–45 s, prisiminimai 15–25 s.
+- **Iš viso penkios:** prologas, prisiminimai I–III ir finalas, kuris prasideda prisiminimu IV. Pirmiausia prologas, toliau – kai
+  formatas pasiteisins. Trukmė: prologas 30–45 s, finalas iki 60 s, prisiminimai 15–25 s.
 - **Prologas** filmuojamas pačiame kambaryje. Žvaigždė už lango įtrūksta ir užgęsta, 12 šukių
   ketvirtimis įskrenda į gaublius ant palangės. Už stiklo praslenka didžiulė žalia ranka, ant
   stalo lieka raštelis „– G.“. Tuščia Senelio vieta, laikrodis. Šiaudinukas ant palangės pakelia
@@ -190,6 +190,18 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   nenupiešta. Laišką jis uždaro stalčiuje, ir muzikinė dėžutė nutyla. Tas pats kadras dabar: iš
   stalčiaus kyšo pageltęs kampelis, o Senelis tebestovi toje pačioje vietoje. Pabaigoje kamera
   nukrypsta prie gęstančio senojo gaublio.
+- **Finalas (2026-12-22),** apie 58 s, įveikus Grinčo olą. Prisiminimas IV ir pabaiga – viena scena.
+  Praeityje ant Ledinio kalno padengtas stalas dviem; vaikas stovi ant savo kėdutės, nugara į mus,
+  ir iškelia žiburį. Rogės praskrenda pro žvaigždę ir nepasuka, žiburys užgęsta. Kabinete dvylika
+  šukių vėl susideda į žvaigždę (prologo dūžis atvirkščiai), laikrodis muša vidurnaktį, Kalėdų
+  Senelis nusisuka nuo lango su senuoju laišku rankoje. Ant kalno, jau spalvotai, žvaigždės
+  spindulys iš slėnio pirmą kartą pakyla iki olos. Grinčas prisidengia ranka, ją nuleidžia – ir
+  matome visą jo veidą: pavargusį, nustebusį, ne piktą; ant kaklo – tas pats šalikas, tik sulopytas.
+  Rogės šįkart nusileidžia. Kalėdų Senelis, pirmą kartą iš priekio, atsiprašo, o Grinčas pristumia
+  jam antrą kėdę – vienintelis didelis scenos judesys. Paskutinis vaizdas: abu prie to paties stalo,
+  dega žiburys, šviečia žvaigždė. Muzikinės dėžutės melodija, nutrūkusi prisiminime I, pirmą
+  kartą sugrojama iki galo. Baigiasi kabinete prie lango su visa žvaigžde. Pirmą kartą įveikus olą,
+  paskutinės trys šukės iš palangės išskrenda, bet žvaigždė susideda tik finale.
 - **Valdymas.** Kiekvieną kat-sceną galima praleisti mygtuku „Praleisti“ arba Esc. Bakstelėjimas
   į ekraną nepraleidžia, kad telefone nebūtų praleista netyčia. Matytas scenas galima peržiūrėti
   meniu skiltyje „Istorija“.
@@ -205,10 +217,6 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
   (siužetas, veikėjai, vietos, paslaptis, laiko juosta, sprendimai). `docs/` – agentams. Agentai
   vault'ą irgi skaito. Nuorodos – įprastas markdown (ne `[[wikilinks]]`), kad veiktų GitHub'e; į git
   dedami tik bendri Obsidian nustatymai.
-
-## Dar neišspręsta
-
-- Ar finale Kalėdų Senelis pasirodo iš priekio (prisiminime I – iš nugaros ir atspindys lange, II – tik iš nugaros).
 
 ## Juodraštis: 50 metų paslaptis (K3, priimta kaip kryptis)
 

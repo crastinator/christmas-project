@@ -92,7 +92,7 @@ test('„Istorija“ lists the scenes and replays the prologue back to the room'
   await page.getByRole('button', { name: 'Istorija' }).click();
   const story = page.getByRole('dialog', { name: 'Istorija' });
   // Nothing seen yet: every scene is listed, none can be watched.
-  await expect(story.getByText('Dar neatrasta')).toHaveCount(4);
+  await expect(story.getByText('Dar neatrasta')).toHaveCount(5);
   await story.getByRole('button', { name: 'Uždaryti' }).click();
 
   await page.getByRole('button', { name: 'Žaisti' }).click();
@@ -102,7 +102,7 @@ test('„Istorija“ lists the scenes and replays the prologue back to the room'
   await page.waitForFunction(() => window.__game?.roomReady === true);
 
   await page.getByRole('button', { name: 'Istorija' }).click();
-  await expect(story.getByText('Dar neatrasta')).toHaveCount(3);
+  await expect(story.getByText('Dar neatrasta')).toHaveCount(4);
   await story.getByRole('button', { name: 'Žiūrėti: Prologas · Pavogta žvaigždė' }).click();
   expect(await state(page)).toBe('Prologue');
   await page.keyboard.press('Escape');

@@ -51,8 +51,14 @@ Ką nusprendėme brainstorm'e ir kodėl. Agentams skirta techninė santrauka –
   Be žodžių aišku, kad Senelis laišką perskaitė, kalno ieškojo ir nutylėjo.
 - **Tas pats kadras prieš 50 metų ir dabar.** Stalčius uždaromas praeityje, o po užtemimo jis vis
   dar uždarytas, tik kyšo laiško kampelis. Laiškas ten guli iki šiol.
+- **Finalas ir prisiminimas IV – viena scena.** Tas pats stalas prieš 50 metų ir šiąnakt: iš pradžių
+  viena kėdė tuščia, pabaigoje užimtos abi.
+- **Grinčas parodomas visas.** Pirmiausia šešėlis iš nugaros, tada ranka prieš šviesą, tada veidas.
+  Jis pavargęs ir pražilęs, ne piktas; ausys, kuodas ir šalikas – to paties vaiko.
+- **Kalėdų Senelis finale – iš priekio.** Tik ten: jis pagaliau nebenusisuka. Atsiprašo vienu
+  sakiniu, o atleidimas – ne žodžiai, o pristumta kėdė.
+- **Melodija, nutrūkusi prisiminime I, finale sugrojama iki galo.**
 
 ## Dar neišspręsta
 
 - Lietuviška liaudies melodija meniu – pabandysim, jei skambės gerai.
-- Ar finale Kalėdų Senelis pasirodo iš priekio.

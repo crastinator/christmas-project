@@ -117,7 +117,7 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
     completed: ['forest', 'lakes', 'bridges'],
   });
 
-  // The cave opens after the bridges; it has no memory scene yet, the sill leads to the room.
+  // The cave opens after the bridges; the finale follows it.
   expect(await page.evaluate(() => window.__game?.pulsingGlobes())).toEqual([3]);
   await tapPlay(page);
   await page.waitForFunction(() => window.__game?.state === 'Playing');
@@ -125,7 +125,9 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
   await expect(page.locator('.hud-goals li[data-goal="lantern"]')).toBeVisible();
   await page.evaluate(() => window.__game?.debug.solveAll());
   await expect(page.locator('.hud-shards')).toHaveText(/Šukės 3\/3/);
-  await expect.poll(() => state(page), { timeout: 60_000 }).toBe('Menu');
+  await expect.poll(() => state(page), { timeout: 60_000 }).toBe('Memory');
+  await tapPlay(page, page.getByRole('button', { name: 'Praleisti sceną' }));
+  await expect.poll(() => state(page)).toBe('Menu');
   const save4 = await page.evaluate(() => localStorage.getItem('supurtytos-kaledos.save.v1'));
   expect(JSON.parse(save4 ?? '{}')).toEqual({
     version: 1,

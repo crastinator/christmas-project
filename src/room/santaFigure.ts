@@ -32,8 +32,10 @@ export class SantaFigure {
   private readonly body: Jointed;
   private readonly arms: Record<Side, Arm>;
 
-  constructor(kit: Kit) {
+  /** `face`: with eyes, for the finale, the one scene that shows him from the front. */
+  constructor(kit: Kit, face = false) {
     const body = kit.compact('Santa');
+    if (face) body.add(kit.compact('Santa_Face'));
     this.body = new Jointed(body, [this.neck, this.waist]);
     this.arms = { left: makeArm(kit, 1), right: makeArm(kit, -1) };
     this.root.add(body, this.arms.left.root, this.arms.right.root);

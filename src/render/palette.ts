@@ -65,6 +65,11 @@ export const PALETTE = {
   ember: 0xff5a1f,
   grinchEye: 0xc6ff4a,
   grinchCloak: 0x3a2f2a,
+  /** The finale: the grown Grinch's muzzle, and his brows and beard gone grey. */
+  grinchLight: 0x8fa85c,
+  grinchFrost: 0xb4bfa0,
+  /** Santa's cheeks after a flight. */
+  cheek: 0xe39a80,
 } as const;
 
 export type PaletteName = keyof typeof PALETTE;

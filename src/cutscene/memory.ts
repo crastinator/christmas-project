@@ -17,7 +17,16 @@ export type MemoryCue =
   // Memory III.
   | 'ropes'
   | 'study'
-  | 'letterTaken';
+  | 'letterTaken'
+  // The finale.
+  | 'sleighPast'
+  | 'lanternOut'
+  | 'shardsJoin'
+  | 'starWhole'
+  | 'midnight'
+  | 'sleighLands'
+  | 'tuneWhole'
+  | 'home';
 
 export type MemoryDef = CutsceneDef<MemoryCue>;
 

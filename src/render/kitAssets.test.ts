@@ -41,7 +41,7 @@ it('the kit has the bridges globe models (art/blender/kit.py)', () => {
   }
 });
 
-it('the kit has the cave globe models and the Grinch (art/blender/kit.py)', () => {
+it('the kit has the cave globe models (art/blender/kit.py)', () => {
   const nodes = kitNodes();
   for (const name of [
     'Old_Campfire',
@@ -63,10 +63,6 @@ it('the kit has the cave globe models and the Grinch (art/blender/kit.py)', () =
     'Crooked_Spruce',
     'Straw_Ornament',
     'Snow_Slab',
-    'Grinch_Walk',
-    'Grinch_Walk_Eyes',
-    'Grinch_Sit',
-    'Grinch_Sit_Eyes',
   ]) {
     expect(nodes, name).toContain(name);
   }
@@ -123,6 +119,35 @@ it('the kit has Santa at his desk (art/blender/kit.py, desk_props)', () => {
 it('the kit has memory III’s study and letter (art/blender/kit.py, study_props)', () => {
   const nodes = kitNodes();
   for (const name of ['Past_Study', 'Past_Study_Flame', 'Letter_Corner']) {
+    expect(nodes, name).toContain(name);
+  }
+});
+
+it('the kit has the finale models, with every part the game moves (kit.py, finale_props)', () => {
+  const nodes = kitNodes();
+  for (const name of [
+    'Grinch_Stand',
+    'Grinch_Sit',
+    'Grinch_Head',
+    'Grinch_Gaze',
+    'Grinch_Eyes',
+    ...['Lid', 'Brow', 'Ear', 'Mouth'].flatMap((p) => [`Grinch_${p}_L`, `Grinch_${p}_R`]),
+    'Grinch_Arm',
+    'Grinch_Forearm',
+    'Child_Stand',
+    'Child_Lantern_Arm',
+    'Santa_Face',
+    'Santa_Rider',
+    'Santa_Sleigh',
+    'Sleigh_Deer',
+    'Deer_Front',
+    'Deer_Hind',
+    'Table_Lantern',
+    'Table_Lantern_Glass',
+    'Table_Lantern_Flame',
+    'Cave_Mouth',
+    'Mountain_Terrace',
+  ]) {
     expect(nodes, name).toContain(name);
   }
 });

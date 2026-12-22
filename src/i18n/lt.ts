@@ -218,6 +218,15 @@ export const lt = {
     'Senelis perskaitė laišką ir pažvelgė į žemėlapį. Ledinio kalno jame nebuvo. Senelis padėjo laišką į stalčių.',
   'memory.bridges.line3':
     'Trečiosios šukės sušvito ant palangės. Iš uždaryto stalčiaus kyšojo pageltęs laiško kampelis.',
+  'memory.cave.title': 'Finalas · Kūčių vidurnaktis',
+  'memory.cave.line1':
+    'Tą Kūčių naktį mažas žalias vaikas padengė stalą dviem ir uždegė žiburį, kad rogės rastų kelią.',
+  'memory.cave.line2': 'Rogės praskrido pro šalį. Kalėdų Senelis matė žiburį – ir nesustojo.',
+  'memory.cave.line3': 'Dvylika šukių vėl tapo viena žvaigžde.',
+  'memory.cave.line4': 'Ir pirmą kartą per penkiasdešimt metų jos šviesa pasiekė Ledinį kalną.',
+  'memory.cave.line5': '– Atleisk, kad vėluoju, – tarė Kalėdų Senelis.',
+  'memory.cave.line6':
+    '– Penkiasdešimt metų… Man tas pats, – burbtelėjo Grinčas. Ir pristūmė antrą kėdę.',
   'room.globeDone': '{name} – įveiktas! Paspausk, kad žaistum dar kartą.',
   'present.red': 'raudoną',
   'present.blue': 'mėlyną',

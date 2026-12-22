@@ -70,6 +70,19 @@ it('a skipped memory takes its wind and music box with it and wakes the study ag
   expect(plays.get('/audio/abyss-wind.mp3')).toHaveBeenCalledTimes(1);
 });
 
+it('skipping the finale silences the clock, the bells and the tune', () => {
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.memory('midnight');
+  menu.memory('sleighLands');
+  menu.memory('tuneWhole');
+  menu.endMemory();
+  for (const name of ['midnight', 'sleigh-lands', 'memory-tune']) {
+    expect(plays.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(1);
+    expect(stops.get(`/audio/${name}.mp3`)).toHaveBeenCalledTimes(2);
+  }
+});
+
 it('skipping memory II silences its tune and its drawer', () => {
   const menu = new MenuSound('/', 25, true);
   menu.activate();

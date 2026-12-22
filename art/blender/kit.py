@@ -28,7 +28,7 @@ Globe 4, the Grinch's cave on the Ice Mountain:
   Icicle_Curtain (closes the mouth, 1 m wide), Cave_Arch (the mouth's rock frame), Overhang_Lip
   (a rock lip jutting towards -y from its origin at the top back edge), Kucios_Table,
   Grinch_Stool, Kucios_Bowl, Kucios_Candle (+ Kucios_Candle_Flame), Kucios_Hay, Crooked_Spruce,
-  Straw_Ornament, Snow_Slab, Grinch_Walk and Grinch_Sit (+ Grinch_*_Eyes: they glow)
+  Straw_Ornament, Snow_Slab
   The Ice Mountain: Summit_Crown (spires over the summit), Crag_A/B/C (boulders), Wall_Torch
   (+ Wall_Torch_Flame: hidden until lit; the origin on the rock, the arm towards -y),
   Ice_Crystals (glowing), Stalagmite, Grinch_Bed, Grinch_Trunk (full of unanswered letters)
@@ -40,6 +40,14 @@ The memory cutscenes:
   Child_Letter (+ Letter_Line_1..4: they grow from their left end as he writes, Letter_Seal),
   Past_Study (+ Past_Study_Flame): Santa's study fifty years ago, in the room's own coordinates,
   Letter_Corner (what sticks out of the shut drawer; its origin on the drawer's top edge)
+The finale:
+  Grinch_Stand and Grinch_Sit (bodies), Grinch_Head (+ Grinch_Gaze, Grinch_Eyes: they glow,
+  Grinch_Lid_L/R, Grinch_Brow_L/R, Grinch_Ear_L/R, Grinch_Mouth_L/R), Grinch_Arm and
+  Grinch_Forearm (each points up from its joint), Child_Stand and Child_Lantern_Arm (points up),
+  Santa_Face (eyes and cheeks laid over Santa), Santa_Rider (Santa from the chest up),
+  Santa_Sleigh, Sleigh_Deer (+ Deer_Front, Deer_Hind: its legs), Table_Lantern
+  (+ Table_Lantern_Glass, Table_Lantern_Flame; held by its ring, 0.335 up),
+  Cave_Mouth (opening 1.7 x 2.4 m towards -y), Mountain_Terrace
 """
 
 import math
@@ -1260,103 +1268,195 @@ def mountain_props():
     asset(lp.join("Grinch_Trunk", trunk))
 
 
-def grinch_figure(name, sitting, rng):
+def tuft(name, material, base, direction, length, r, sides=4):
+    """A lock of fur: a cone from `base` along `direction`."""
+    rot = Vector((0, 0, 1)).rotation_difference(Vector(direction).normalized()).to_euler()
+    return lp.cone(name, material, r, 0.0, length, sides=sides, loc=base, rot=tuple(rot))
+
+
+def cape(name, material, profile, opening, sides, rng):
     """
-    The Grinch, our own design (docs/ISTORIJA.md K14): a tall, lanky green figure with long
-    clawed hands and feet, big pointed ears, glowing green eyes and a ragged dark cloak. Two
-    poses: mid-stride, and sitting at the table (origin on the floor under the seat, front -y).
+    A ragged cloak: `profile` is [(radius, z, y shift), ...] from the neck to the hem, open towards
+    -y by `opening` radians on each side, closed 2 cm thick so it has an inside.
     """
-    parts = []
-    hip = 0.45 if sitting else 0.86
-    # Legs: thigh and shin per side; sitting, the thighs reach forward over the seat.
+    bm = bmesh.new()
+    walls = []
+    for thick in (0.0, 0.02):
+        rows = []
+        for k, (r, z, shift) in enumerate(profile):
+            row = []
+            for i in range(sides + 1):
+                a = -math.pi / 2 + opening + (math.tau - 2 * opening) * i / sides
+                fold = 1.0 + (0.05 if i % 2 else -0.04) * k / len(profile)
+                hem = (0.13 * (i % 2) + rng.uniform(0, 0.06)) if k == len(profile) - 1 else 0
+                if thick:
+                    hem = rows_z[k][i]
+                row.append((math.cos(a) * (r * fold - thick), math.sin(a) * (r * fold - thick) + shift, z + hem))
+            rows.append(row)
+        if not thick:
+            rows_z = [[v[2] - profile[k][1] for v in row] for k, row in enumerate(rows)]
+        walls.append([[bm.verts.new(v) for v in row] for row in rows])
+    outer, inner = walls
+    for wall in walls:
+        for u, v in zip(wall, wall[1:]):
+            for i in range(sides):
+                bm.faces.new((u[i], u[i + 1], v[i + 1], v[i]))
+    for i in range(sides):
+        for row in (0, -1):
+            bm.faces.new((outer[row][i], outer[row][i + 1], inner[row][i + 1], inner[row][i]))
+    for k in range(len(profile) - 1):
+        for i in (0, -1):
+            bm.faces.new((outer[k][i], outer[k + 1][i], inner[k + 1][i], inner[k][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return lp.new_object(name, bm, material)
+
+
+def grinch_body(name, sitting):
+    """
+    The grown Grinch without his head and arms (docs/ISTORIJA.md K14), our own design: a stooped,
+    shaggy old creature in a patched cloak, with the scarf he had as a child, darned and faded.
+    Origin on the floor, front -y; the neck is at (0, -0.1, hip + 0.8).
+    """
+    rng = lp.rng_for(name)
+    hip = 0.46 if sitting else 0.55
+    neck = hip + 0.8
+    parts = [
+        lp.lathe(f"{name}_torso", "grinch", [(0.13, hip - 0.1), (0.21, hip), (0.235, hip + 0.18),
+                                             (0.22, hip + 0.42), (0.18, hip + 0.62), (0.09, hip + 0.78)],
+                 sides=10, rot=(0.05, 0, 0)),
+        lp.ico(f"{name}_belly", "grinchLight", 0.19, 2, loc=(0, -0.075, hip + 0.2), scale=(0.85, 0.95, 1.35)),
+        cape(f"{name}_cape", "grinchCloak",
+             [(0.13, neck + 0.03, -0.07), (0.27, neck - 0.09, -0.03), (0.33, neck - 0.3, 0.0),
+              (0.38, hip + 0.1, 0.03), (0.44, 0.12 if sitting else 0.2, 0.06)], 0.75, 18, rng),
+        lp.torus(f"{name}_scarf", "berryDark", 0.13, 0.055, seg=11, sides=5, loc=(0, -0.09, neck - 0.01),
+                 rot=(0.2, 0, 0)),
+        # The ends: over his chest, and down his back as the child wore it.
+        lp.box(f"{name}_scarf_front", "berryDark", (0.1, 0.035, 0.36), loc=(0.09, -0.315, neck - 0.42),
+               rot=(-0.24, 0.08, 0)),
+        lp.box(f"{name}_scarf_back", "berryDark", (0.11, 0.035, 0.52), loc=(0.1, 0.4, neck - 0.58),
+               rot=(0.36, 0.1, 0)),
+    ]
+    # Darned: a patch, and big stitches in straw-coloured wool.
+    for k, (up, w, h) in enumerate(((0.12, 0.055, 0.05), (0.04, 0.07, 0.014), (0.24, 0.07, 0.014), (0.27, 0.07, 0.014))):
+        parts.append(lp.box(f"{name}_darn{k}", "straw", (w, 0.02, h),
+                            loc=(0.09 + up * 0.08, -0.337 + up * 0.24, neck - 0.42 + up), rot=(-0.24, 0.08, 0)))
+    for k, (a, z, material) in enumerate(((0.5, hip + 0.1, "berryDark"), (2.3, hip - 0.05, "woodDark"),
+                                          (1.75, hip + 0.35, "grinchDark"))):
+        r = 0.375 - 0.1 * max(0, z - hip - 0.1)
+        parts.append(lp.box(f"{name}_patch{k}", material, (0.13, 0.03, 0.12),
+                            loc=(math.cos(a) * r, math.sin(a) * r + 0.02, z), rot=(0.1, 0, a - math.pi / 2)))
+    for k in range(15):
+        # Shaggy fur down the open front, lying on the chest.
+        a = -math.pi / 2 + (((k * 7) % 15) / 14 - 0.5) * 1.7
+        z = hip + 0.62 - 0.036 * k
+        r = 0.15 + 0.07 * min(1, (hip + 0.68 - z) / 0.25)
+        parts.append(tuft(f"{name}_fur{k}", "grinchDark" if k % 3 == 0 else "grinch",
+                          (math.cos(a) * r, math.sin(a) * r - 0.03, z),
+                          (math.cos(a) * 0.22, math.sin(a) * 0.22, -1), 0.13, 0.05, 5))
     for side in (-1, 1):
-        x = side * 0.11
+        x = side * 0.13
         if sitting:
-            knee = (x, -0.42, hip + 0.02)
-            foot = (x * 1.2, -0.5, 0.04)
+            knee, foot = (x, -0.4, hip + 0.02), (x * 1.1, -0.44, 0.05)
         else:
-            stride = 0.22 * side
-            knee = (x, -stride * 0.6, 0.46)
-            foot = (x, -stride, 0.04)
-        parts.append(stick(f"{name}_thigh{side}", "grinch", (x, 0, hip), knee, r=0.055))
-        parts.append(stick(f"{name}_shin{side}", "grinch", knee, foot, r=0.045))
-        parts.append(lp.ico(f"{name}_knee{side}", "grinchDark", 0.055, 1, loc=knee))
-        # Long feet with three dark claws.
-        parts.append(lp.ico(f"{name}_foot{side}", "grinch", 0.08, 1,
-                            loc=(foot[0], foot[1] - 0.08, 0.04), scale=(0.8, 1.9, 0.55)))
+            knee, foot = (x, -0.05, 0.3), (x * 1.1, -0.02, 0.05)
+        parts.append(stick(f"{name}_thigh{side}", "grinch", (x, 0, hip + 0.02), knee, r=0.088))
+        parts.append(stick(f"{name}_shin{side}", "grinch", knee, foot, r=0.062))
+        parts.append(lp.ico(f"{name}_knee{side}", "grinch", 0.105, 1, loc=knee))
+        for k in range(5):
+            a = k / 5 * math.tau
+            parts.append(tuft(f"{name}_shag{side}{k}", "grinchDark" if k % 2 else "grinch",
+                              (foot[0] + math.cos(a) * 0.05, foot[1] + math.sin(a) * 0.05, 0.22),
+                              (math.cos(a) * 0.4, math.sin(a) * 0.4, -1), 0.17, 0.045))
+        parts.append(lp.ico(f"{name}_foot{side}", "grinch", 0.09, 1, loc=(foot[0], foot[1] - 0.1, 0.05),
+                            scale=(0.9, 1.9, 0.6)))
         for c in (-1, 0, 1):
-            parts.append(lp.cone(f"{name}_toe{side}{c}", "coal", 0.018, 0.0, 0.08, sides=4,
-                                 loc=(foot[0] + c * 0.04, foot[1] - 0.21, 0.035),
-                                 rot=(math.pi / 2 + 0.2, 0, 0)))
-    # Body: a long pear, leaning forward a little while walking.
-    lean = 0.0 if sitting else 0.12
-    parts.append(lp.lathe(f"{name}_body", "grinch",
-                          [(0.1, hip - 0.04), (0.155, hip + 0.12), (0.145, hip + 0.42),
-                           (0.11, hip + 0.68), (0.06, hip + 0.82)], sides=9, rot=(lean, 0, 0)))
-    # The cloak: ragged, open at the front, from the shoulders to the knees.
-    cloak = []
-    for k in range(7):
-        a = math.pi * (0.15 + 0.7 * k / 6)
-        top = (math.cos(a) * 0.17, math.sin(a) * 0.17 + 0.02, hip + 0.74)
-        low = (math.cos(a) * 0.3, math.sin(a) * 0.3 + 0.08, hip - (0.05 if sitting else 0.25)
-               - 0.08 * (k % 2))
-        cloak.append(stick(f"{name}_cloak{k}", "grinchCloak", top, low, r=0.06))
-    parts.extend(cloak)
-    # An old red scarf, darned and too short: all that is left of a Christmas long ago.
-    parts.append(lp.torus(f"{name}_scarf", "berryDark", 0.12, 0.045, seg=10, sides=4,
-                          loc=(0, 0.0, hip + 0.8)))
-    parts.append(lp.box(f"{name}_scarf_end", "berryDark", (0.07, 0.035, 0.3),
-                        loc=(0.08, -0.13, hip + 0.5), rot=(0.12, 0, 0.1)))
-    parts.append(lp.box(f"{name}_scarf_patch", "straw", (0.05, 0.02, 0.05),
-                        loc=(0.08, -0.155, hip + 0.62), rot=(0.12, 0, 0.1)))
-    # Arms: long and thin; walking, one swings forward; sitting, both rest on the table.
-    shoulder_z = hip + 0.7
+            parts.append(tuft(f"{name}_toe{side}{c}", "coal", (foot[0] + c * 0.045, foot[1] - 0.24, 0.04),
+                              (c * 0.15, -1, -0.15), 0.075, 0.02))
+    return asset(lp.join(name, parts))
+
+
+def grinch_head():
+    """
+    His head, origin at the neck. The ears and the cowlick are the child's (K14); the brows and the
+    beard have gone grey. The game moves the lids, brows, ears, gaze and the two halves of the
+    mouth (src/room/grinchFigure.ts); the eyes' centres are at (+-0.068, -0.125, 0.215).
+    """
+    rng = lp.rng_for("grinch_head")
+    ex, ey, ez = 0.068, -0.125, 0.215
+    head = [
+        lp.ico("GH_skull", "grinch", 0.175, 2, loc=(0, 0, 0.2), scale=(1.0, 0.98, 1.05), rng=rng, jit=0.007),
+        lp.ico("GH_jaw", "grinch", 0.13, 2, loc=(0, -0.055, 0.09), scale=(1.15, 0.95, 0.75), rng=rng, jit=0.006),
+        lp.ico("GH_muzzle", "grinchLight", 0.1, 2, loc=(0, -0.115, 0.1), scale=(1.12, 0.72, 0.68)),
+        # A long nose that has begun to hang.
+        tuft("GH_bridge", "grinch", (0, -0.12, 0.235), (0, -0.8, -0.55), 0.12, 0.05, 6),
+        lp.ico("GH_nose", "grinchDark", 0.046, 2, loc=(0, -0.222, 0.155), scale=(1.0, 0.95, 1.2)),
+    ]
     for side in (-1, 1):
-        sh = (side * 0.2, 0.0, shoulder_z)
-        if sitting:
-            elbow = (side * 0.28, -0.3, hip + 0.42)
-            hand = (side * 0.2, -0.62, 0.79)
-        else:
-            swing = -0.25 * side
-            elbow = (side * 0.27, swing * 0.5, shoulder_z - 0.35)
-            hand = (side * 0.3, swing, shoulder_z - 0.72)
-        parts.append(stick(f"{name}_arm{side}", "grinch", sh, elbow, r=0.04))
-        parts.append(stick(f"{name}_fore{side}", "grinch", elbow, hand, r=0.035))
-        parts.append(lp.ico(f"{name}_hand{side}", "grinch", 0.06, 1, loc=hand,
-                            scale=(1.0, 1.3, 0.6)))
-        for c in range(4):
-            off = (c - 1.5) * 0.025
-            tip = (hand[0] + off, hand[1] - 0.13, hand[2] - (0.0 if sitting else 0.06))
-            parts.append(stick(f"{name}_claw{side}{c}", "coal",
-                               (hand[0] + off, hand[1] - 0.05, hand[2]), tip, r=0.008))
-    # Head: a narrow green skull, a long nose, big pointed ears, heavy brows, eyes that glow.
-    head_z = hip + 0.98
-    hy = -0.06 if not sitting else -0.02
-    parts.append(lp.ico(f"{name}_head", "grinch", 0.15, 2, loc=(0, hy, head_z),
-                        scale=(0.85, 0.95, 1.35), rng=rng, jit=0.01))
-    # A long, pointed chin and a long crooked nose.
-    parts.append(lp.cone(f"{name}_chin", "grinch", 0.08, 0.0, 0.16, sides=6,
-                         loc=(0, hy - 0.04, head_z - 0.12), rot=(math.pi - 0.35, 0, 0)))
-    parts.append(lp.cone(f"{name}_nose", "grinchDark", 0.04, 0.01, 0.17, sides=6,
-                         loc=(0, hy - 0.12, head_z - 0.0), rot=(math.pi / 2 + 0.45, 0, 0.15)))
-    for side in (-1, 1):
-        # Short ears swept up and back, like horns of ice.
-        parts.append(lp.cone(f"{name}_ear{side}", "grinchDark", 0.045, 0.0, 0.17, sides=4,
-                             loc=(side * 0.1, hy + 0.03, head_z + 0.1),
-                             rot=(-0.55, side * 0.45, 0)))
-        parts.append(lp.box(f"{name}_brow{side}", "grinchDark", (0.09, 0.03, 0.025),
-                            loc=(side * 0.055, hy - 0.155, head_z + 0.07),
-                            rot=(0, side * 0.35, 0)))
-    parts.append(lp.box(f"{name}_mouth", "coal", (0.12, 0.02, 0.012),
-                        loc=(0, hy - 0.163, head_z - 0.1), rot=(0, 0, 0)))
-    body = lp.join(name, parts)
-    eyes = lp.join(f"{name}_Eyes", [
-        lp.ico(f"{name}_eye{side}", "grinchEye_glow", 0.028, 1,
-               loc=(side * 0.06, hy - 0.152, head_z + 0.02), scale=(1.2, 0.6, 0.8))
-        for side in (-1, 1)
-    ])
-    lp.parent(eyes, body)
-    return asset(body)
+        head.append(lp.uvsphere(f"GH_ball{side}", "linen", 0.044, 10, 8, loc=(side * ex, ey, ez)))
+        # Heavy skin under the eye.
+        head.append(lp.ico(f"GH_bag{side}", "grinchDark", 0.036, 1, loc=(side * ex, ey - 0.018, ez - 0.043),
+                           scale=(1.15, 0.7, 0.42)))
+        for k, (y, z, dx, dz) in enumerate(((-0.02, 0.17, 0.42, -1), (-0.055, 0.13, 0.36, -1), (0.01, 0.11, 0.3, -1),
+                                             (-0.085, 0.095, 0.28, -1))):
+            head.append(tuft(f"GH_cheek{side}{k}", "grinch" if k % 2 else "grinchDark",
+                             (side * 0.135, y, z), (side * dx, 0.05, dz), 0.115, 0.05, 5))
+    # A short beard, one mass under the chin: separate locks look like teeth.
+    head.append(lp.ico("GH_beard", "grinchFrost", 0.1, 2, loc=(0, -0.095, 0.015), scale=(1.12, 0.66, 0.72),
+                       rng=rng, jit=0.007))
+    for k, (x, l) in enumerate(((-0.05, 0.09), (0.0, 0.13), (0.05, 0.09))):
+        head.append(tuft(f"GH_lock{k}", "grinchFrost", (x, -0.105, -0.005), (-x, -0.15, -1), l, 0.062, 6))
+    # The child's cowlick, a little thinner.
+    for k, (x, y, z, h, dx, dy) in enumerate(((0, 0.0, 0.36, 0.15, 0.1, 0.35), (0.035, 0.02, 0.35, 0.12, 0.5, 0.6),
+                                             (-0.035, 0.03, 0.35, 0.11, -0.5, 0.7), (0.0, 0.12, 0.29, 0.12, 0.1, 1.2),
+                                             (0.07, 0.11, 0.24, 0.12, 0.4, 1.4), (-0.07, 0.11, 0.22, 0.12, -0.4, 1.4))):
+        head.append(tuft(f"GH_cowlick{k}", "grinchDark" if k % 2 else "grinch", (x, y, z), (dx, dy, 1), h, 0.036))
+    head = lp.join("Grinch_Head", head)
+
+    def part(name, *meshes):
+        lp.parent(lp.join(name, list(meshes)), head)
+
+    part("Grinch_Gaze", *[ob for side in (-1, 1) for ob in (
+        lp.ico(f"GG_pupil{side}", "coal", 0.0125, 1, loc=(side * ex, ey - 0.0425, ez), scale=(1, 0.5, 1.15)),
+        lp.uvsphere(f"GG_glint{side}", "snow", 0.0045, 6, 4, loc=(side * ex + 0.007, ey - 0.0445, ez + 0.008)))])
+    part("Grinch_Eyes", *[lp.ico(f"GG_iris{side}", "grinchEye_glow", 0.0245, 2, loc=(side * ex, ey - 0.0275, ez),
+                                 scale=(1, 0.72, 1)) for side in (-1, 1)])
+    for side, tag in ((-1, "R"), (1, "L")):
+        dome = [(0.0495 * math.cos(a), 0.0495 * math.sin(a)) for a in (0, 0.35, 0.7, 1.05, 1.35)] + [(0.0, 0.0495)]
+        part(f"Grinch_Lid_{tag}", lp.lathe(f"GL_{tag}", "grinch", dome, sides=12, loc=(side * ex, ey, ez), cap=False))
+        part(f"Grinch_Brow_{tag}",
+             lp.ico(f"GB_{tag}", "grinchFrost", 0.03, 1, loc=(side * 0.072, -0.148, 0.292), scale=(1.7, 0.95, 0.62)),
+             tuft(f"GB_{tag}1", "grinchFrost", (side * 0.1, -0.138, 0.292), (side, 0.8, -0.25), 0.07, 0.022),
+             tuft(f"GB_{tag}2", "grinchFrost", (side * 0.09, -0.145, 0.298), (side, 0.6, 0.15), 0.05, 0.02))
+        part(f"Grinch_Ear_{tag}", tuft(f"GE_{tag}", "grinchDark", (side * 0.125, 0.02, 0.27), (side * 0.75, 0.3, 0.75),
+                                       0.21, 0.06))
+        part(f"Grinch_Mouth_{tag}", lp.box(f"GM_{tag}", "coal", (0.056, 0.022, 0.011), loc=(side * 0.027, -0.181, 0.0775)))
+    return asset(head)
+
+
+def grinch_arm():
+    """One arm in two pieces, each pointing up from its joint: the shoulder, and the elbow."""
+    arm = [lp.lathe("GA_upper", "grinch", [(0.085, -0.03), (0.095, 0.08), (0.075, 0.24), (0.065, 0.4), (0.03, 0.44)], sides=8)]
+    fore = [
+        lp.lathe("GF_fore", "grinch", [(0.045, -0.04), (0.07, 0.0), (0.082, 0.14), (0.075, 0.26), (0.045, 0.36)], sides=8),
+        lp.ico("GF_palm", "grinch", 0.066, 1, loc=(0, 0, 0.395), scale=(1.05, 0.58, 1.15)),
+        stick("GF_thumb", "grinch", (-0.045, 0, 0.375), (-0.105, -0.02, 0.43), r=0.017),
+        tuft("GF_thumb_claw", "coal", (-0.1, -0.018, 0.426), (-0.6, -0.25, 0.8), 0.045, 0.017),
+    ]
+    for k in range(6):
+        a = k / 6 * math.tau
+        c, s = math.cos(a), math.sin(a)
+        arm.append(tuft(f"GA_fur{k}", "grinchDark" if k % 2 else "grinch", (c * 0.06, s * 0.06, 0.2 + 0.05 * (k % 3)),
+                        (c * 0.16, s * 0.16, 1), 0.13, 0.042))
+        fore.append(tuft(f"GF_fur{k}", "grinchDark" if k % 2 else "grinch", (c * 0.06, s * 0.06, 0.2 + 0.025 * (k % 3)),
+                         (c * 0.12, s * 0.12, 1), 0.11, 0.042))
+    for k, x in enumerate((-0.046, -0.015, 0.016, 0.047)):
+        length = 0.11 if k in (1, 2) else 0.09
+        mid = (x * 1.35, -0.006, 0.45 + length * 0.5)
+        tip = (x * 1.6, -0.03, 0.45 + length)
+        fore += [stick(f"GF_f{k}a", "grinch", (x, 0, 0.435), mid, r=0.0165), stick(f"GF_f{k}b", "grinch", mid, tip, r=0.0145),
+                 tuft(f"GF_claw{k}", "coal", tip, (x * 2, -0.45, 1), 0.045, 0.015)]
+    asset(lp.join("Grinch_Arm", arm))
+    asset(lp.join("Grinch_Forearm", fore))
 
 
 def hand_mesh(name, profile, sides=8):
@@ -1774,6 +1874,191 @@ def study_props():
     asset(lp.new_object("Letter_Corner", bm, "paper"))
 
 
+def finale_props():
+    """The finale (docs/ISTORIJA.md "Kat-scenos"): the table on the Ice Mountain and who comes to it."""
+    rng = lp.rng_for("finale")
+
+    # The child of memory_props on his feet, his arm up with the lantern. Origin on the ground,
+    # front -y; only ever seen from behind, so again no face.
+    child = [
+        lp.lathe("CS_body", "grinch", [(0.1, 0.2), (0.165, 0.26), (0.172, 0.37), (0.14, 0.51), (0.09, 0.61)], sides=9),
+        lp.ico("CS_head", "grinch", 0.155, 2, loc=(0, -0.02, 0.74), scale=(1.0, 0.98, 1.02), rng=rng, jit=0.008),
+        lp.torus("CS_scarf", "berry", 0.115, 0.042, seg=10, sides=5, loc=(0, 0, 0.595)),
+        lp.box("CS_scarf_end", "berry", (0.085, 0.035, 0.36), loc=(0.07, 0.19, 0.24), rot=(0.12, 0.12, 0)),
+        lp.box("CS_scarf_fringe", "berryDark", (0.11, 0.06, 0.04), loc=(0.07, 0.19, 0.22), rot=(0.12, 0.12, 0)),
+        stick("CS_armL", "grinch", (0.13, 0, 0.53), (0.24, -0.02, 0.3), r=0.034),
+        lp.ico("CS_handL", "grinch", 0.042, 1, loc=(0.245, -0.02, 0.29)),
+    ]
+    for side in (-1, 1):
+        child.append(lp.cone(f"CS_ear{side}", "grinchDark", 0.042, 0.0, 0.13, sides=4,
+                             loc=(side * 0.105, 0.02, 0.82), rot=(-0.5, side * 0.5, 0)))
+        child.append(stick(f"CS_leg{side}", "grinch", (side * 0.075, 0, 0.26), (side * 0.085, 0, 0.05), r=0.048))
+        child.append(lp.ico(f"CS_foot{side}", "grinch", 0.055, 1, loc=(side * 0.085, -0.04, 0.035),
+                            scale=(0.9, 1.6, 0.6)))
+    for k, (x, y, z, h, rx, ry) in enumerate(((0, 0.0, 0.87, 0.11, 0.35, 0.15), (0.03, 0.02, 0.86, 0.09, 0.6, 0.5),
+                                             (-0.03, 0.03, 0.86, 0.08, 0.7, -0.5), (0.06, 0.13, 0.46, 0.09, 2.5, 0.2),
+                                             (-0.07, 0.13, 0.41, 0.09, 2.5, -0.2), (-0.02, 0.15, 0.35, 0.09, 2.5, 0.0))):
+        child.append(lp.cone(f"CS_tuft{k}", "grinch" if k % 2 else "grinchDark", 0.03, 0.0, h, sides=4,
+                             loc=(x, y, z), rot=(-rx, ry, 0)))
+    asset(lp.join("Child_Stand", child))
+    # The hand is closed round the lantern's ring, 0.32 along.
+    asset(lp.join("Child_Lantern_Arm", [
+        stick("CL_arm", "grinch", (0, 0, -0.02), (0, 0, 0.3), r=0.034),
+        lp.ico("CL_hand", "grinch", 0.046, 1, loc=(0, 0, 0.32), scale=(1.0, 1.0, 0.95)),
+    ]))
+
+    # Santa from the front: the memories only ever showed his back, or his face in a dark window.
+    face = []
+    for side in (-1, 1):
+        face.append(lp.uvsphere(f"SF_eye{side}", "coal", 0.0135, 7, 5, loc=(side * 0.044, -0.121, 1.652), scale=(1, 0.7, 1.15)))
+        face.append(lp.uvsphere(f"SF_glint{side}", "snow", 0.0045, 5, 4, loc=(side * 0.044 + 0.005, -0.13, 1.658)))
+        face.append(lp.ico(f"SF_cheek{side}", "cheek", 0.03, 2, loc=(side * 0.066, -0.094, 1.617), scale=(1.0, 0.62, 0.7)))
+    asset(lp.join("Santa_Face", face))
+
+    # Santa from the chest up, for the sleigh: the whole coat would come out through its floor.
+    rider = bpy.data.objects["Santa"].copy()
+    rider.data = rider.data.copy()
+    bpy.context.scene.collection.objects.link(rider)
+    bm = bmesh.new()
+    bm.from_mesh(rider.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.72),
+                           plane_no=(0, 0, 1), clear_inner=True)
+    bm.to_mesh(rider.data)
+    bm.free()
+    rider.name = rider.data.name = "Santa_Rider"
+    asset(rider)
+
+    # The sleigh: a high curled back, gold edges, runners of dark wood; Santa sits at y = 0.35.
+    side_view = [(-0.95, 0.42), (-0.6, 0.16), (0.75, 0.16), (1.0, 0.45), (1.12, 1.15), (0.98, 1.2), (0.75, 0.82),
+                 (0.1, 0.68), (-0.45, 0.72), (-0.8, 0.95), (-1.02, 0.92)]
+    turn = (0, 0, math.pi / 2)
+    sleigh = [lp.box("SS_floor", "woodDark", (0.94, 1.5, 0.05), loc=(0, 0.05, 0.18))]
+    for side in (-1, 1):
+        sleigh.append(lp.prism(f"SS_wall{side}", "berry", side_view, 0.06, loc=(side * 0.48, 0, 0), rot=turn))
+        # Past the wall's front edge, so its end is not in the edge's plane.
+        rim = [*side_view[4:-1], (-1.06, 0.915)]
+        for k, (u, v) in enumerate(zip(rim, rim[1:])):
+            sleigh.append(stick(f"SS_rim{side}{k}", "gold", (side * 0.48, u[0], u[1]), (side * 0.48, v[0], v[1]), r=0.04))
+        runner = [(-1.3, 0.42), (-1.42, 0.3), (-1.36, 0.14), (-1.15, 0.05), (1.15, 0.05), (1.3, 0.1)]
+        for k, (u, v) in enumerate(zip(runner, runner[1:])):
+            sleigh.append(stick(f"SS_run{side}{k}", "woodDark", (side * 0.42, u[0], u[1]), (side * 0.42, v[0], v[1]), r=0.032))
+        for k, y in enumerate((-0.55, 0.1, 0.7)):
+            sleigh.append(lp.box(f"SS_post{side}{k}", "woodDark", (0.05, 0.05, 0.2), loc=(side * 0.42, y, 0.05)))
+        # A long rein past the deer on this side of the shaft.
+        sleigh.append(stick(f"SS_rein{side}", "woodDark", (side * 0.3, -0.95, 0.85), (side * 0.2, -4.6, 0.95), r=0.012))
+    sleigh += [
+        lp.box("SS_back", "berry", (0.94, 0.08, 0.6), loc=(0, 0.97, 0.5), rot=(-0.18, 0, 0)),
+        lp.box("SS_front", "berry", (0.94, 0.08, 0.5), loc=(0, -0.82, 0.38), rot=(0.18, 0, 0)),
+        lp.box("SS_seat", "woodLight", (0.88, 0.4, 0.08), loc=(0, 0.45, 0.52)),
+        lp.ico("SS_sack", "straw", 0.36, 1, loc=(0.05, 0.86, 0.95), scale=(1.1, 0.75, 0.95), rng=rng, jit=0.03),
+    ]
+    asset(lp.join("Santa_Sleigh", sleigh))
+
+    # A sleigh's reindeer in one piece, but for its legs: the game stretches them in the air and
+    # stands them on the snow. Origin on the ground, front -y.
+    deer = [
+        lp.ico("SD_body", "reindeer", 0.36, 2, loc=(0, 0, 0.86), scale=(0.72, 1.5, 0.78), rng=rng, jit=0.012),
+        lp.ico("SD_belly", "reindeerLight", 0.27, 1, loc=(0, 0.02, 0.76), scale=(0.72, 1.45, 0.75)),
+        tuft("SD_tail", "reindeerLight", (0, 0.48, 0.95), (0, 0.7, 0.6), 0.16, 0.07, 5),
+        stick("SD_neck", "reindeer", (0, -0.34, 0.95), (0, -0.62, 1.34), r=0.095),
+        lp.ico("SD_ruff", "reindeerLight", 0.15, 1, loc=(0, -0.52, 1.1), scale=(0.85, 0.8, 1.3)),
+        lp.ico("SD_head", "reindeer", 0.14, 2, loc=(0, -0.72, 1.42), scale=(0.8, 1.3, 0.85)),
+        lp.ico("SD_muzzle", "reindeerLight", 0.09, 1, loc=(0, -0.89, 1.37), scale=(0.85, 1.05, 0.8)),
+        lp.uvsphere("SD_nose", "coal", 0.032, 6, 4, loc=(0, -0.985, 1.39)),
+        lp.torus("SD_collar", "berry", 0.15, 0.028, seg=10, sides=4, loc=(0, -0.47, 1.12), rot=(0.62, 0, 0)),
+        lp.torus("SD_girth", "berry", 0.272, 0.02, seg=12, sides=4, loc=(0, 0.02, 0.86), rot=(math.pi / 2, 0, 0)),
+        lp.uvsphere("SD_bell", "gold", 0.045, 7, 5, loc=(0, -0.61, 0.99)),
+    ]
+    for side in (-1, 1):
+        deer.append(lp.uvsphere(f"SD_eye{side}", "coal", 0.02, 6, 4, loc=(side * 0.095, -0.79, 1.45)))
+        deer.append(tuft(f"SD_ear{side}", "reindeer", (side * 0.08, -0.64, 1.5), (side, 0.25, 0.25), 0.15, 0.04))
+        points = [(0.05, -0.66, 1.53), (0.16, -0.58, 1.72), (0.3, -0.5, 1.84), (0.33, -0.56, 2.04)]
+        points = [(side * x, y, z) for x, y, z in points]
+        for k, (u, v) in enumerate(zip(points, points[1:])):
+            deer.append(stick(f"SD_ant{side}{k}", "antler", u, v, r=0.02 - 0.003 * k))
+        deer.append(stick(f"SD_tine{side}a", "antler", points[1], (side * 0.13, -0.74, 1.84), r=0.014))
+        deer.append(stick(f"SD_tine{side}b", "antler", points[2], (side * 0.42, -0.42, 1.98), r=0.013))
+    deer = lp.join("Sleigh_Deer", deer)
+    for name, y, bend in (("Deer_Front", -0.33, 0.05), ("Deer_Hind", 0.36, -0.07)):
+        legs = []
+        for side in (-1, 1):
+            x = side * 0.13
+            knee = (x, y - bend, 0.42)
+            legs += [stick(f"{name}_t{side}", "reindeer", (x, y, 0.85), knee, r=0.05),
+                     stick(f"{name}_s{side}", "reindeer", knee, (x, y, 0.07), r=0.034),
+                     lp.box(f"{name}_h{side}", "coal", (0.095, 0.11, 0.09), loc=(x, y - 0.01, 0))]
+        legs = lp.join(name, legs)
+        lp.parent(legs, deer)
+    asset(deer)
+
+    # The lantern put out for a guest.
+    lantern = [
+        lp.cone("TL_foot", "iron", 0.085, 0.075, 0.03, sides=6),
+        lp.cone("TL_roof", "iron", 0.09, 0.03, 0.06, sides=6, loc=(0, 0, 0.225)),
+        lp.cone("TL_cap", "iron", 0.03, 0.026, 0.025, sides=6, loc=(0, 0, 0.28)),
+        lp.torus("TL_ring", "iron", 0.036, 0.007, seg=10, sides=4, loc=(0, 0, 0.335), rot=(math.pi / 2, 0, 0)),
+    ]
+    for k in range(6):
+        a = k / 6 * math.tau
+        lantern.append(stick(f"TL_bar{k}", "iron", (math.cos(a) * 0.069, math.sin(a) * 0.069, 0.02),
+                             (math.cos(a) * 0.069, math.sin(a) * 0.069, 0.235), r=0.006))
+    lantern = lp.join("Table_Lantern", lantern)
+    lp.parent(lp.join("Table_Lantern_Glass", [lp.cone("TLG", "warm_glow", 0.053, 0.053, 0.19, sides=6, loc=(0, 0, 0.032))]),
+              lantern)
+    lp.parent(lp.join("Table_Lantern_Flame", [lp.ico("TLF", "flame_glow", 0.03, 1, loc=(0, 0, 0.11), scale=(0.8, 0.8, 1.7))]),
+              lantern)
+    asset(lantern)
+
+    # The mouth of his cave: a tunnel of dark rock through a snowy outcrop, closed at the back.
+    bm = bmesh.new()
+    sides = 16
+    # (y, half width, top, shake); the floor stays flat, a little under the snow.
+    rings = [(3.4, 1.15, 2.6, 0.08), (1.6, 1.2, 2.75, 0.12), (0.1, 0.95, 2.45, 0.1), (-0.35, 1.25, 2.85, 0.12),
+             (0.1, 2.2, 3.7, 0.3), (1.6, 2.9, 4.2, 0.35), (3.6, 2.5, 3.6, 0.3)]
+    loops = []
+    for y, w, top, shake in rings:
+        ring = []
+        for i in range(sides):
+            a = math.pi * i / (sides - 1)
+            s = shake if 0 < i < sides - 1 else shake * 0.4
+            ring.append(bm.verts.new((math.cos(a) * w + rng.uniform(-s, s), y + rng.uniform(-s, s) * 0.8,
+                                      math.sin(a) ** 0.75 * top - 0.12 + (rng.uniform(-s, s) if 0 < i < sides - 1 else 0))))
+        loops.append(ring)
+    for k, (u, v) in enumerate(zip(loops, loops[1:])):
+        for i in range(sides - 1):
+            face = bm.faces.new((u[i], u[i + 1], v[i + 1], v[i]))
+            face.material_index = 0 if k < 3 else 1
+    bm.faces.new(loops[0])
+    bm.faces.new(loops[-1]).material_index = 1
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(face.normal.z for face in bm.faces if face.calc_center_median().z > 3.2) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    for face in bm.faces:
+        # Snow lies on what faces up, outside.
+        if face.material_index == 1 and face.normal.z > 0.5:
+            face.material_index = 2
+    mouth = lp.new_object("CM_rock", bm, "caveRock")
+    for name in ("stone", "snow"):
+        mouth.data.materials.append(lp.mat(name))
+    # The terrace ends inside the cave: rock under the last of its snow.
+    floor = lp.box("CM_floor", "caveRock", (2.5, 2.4, 0.4), loc=(0, 2.35, -0.48))
+    asset(lp.join("Cave_Mouth", [mouth, floor]))
+
+    # The flat ledge the table stands on, its snow at z = 0, falling away towards -y.
+    terrace = [
+        lp.lathe("MT_rock", "stone", [(0.55, -9.0), (0.8, -5.0), (0.86, -2.2), (0.98, -0.9), (0.97, -0.1)], sides=15),
+        lp.lathe("MT_snow", "snow", [(0.99, -0.34), (1.03, -0.16), (1.0, -0.03), (0.93, 0.0)], sides=15),
+    ]
+    for ob in terrace:
+        for v in ob.data.vertices:
+            a = math.atan2(v.co.y, v.co.x)
+            wave = 1 + 0.07 * math.sin(3 * a + 0.6) + 0.05 * math.sin(5 * a + 2.0)
+            v.co.x *= 6.4 * wave
+            v.co.y = v.co.y * 4.6 * wave + 1.6
+    asset(lp.join("Mountain_Terrace", terrace))
+
+
 def build():
     lp.clear_scene()
     pedestal()
@@ -1793,14 +2078,16 @@ def build():
     bridges_props()
     cave_props()
     mountain_props()
-    rng = lp.rng_for("grinch_figure")
-    grinch_figure("Grinch_Walk", False, rng)
-    grinch_figure("Grinch_Sit", True, rng)
+    grinch_body("Grinch_Stand", False)
+    grinch_body("Grinch_Sit", True)
+    grinch_head()
+    grinch_arm()
     grinch_hand()
     memory_props()
     desk_props()
     writing_props()
     study_props()
+    finale_props()
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.parent is None and ob not in TOP:
             raise RuntimeError(f"stray object {ob.name}")

@@ -8,4 +8,4 @@ nusuko akis.
 - **Kaip matomas:** prisiminime I stovi prie kabineto lango nugara į mus, veidas – tik atspindys stikle.
   Prisiminime II – prie stalo, iš nugaros: ištraukia stalčių su laišku ir vėl jį uždaro.
   Prisiminime III iš nugaros skaito laišką, ieško kalno žemėlapyje ir uždaro laišką stalčiuje.
-- **Neišspręsta:** ar finale jis pasirodo iš priekio.
+  Finale – pirmą kartą iš priekio, su senuoju laišku rankoje.

@@ -27,7 +27,12 @@ export class BridgesMemory implements MemoryStage {
   private readonly light = new THREE.Vector3(1.38, 0.92, -0.2);
   private time = 0;
 
-  constructor({ scene: room, kit, oldGlobe, reducedMotion }: Omit<MemoryRoom, 'elf'>) {
+  constructor({
+    scene: room,
+    kit,
+    oldGlobe,
+    reducedMotion,
+  }: Pick<MemoryRoom, 'scene' | 'kit' | 'oldGlobe' | 'reducedMotion'>) {
     this.oldGlobe = oldGlobe;
     this.flight = new LetterFlight(kit, reducedMotion);
     this.study = new PastStudy(kit);
