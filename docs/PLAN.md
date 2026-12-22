@@ -845,6 +845,8 @@ export interface RuleViewContext {
   addToWorld(obj: Object3D): void;
   addIndicator(ind: HudIndicator): void;
   onFrame(fn: (alpha: number) => void): void;
+  lowDetail(): boolean; // žemos kokybės grafika
+  hideTree(index: number): () => void; // taisyklė piešia savo eglę vietoj miško eglės
   // later: post-fx slots, camera modifiers, audio, particles, Grinch lines
 }
 ```
