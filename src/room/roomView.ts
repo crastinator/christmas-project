@@ -6,10 +6,10 @@ import { GLOBES, nextGlobe, type GlobeTheme } from '../globe/defs';
 import { GlobeView } from '../globe/globeView';
 import { t } from '../i18n';
 import type { ElfModel, Kit, Models } from '../render/kit';
-import { M as MEMORY_AT } from '../cutscene/memoryForest';
+import { OPENING } from '../cutscene/memory';
 import { P as PROLOGUE_AT } from '../cutscene/prologue';
 import { easeInOut, type CameraFrame } from '../cutscene/timeline';
-import { MemoryStage } from './memoryStage';
+import type { Memory, MemoryPlace, MemoryStage } from './memoryStage';
 import { OldGlobe } from './oldGlobe';
 import { PrologueStage } from './prologueStage';
 import type { PostFx } from '../render/postFx';
@@ -440,20 +440,25 @@ export class RoomView {
   }
 
   /**
-   * Sets up memory I (src/room/memoryStage.ts); the camera glides to its first shot from the room
+   * Sets up a memory (src/room/memoryStage.ts); the camera glides to its first shot from the room
    * shot. False until the room and the models have loaded.
    */
-  startMemory(reducedMotion: boolean): boolean {
-    if (!this.loaded || !this.kitRef || !this.oldGlobe) return false;
+  startMemory(memory: Memory, reducedMotion: boolean): boolean {
+    if (!this.loaded || !this.kitRef || !this.elfModel || !this.oldGlobe) return false;
     this.memory?.dispose();
     this.highlight(null);
     this.openCurtains();
     this.glide = reducedMotion
       ? null
-      : { from: clonePose(this.currentShot()), t: 0, duration: MEMORY_AT.glide };
-    this.memory = new MemoryStage(this.scene, this.kitRef, this.oldGlobe);
-    // The cut into the past must not stall on its shaders.
-    this.postFx.compile(this.memory.past, this.camera);
+      : { from: clonePose(this.currentShot()), t: 0, duration: OPENING.glide };
+    this.memory = memory.stage({
+      scene: this.scene,
+      kit: this.kitRef,
+      elf: this.elfModel,
+      oldGlobe: this.oldGlobe,
+    });
+    // A cut to another place must not stall on its shaders.
+    for (const place of this.memory.places) this.postFx.compile(place.scene, this.camera);
     return true;
   }
 
@@ -461,7 +466,7 @@ export class RoomView {
   updateMemory(t: number): void {
     this.memory?.update(t);
     // The glide belongs to the room shot; a jump in time must not carry it into the past.
-    if (t >= MEMORY_AT.glide) this.glide = null;
+    if (t >= OPENING.glide) this.glide = null;
   }
 
   /** Clears the memory; `glide` eases the camera from its last shot back to the room shot. */
@@ -473,11 +478,18 @@ export class RoomView {
     this.glide = glide && from ? { from, t: 0, duration: RETURN_GLIDE } : null;
   }
 
-  /** The memory's past while it fills the picture, and where it is filmed from; for checks. */
-  pastScene(): { scene: THREE.Scene; views: { position: THREE.Vector3; near: number }[] } | null {
-    if (!this.memory?.inPast) return null;
-    const views = MemoryStage.pastCameras().map((position) => ({ position, near: PAST_NEAR }));
-    return { scene: this.memory.past, views };
+  /** The place a memory shows instead of the room, and where it is filmed from; for checks. */
+  memoryPlace(): { scene: THREE.Scene; views: { position: THREE.Vector3; near: number }[] } | null {
+    const place = this.place;
+    if (!place) return null;
+    return {
+      scene: place.scene,
+      views: place.cameras.map((position) => ({ position, near: PAST_NEAR })),
+    };
+  }
+
+  private get place(): MemoryPlace | null {
+    return this.memory?.place ?? null;
   }
 
   /** The cutscene's camera for this frame, or null to give the camera back to the room. */
@@ -644,7 +656,7 @@ export class RoomView {
       const s = this.glided(this.cutsceneCamera ?? this.currentShot(), frameDt);
       this.applyPose(s.position, s.target, s.fov);
     }
-    this.postFx.render(this.memory?.inPast ? this.memory.past : this.scene, this.camera, frameDt);
+    this.postFx.render(this.place?.scene ?? this.scene, this.camera, frameDt);
   }
 
   /** `to`, or on the way to it while a glide lasts. */
@@ -693,11 +705,10 @@ export class RoomView {
     while (this.globeCentres.length < this.globes.length)
       this.globeCentres.push(new THREE.Vector3());
     this.globes.forEach((g, i) => g.center(this.globeCentres[i]));
-    // The past has coordinates of its own, with no sill globes in it.
-    const near = this.memory?.inPast
-      ? PAST_NEAR
-      : roomNearAt(position, this.globeCentres, GLOBE_RADIUS);
-    const far = this.memory?.inPast ? PAST_FAR : ROOM_FAR;
+    // A memory's place has coordinates of its own, with no sill globes in it.
+    const away = this.place !== null;
+    const near = away ? PAST_NEAR : roomNearAt(position, this.globeCentres, GLOBE_RADIUS);
+    const far = away ? PAST_FAR : ROOM_FAR;
     if (this.camera.fov !== fov || this.camera.near !== near || this.camera.far !== far) {
       this.camera.far = far;
       this.camera.fov = fov;

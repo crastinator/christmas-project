@@ -1,4 +1,4 @@
-import type { CutsceneDef } from './timeline';
+import { OPENING, OPENING_CUES, OPENING_SHOTS, type MemoryDef } from './memory';
 
 /**
  * Memory I (docs/ISTORIJA.md "Kat-scenos"), after the forest: an old yellowed globe wakes on
@@ -8,18 +8,12 @@ import type { CutsceneDef } from './timeline';
  * looks out, says nothing and turns away.
  *
  * The first two shots and the last are in room coordinates. The ones between are in the past's
- * own scene (src/room/memoryStage.ts): the child at the origin, looking along -z.
+ * own scene (src/room/forestMemory.ts): the child at the origin, looking along -z.
  */
-export type MemoryCue = 'wake' | 'enter' | 'past' | 'musicBox' | 'present' | 'tick';
-
 /** Stage timing, seconds from the start; the stage animates as a function of time. */
 export const M = {
-  /** The camera glides from the room shot to the desk. */
-  glide: 2.0,
-  wake: 0.9,
-  enter: 2.9,
-  /** Cuts into the past and back to the study. */
-  past: 4.4,
+  ...OPENING,
+  /** The cut back to the study. */
   present: 17.8,
   reach: 12.2,
   reached: 13.8,
@@ -32,27 +26,14 @@ export const M = {
   end: 24.2,
 } as const;
 
-export const MEMORY_I: CutsceneDef<MemoryCue> = {
+export const MEMORY_I: MemoryDef = {
   id: 'memory-forest',
   duration: M.end,
   // The camera glides in from the room shot and back out to it.
   fadeIn: false,
   fadeOut: false,
   shots: [
-    {
-      // The old globe on the pile of letters.
-      at: 0,
-      move: 0,
-      pose: { position: [1.12, 1.1, -0.2], target: [1.28, 0.9, -0.8], fov: 34 },
-      portrait: { position: [1.14, 1.12, -0.12], target: [1.28, 0.9, -0.8], fov: 46 },
-    },
-    {
-      // Into the glass.
-      at: M.enter,
-      move: M.past - M.enter,
-      pose: { position: [1.255, 0.95, -0.61], target: [1.28, 0.915, -0.8], fov: 34 },
-      portrait: { position: [1.255, 0.95, -0.61], target: [1.28, 0.915, -0.8], fov: 46 },
-    },
+    ...OPENING_SHOTS,
     {
       // The mountain, and how small he is on it.
       at: M.past,
@@ -87,9 +68,7 @@ export const MEMORY_I: CutsceneDef<MemoryCue> = {
     { at: 18.2, until: 23.6, key: 'memory.forest.line3' },
   ],
   cues: [
-    { at: M.wake, id: 'wake' },
-    { at: M.enter, id: 'enter' },
-    { at: M.past, id: 'past' },
+    ...OPENING_CUES,
     // The tune is written to break off as the hand comes down (art/audio/memory.py).
     { at: 9.8, id: 'musicBox' },
     { at: M.present, id: 'present' },
