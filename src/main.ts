@@ -232,13 +232,13 @@ function boot(app: HTMLElement): void {
     });
   const room = new RoomView(renderer, postFx);
   let roomLoading = true;
-  /** „Žaisti“ pressed before the room (the prologue's stage) loaded: started once it settles. */
-  let startWhenLoaded: { globe: number; trial: string | null } | null = null;
+  /** Asked for before the room (the cutscenes' stage) loaded: started once it settles. */
+  let startWhenLoaded: (() => void) | null = null;
   const roomSettled = (): void => {
     roomLoading = false;
     const pending = startWhenLoaded;
     startWhenLoaded = null;
-    if (pending) startGlobe(pending.globe, pending.trial);
+    pending?.();
   };
   room
     .load(`${import.meta.env.BASE_URL}models/room.glb`, models)
@@ -304,7 +304,9 @@ function boot(app: HTMLElement): void {
     if (story && shouldPlayPrologue(save, prologueSeen)) {
       // Still loading: wait for the stage rather than silently skipping the prologue.
       if (roomLoading) {
-        startWhenLoaded = { globe, trial: trialId };
+        startWhenLoaded = () => {
+          startGlobe(globe, trialId);
+        };
         return;
       }
       if (playPrologue(globe)) return;
@@ -363,7 +365,15 @@ function boot(app: HTMLElement): void {
 
   /** A memory watched again from „Istorija“. */
   const replayMemory = (index: number): void => {
-    if (states.current !== 'Menu' || !canShowMemory(index)) return;
+    if (states.current !== 'Menu' || menu.panelOpen) return;
+    if (!canShowMemory(index)) {
+      if (roomLoading) {
+        startWhenLoaded = () => {
+          replayMemory(index);
+        };
+      }
+      return;
+    }
     memoryReplay = index;
     menu.hide();
     states.go('Memory');
@@ -440,13 +450,19 @@ function boot(app: HTMLElement): void {
           title: 'story.prologue',
           // Older saves skip the introduction automatically but can still watch it here.
           seen: !shouldPlayPrologue(save, prologueSeen),
+          playable: roomLoading || room.loaded,
           watch: () => {
-            playPrologue(null);
+            if (roomLoading) {
+              startWhenLoaded = () => {
+                if (!menu.panelOpen) playPrologue(null);
+              };
+            } else playPrologue(null);
           },
         },
         ...MEMORIES.map((scene, i) => ({
           title: scene.title,
           seen: save.completed.includes(GLOBES[i]?.id ?? 'forest'),
+          playable: roomLoading || canShowMemory(i),
           watch: () => {
             replayMemory(i);
           },
