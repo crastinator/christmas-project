@@ -55,7 +55,7 @@ export const OPENING_CUES: MemoryDef['cues'] = [
 
 /** Where the camera stands in the shots from `from` up to `until`, on any screen. */
 export function shotPositions(
-  def: MemoryDef,
+  def: CutsceneDef,
   from: number,
   until: number,
 ): (readonly [number, number, number])[] {

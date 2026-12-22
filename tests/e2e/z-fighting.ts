@@ -21,6 +21,26 @@ export async function expectGlobeWithoutZFighting(page: Page, globe: number): Pr
   expect(await page.evaluate(() => window.__game?.zFighting())).toEqual([]);
 }
 
+/** The prologue at its moments in the room, from the menu's cameras and its own. */
+export async function expectPrologueWithoutZFighting(
+  page: Page,
+  times: readonly number[],
+): Promise<void> {
+  await page.goto('./?seed=12345&debug=1');
+  await page.waitForFunction(() => window.__game?.roomReady === true);
+  await page.getByRole('button', { name: 'Istorija' }).click();
+  await page.getByRole('button', { name: /^Žiūrėti: Prologas/ }).click();
+  await page.waitForFunction(() => window.__game?.state === 'Prologue');
+  for (const time of times) {
+    await page.evaluate((t) => {
+      window.__game?.seekPrologue(t);
+    }, time);
+    await page.waitForFunction((t) => (window.__game?.prologueTime ?? 0) > t, time);
+    expect(await page.evaluate(() => window.__game?.zFighting()), `at ${time} s`).toEqual([]);
+    expect(await page.evaluate(() => window.__game?.roomNearCuts()), `at ${time} s`).toEqual([]);
+  }
+}
+
 /**
  * A memory at its moments in the past, seen from all its cameras there, and in the study. The near
  * plane is checked only in the past: in the study the check uses the menu's cameras, and their
