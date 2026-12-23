@@ -46,6 +46,8 @@ export class MenuSound {
   /** In a memory the study's fire and music are gone. */
   private hushed = false;
   private windOn = false;
+  /** The wind's level now, for when it starts late or again after the tab was hidden. */
+  private windLevel = MEMORY_WIND;
   private globeHits = 0;
   private activated = false;
   private inRoom = true;
@@ -110,7 +112,7 @@ export class MenuSound {
       this.startLoop(this.fire, this.fireGain);
     });
     this.memoryWind.on('load', () => {
-      if (this.windOn) this.startLoop(this.memoryWind, MEMORY_WIND);
+      if (this.windOn) this.startLoop(this.memoryWind, this.windLevel);
     });
   }
 
@@ -192,7 +194,8 @@ export class MenuSound {
         break;
       case 'past':
         this.windOn = true;
-        this.startLoop(this.memoryWind, MEMORY_WIND);
+        this.windLevel = MEMORY_WIND;
+        this.startLoop(this.memoryWind, this.windLevel);
         break;
       case 'musicBox':
         this.play(this.memoryBox);
@@ -205,7 +208,7 @@ export class MenuSound {
         break;
       case 'letterGone':
         if (this.prologueCues.note) this.play(this.prologueCues.note);
-        if (this.memoryWind.playing()) this.memoryWind.fade(MEMORY_WIND, MEMORY_GUST, 700);
+        this.fadeWind(MEMORY_GUST, 700);
         break;
       case 'drawerOpen':
         this.play(this.drawerOpen);
@@ -231,9 +234,7 @@ export class MenuSound {
         this.play(this.tick);
         break;
       case 'tuneWhole':
-        if (this.memoryWind.playing()) {
-          this.memoryWind.fade(this.memoryWind.volume(), SHELTERED_WIND, 2500);
-        }
+        this.fadeWind(SHELTERED_WIND, 2500);
         this.play(this.finale[cue]);
         break;
       case 'home':
@@ -341,7 +342,12 @@ export class MenuSound {
   private startRoom(): void {
     this.startLoop(this.music, this.musicGain);
     this.startLoop(this.fire, this.fireGain);
-    if (this.windOn) this.startLoop(this.memoryWind, MEMORY_WIND);
+    if (this.windOn) this.startLoop(this.memoryWind, this.windLevel);
+  }
+
+  private fadeWind(level: number, ms: number): void {
+    this.windLevel = level;
+    if (this.memoryWind.playing()) this.memoryWind.fade(this.memoryWind.volume(), level, ms);
   }
 
   private startLoop(sound: Howl, volume: number): void {

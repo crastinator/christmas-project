@@ -120,6 +120,20 @@ it('wind that finishes loading late still blows in the past, but not after it', 
   }
 });
 
+it("wind that finishes loading under the finale's tune starts at the sheltered level", () => {
+  const src = '/audio/abyss-wind.mp3';
+  loading.add(src);
+  const menu = new MenuSound('/', 25, true);
+  menu.activate();
+  menu.memory('past');
+  menu.memory('tuneWhole');
+  finishLoading(src);
+  expect(volumes.get(src)).toHaveBeenLastCalledWith(0.1);
+  menu.memory('home');
+  menu.memory('past');
+  expect(volumes.get(src)).toHaveBeenLastCalledWith(0.3);
+});
+
 it.each([
   [
     'hiding the tab',
