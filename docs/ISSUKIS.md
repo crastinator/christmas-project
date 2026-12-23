@@ -152,7 +152,8 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 > – G
 
 Šaltinis – 2026-12-22 16:47 UTC kanalo „🧌grinčo-trukdžiai“ eksportas (21 žinutė).
-Žemiau – Vilniaus laikas (UTC+2). #13 pateikta redaguota versija. Įgyvendinimo būsenos –
+Žemiau – Vilniaus laikas (UTC+2). #13 pateikta redaguota versija. #12, #15 ir #16 – taip, kaip
+žinutės perduotos 12-19 (eksporte jų pavadinimai kitokie). Įgyvendinimo būsenos –
 [trukdžių suvestinėje](TRUKDZIAI.md#suvestinė).
 
 ### 2026-12-02, 08:00 – 1 Grinčo trukdis (🧌grinčo-trukdžiai)
@@ -201,7 +202,7 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 
 ### 2026-12-13, 08:39 – 12 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-> 12 Grinčo trukdis: Sargas su mįsle. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžą.
+> 12 Grinčo trukdis: Sniego seniai sargai. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžią.
 
 ### 2026-12-14, 08:26 – 13 Grinčo trukdis (🧌grinčo-trukdžiai)
 
@@ -213,11 +214,11 @@ Mūsų išvados ir atviri klausimai – [paskutiniame skyriuje](#ką-tai-reiški
 
 ### 2026-12-16, 08:02 – 15 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-> 15 Grinčo trukdis: Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
+> 15 Grinčo trukdis: Užburtos eglės. Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
 
 ### 2026-12-17, 09:18 – 16 Grinčo trukdis (🧌grinčo-trukdžiai)
 
-> 16 Grinčo trukdis: Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
+> 16 Grinčo trukdis: Sugadintos dovanos. Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
 
 ### 2026-12-18, 08:00 – 17 Grinčo trukdis (🧌grinčo-trukdžiai)
 
