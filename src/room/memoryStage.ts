@@ -1,15 +1,15 @@
 import type * as THREE from 'three';
+import { FINALE as FINALE_SCENE } from '../cutscene/finale';
 import type { MemoryDef } from '../cutscene/memory';
 import type { StringKey } from '../i18n';
 import type { ElfModel, Kit } from '../render/kit';
 import { BridgesMemory } from './bridgesMemory';
+import { FinaleStage } from './finaleStage';
 import { ForestMemory } from './forestMemory';
 import { MEMORY_III } from '../cutscene/memoryBridges';
 import { MEMORY_I } from '../cutscene/memoryForest';
 import { MEMORY_II } from '../cutscene/memoryLakes';
 import { LakesMemory } from './lakesMemory';
-import { FINALE as FINALE_SCENE } from '../cutscene/finale';
-import { FinaleStage } from './finaleStage';
 import type { OldGlobe } from './oldGlobe';
 
 /** The star's place outside the study's window, and the clock that waits for it. */

@@ -56,8 +56,8 @@ export function mountainNow(kit: Kit): FinaleMountain {
 function furnish(kit: Kit, scene: THREE.Scene, rng: Rng, faded: boolean): FinaleMountain {
   const land = new THREE.Group();
   land.name = 'Finale_Land';
-  const put = (...args: Parameters<typeof placed> extends [Kit, ...infer R] ? R : never) =>
-    land.add(placed(kit, ...args));
+  const put = (name: string, x: number, y: number, z: number, scale: number, turn = 0) =>
+    land.add(placed(kit, name, x, y, z, scale, turn));
   put('Mountain_Terrace', 0, SNOW, 0, 1, Math.PI);
   put('Cave_Mouth', CAVE.x, 0, CAVE.z, 1, CAVE_TURN);
   put('Summit_Crown', -9.5, -2.5, 6.5, 2.2, 0.4);

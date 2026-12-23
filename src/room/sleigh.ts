@@ -18,7 +18,6 @@ const LEGS = [
 export class Sleigh {
   readonly root = new THREE.Group();
   private readonly deer: { body: THREE.Group; legs: { hinge: THREE.Group; way: number }[] }[] = [];
-
   private readonly rider: THREE.Group;
 
   constructor(kit: Kit) {
