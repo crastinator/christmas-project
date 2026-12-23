@@ -393,7 +393,7 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
 
 - **Data:** 2026-12-13
 - **Originali užduotis:**
-  > 12 Grinčo trukdis: Sargas su mįsle. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžą.
+  > 12 Grinčo trukdis: Sniego seniai sargai. Sniego senis užtveria kelią ir užduoda klausimą apie Kalėdas. Užduotis: teisingai atsakius jis pasitraukia, o neteisingai atsakius veikėjas grąžinamas atgal į žaidimo pradžią.
 - **Ką reikia padaryti pažodžiui:** sniego senis stovi kelyje; jis klausia apie Kalėdas; teisingas
   atsakymas – pasitraukia, neteisingas – elfas grįžta į pradžią.
 - **Mūsų interpretacija:** du sniego seniai (didesni už aikštės senį) stovi ant būtinų vietų –
@@ -458,7 +458,7 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
 
 - **Data:** 2026-12-16
 - **Originali užduotis:**
-  > 15 Grinčo trukdis: Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
+  > 15 Grinčo trukdis: Užburtos eglės. Grinčas užbūrė eglutes ir užrakino kelią per mišką. Užduotis: eglių lemputės sumirksi tam tikra tvarka, o veikėjas turi tą tvarką atsiminti ir paliesti egles ta pačia seka. Kiekvieną kartą seka pailgėja viena egle, o suklydus viskas prasideda iš naujo.
 - **Ką reikia padaryti pažodžiui:** kelias užrakintas; eglių lemputės mirksi tvarka; elfas
   paliečia egles ta pačia tvarka; kiekvieną kartą seka +1 eglė; suklydus – iš naujo.
 - **Mūsų interpretacija:** vienas iš trijų namelių stovi už miško; vienintelį taką prie jo užstoja
@@ -490,7 +490,7 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
 
 - **Data:** 2026-12-17
 - **Originali užduotis:**
-  > 16 Grinčo trukdis: Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
+  > 16 Grinčo trukdis: Sugadintos dovanos. Veikėjas turi nunešti dovaną iki lygio pabaigos. Užduotis: kas kelias sekundes dovana sunkėja, todėl veikėjas juda vis sunkiau.
 - **Ką reikia padaryti pažodžiui:** elfas neša dovaną iki lygio galo; kas kelias sekundes ji
   sunkėja; kuo sunkesnė, tuo lėčiau jis eina.
 - **Mūsų interpretacija:** gaublys prasideda elfui laikant Grinčo dovaną virš galvos. Kas 4 s
