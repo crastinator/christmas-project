@@ -76,7 +76,7 @@ export class FinaleStage implements MemoryStage {
   readonly places: readonly MemoryPlace[];
   private time = 0;
 
-  constructor({ scene, kit, oldGlobe, night }: MemoryRoom) {
+  constructor({ scene, kit, oldGlobe, night }: Omit<MemoryRoom, 'elf' | 'reducedMotion'>) {
     this.then = new ThenOnMountain(kit);
     this.now = new NowOnMountain(kit);
     this.study = new StarInStudy(scene, kit, oldGlobe, night);
@@ -216,7 +216,8 @@ class StarInStudy {
     const tick = phase(t, F.midnight - 1.6, F.midnight);
     this.night.show(t < F.present ? 0.75 : whole, CLOCK_START_HOUR + 3 + tick);
     this.updateShards(t);
-    this.star.material.opacity = 0.9 * whole * (1 - phase(t, F.home + 0.6, F.end));
+    const leaving = 1 - phase(t, F.home + 0.6, F.end);
+    this.star.material.opacity = 0.9 * whole * leaving;
     this.star.scale.setScalar(4.2 * (1 + Math.sin(t * 2.2) * 0.04));
     this.star.visible = whole > 0;
     const since = t - F.whole;
@@ -227,7 +228,7 @@ class StarInStudy {
     this.oldGlobe.wake(t < F.present ? phase(t, F.wake, F.wake + 1.3) : 0);
     if (whole > 0) {
       // The star's light on the sill, the globes and his face.
-      this.oldGlobe.lendLight(this.at.set(0.15, 1.95, -1.95), 2.2 * whole);
+      this.oldGlobe.lendLight(this.at.set(0.15, 1.95, -1.95), 2.2 * whole * leaving);
     }
     this.updateSanta(t);
   }
