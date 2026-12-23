@@ -161,12 +161,12 @@ export class GrinchFigure {
     way.normalize();
     const cos = (UPPER * UPPER + d * d - FOREARM * FOREARM) / (2 * UPPER * d);
     const a = Math.acos(THREE.MathUtils.clamp(cos, -1, 1));
-    side3.set(pole.x * sign, pole.y, pole.z);
-    side3.addScaledVector(way, -side3.dot(way)).normalize();
+    bendWay.set(pole.x * sign, pole.y, pole.z);
+    bendWay.addScaledVector(way, -bendWay.dot(way)).normalize();
     elbow
       .copy(from)
       .addScaledVector(way, Math.cos(a) * UPPER)
-      .addScaledVector(side3, Math.sin(a) * UPPER);
+      .addScaledVector(bendWay, Math.sin(a) * UPPER);
     wrist.copy(from).addScaledVector(way, d);
     along(upper, from, elbow, palm);
     along(fore, elbow, wrist, palm);
@@ -225,7 +225,7 @@ const hand = new THREE.Vector3();
 const goal = new THREE.Vector3();
 const poleNow = new THREE.Vector3();
 const palmNow = new THREE.Vector3();
-const side3 = new THREE.Vector3();
+const bendWay = new THREE.Vector3();
 const elbow = new THREE.Vector3();
 const wrist = new THREE.Vector3();
 const up = new THREE.Vector3();
