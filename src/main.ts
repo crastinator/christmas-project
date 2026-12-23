@@ -719,6 +719,11 @@ function boot(app: HTMLElement): void {
           });
         }
         // Before drawing: the frame that lifts the overlay must already show the room.
+        // The stage failed to build (e.g. a cached models file older than the code): never stay stuck.
+        if (states.current === 'Memory' && !memoryScene) {
+          memoryReplay = null;
+          states.go('Menu');
+        }
         if (memoryScene?.done) finishMemory(false);
         if (memoryScene) {
           for (const cue of memoryScene.advance(frameDt)) roomSound.memory(cue);
