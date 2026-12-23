@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { beforeAll, expect, it, vi } from 'vitest';
+import { DT } from '../../core/loop';
 import type * as KitModule from '../../render/kit';
 import { FIR_SCALE, groundHeight } from '../../render/levelView';
 import type { ViewHost } from '../../rules/rule';
 import { Simulation } from '../../sim/simulation';
 import { heightAt } from '../../world/height';
-import { FREEZE_TICKS, NEEDLES } from './logic';
+import { FREEZE_TICKS, NEEDLE_SPEED, NEEDLES } from './logic';
 import rule from '.';
 
 const loaded = vi.hoisted((): { kit: KitModule.Kit | null } => ({ kit: null }));
@@ -117,14 +118,19 @@ it.each([0, 1, 2] as const)('the needles grow out of spruce %i, below its tip', 
 
 it('needles leave from where they waited, on a slope too', async () => {
   const { sim, stands, placed } = await enchanted(0);
-  let flown = 0;
+  let waiting = 0;
+  let flying = 0;
   for (const tree of stands) {
     sim.teleport(tree.x + 1.5, tree.z);
     sim.advance(FREEZE_TICKS - 3);
-    let before = placed('Ice_Spell_Ice_Needle');
-    for (let i = 0; i < 6; i++) {
+    const near = () =>
+      placed('Ice_Spell_Ice_Needle').filter(
+        ({ at }) => Math.hypot(at.x - tree.x, at.z - tree.z) < 0.95,
+      );
+    let before = near();
+    for (let i = 0; i < 12; i++) {
       sim.advance(1);
-      const now = placed('Ice_Spell_Ice_Needle');
+      const now = near();
       for (const { at } of now) {
         const floor = Math.max(
           groundHeight(sim.world, at.x, at.z),
@@ -133,12 +139,14 @@ it('needles leave from where they waited, on a slope too', async () => {
         expect(at.y).toBeGreaterThan(floor);
         const away = (n: { at: THREE.Vector3 }) => Math.hypot(n.at.x - at.x, n.at.z - at.z);
         const was = before.toSorted((a, b) => away(a) - away(b))[0];
-        if (!was || away(was) > 0.3) continue;
-        flown++;
+        if (!was || away(was) > 1.5 * NEEDLE_SPEED * DT) continue;
+        if (away(was) > 0.5 * NEEDLE_SPEED * DT) flying++;
+        else waiting++;
         expect(Math.abs(at.y - was.at.y)).toBeLessThan(0.12);
       }
       before = now;
     }
   }
-  expect(flown).toBeGreaterThan(20);
+  expect(waiting).toBeGreaterThan(NEEDLES);
+  expect(flying).toBeGreaterThan(NEEDLES);
 });

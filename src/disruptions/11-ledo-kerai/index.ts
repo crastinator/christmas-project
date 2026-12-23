@@ -49,6 +49,11 @@ const ledoKerai: RuleDef = {
       ctx.events.emit('ice:hit', { x: ctx.player.x, z: ctx.player.z });
     }, 'post');
     ctx.events.on('globe:complete', () => {
+      for (const t of spell.trees) {
+        if (t.state === 'freezing' || t.state === 'frozen') {
+          ctx.events.emit('ice:thaw', { x: t.x, z: t.z });
+        }
+      }
       spell.calm();
     });
 

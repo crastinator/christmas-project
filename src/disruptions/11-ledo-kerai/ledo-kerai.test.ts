@@ -181,6 +181,13 @@ describe('trukdis-11 in the game', () => {
     sim.teleport(sim.world.spawn.x, sim.world.spawn.z);
     sim.advance(REST_TICKS);
     expect(log.at(-1)).toBe('ice:thaw');
+    // Done beside a frozen spruce: its ice falls off then, and once.
+    sim.teleport(t.x - (t.x / d) * 1.5, t.z - (t.z / d) * 1.5);
+    sim.advance(FREEZE_TICKS + 5);
+    log.length = 0;
+    sim.events.emit('globe:complete', {});
+    sim.advance(5);
+    expect(log).toEqual(['ice:thaw']);
   });
 
   it('lifts the spell when the globe is done: trees calm down and never wake', () => {
