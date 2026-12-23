@@ -84,6 +84,8 @@ function buildSpellView(
     });
     return resource;
   };
+  const floorAt = (x: number, z: number): number =>
+    Math.max(groundHeight(ctx.world, x, z), heightAt(ctx.world, x, z));
   const count = Math.max(1, spell.trees.length);
   /** Height and widest radius of the forest models; the smallest is half the tallest. */
   const sizes = VARIANTS.map((v) => {
@@ -102,22 +104,24 @@ function buildSpellView(
     view.addToWorld(mesh);
     return mesh;
   };
-  const forest = (prefix: string, material: THREE.Material): IcedFirs[] =>
+  const forest = (prefix: string, material: THREE.Material, growing: boolean): IcedFirs[] =>
     VARIANTS.map((v) => {
-      const firs = own(new IcedFirs(kit.instanced(`${prefix}_${v}`).body, material, count));
+      const firs = own(
+        new IcedFirs(kit.instanced(`${prefix}_${v}`).body, material, count, growing),
+      );
       firs.mesh.name = `Ice_Spell_${prefix}_${v}`;
       view.addToWorld(firs.mesh);
       return firs;
     });
-  const green = forest('Fir', own(frostedFirMaterial()));
-  const iced = forest('Ice_Fir', own(growingIceMaterial()));
+  const green = forest('Fir', own(frostedFirMaterial()), false);
+  const iced = forest('Ice_Fir', own(growingIceMaterial()), true);
   const needles = instanced('Ice_Needle', count * NEEDLES * 2);
   const grip = instanced('Ice_Grip', 1);
 
   const glint = own(iceMaterial());
   glint.emissive.set(0xbfe9ff);
   glint.emissiveIntensity = 0.3;
-  const chips = new IceChips(kit.instanced('Ice_Chip').body, glint);
+  const chips = new IceChips(kit.instanced('Ice_Chip').body, glint, floorAt);
   chips.mesh.name = 'Ice_Spell_Chips';
   own(chips.mesh);
   view.addToWorld(chips.mesh);
@@ -157,7 +161,9 @@ function buildSpellView(
       ground: groundHeight(ctx.world, tr.x, tr.z),
     };
   });
-  const loadedAt = (at: { height: number }): number => Math.min(NEEDLE_Y, LOADED_UP * at.height);
+  /** The height where a tree's needle waits at (x, z): among its boughs, and out of the hillside. */
+  const loadedAt = (at: { height: number; ground: number }, x: number, z: number): number =>
+    Math.max(at.ground + Math.min(NEEDLE_Y, LOADED_UP * at.height), floorAt(x, z) + 0.1);
   const seen = spell.trees.map((tr) => ({ iced: false, volleys: tr.volleys, firedAt: -Infinity }));
   let flights = new Map<number, Flight>();
   let stuck: { at: Flight; start: number }[] = [];
@@ -177,8 +183,6 @@ function buildSpellView(
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   const e = new THREE.Euler(0, 0, 0, 'YZX');
-  const floorAt = (x: number, z: number): number =>
-    Math.max(groundHeight(ctx.world, x, z), heightAt(ctx.world, x, z));
   const putNeedle = (f: Flight, pitch: number, roll: number, size: number): void => {
     if (needles.count >= count * NEEDLES * 2) return;
     q.setFromEuler(e.set(roll, f.yaw, pitch));
@@ -265,7 +269,7 @@ function buildSpellView(
             yaw: -a,
             flown: 0,
           };
-          f.y = at.ground + loadedAt(at) + Math.sin(now * 70 + k) * 0.015;
+          f.y = loadedAt(at, f.x, f.z) + Math.sin(now * 70 + k) * 0.015;
           putNeedle(f, 0, 0, load);
         }
       }
@@ -297,13 +301,13 @@ function buildSpellView(
       };
       const dip = smoothstep(NEEDLE_RANGE - DIP, NEEDLE_RANGE, flown);
       const from = stood.find((at) => at.x === n.fromX && at.z === n.fromZ);
-      const start = from ? loadedAt(from) : NEEDLE_Y;
-      const up = THREE.MathUtils.lerp(
-        start,
-        NEEDLE_Y,
-        smoothstep(LOADED_AT, LOADED_AT + RISE, flown),
-      );
-      f.y = floorAt(f.x, f.z) + up - (up - 0.16) * dip;
+      const floor = floorAt(f.x, f.z);
+      const chest = floor + NEEDLE_Y;
+      const start = from
+        ? loadedAt(from, n.fromX + n.dx * LOADED_AT, n.fromZ + n.dz * LOADED_AT)
+        : chest;
+      const y = THREE.MathUtils.lerp(start, chest, smoothstep(LOADED_AT, LOADED_AT + RISE, flown));
+      f.y = THREE.MathUtils.lerp(y, floor + 0.16, dip);
       flying.set(n.id, f);
       putNeedle(f, -0.8 * dip, now * 14 + n.id, 1);
       const length = Math.min(TRAIL, flown - LOADED_AT) * (1 - dip);

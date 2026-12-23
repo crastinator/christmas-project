@@ -7,6 +7,7 @@ import type * as KitModule from '../../render/kit';
 import { FIR_SCALE, groundHeight } from '../../render/levelView';
 import type { ViewHost } from '../../rules/rule';
 import { Simulation } from '../../sim/simulation';
+import { heightAt } from '../../world/height';
 import { FREEZE_TICKS, NEEDLES } from './logic';
 import rule from '.';
 
@@ -112,4 +113,32 @@ it.each([0, 1, 2] as const)('the needles grow out of spruce %i, below its tip', 
   for (const { at } of needles) {
     expect(at.y - tree.ground).toBeLessThan((tree.top - tree.ground) * 0.75);
   }
+});
+
+it('needles leave from where they waited, on a slope too', async () => {
+  const { sim, stands, placed } = await enchanted(0);
+  let flown = 0;
+  for (const tree of stands) {
+    sim.teleport(tree.x + 1.5, tree.z);
+    sim.advance(FREEZE_TICKS - 3);
+    let before = placed('Ice_Spell_Ice_Needle');
+    for (let i = 0; i < 6; i++) {
+      sim.advance(1);
+      const now = placed('Ice_Spell_Ice_Needle');
+      for (const { at } of now) {
+        const floor = Math.max(
+          groundHeight(sim.world, at.x, at.z),
+          heightAt(sim.world, at.x, at.z),
+        );
+        expect(at.y).toBeGreaterThan(floor);
+        const away = (n: { at: THREE.Vector3 }) => Math.hypot(n.at.x - at.x, n.at.z - at.z);
+        const was = before.toSorted((a, b) => away(a) - away(b))[0];
+        if (!was || away(was) > 0.3) continue;
+        flown++;
+        expect(Math.abs(at.y - was.at.y)).toBeLessThan(0.12);
+      }
+      before = now;
+    }
+  }
+  expect(flown).toBeGreaterThan(20);
 });

@@ -82,8 +82,17 @@ export class IcedFirs {
   readonly mesh: THREE.InstancedMesh;
   private readonly ice: THREE.InstancedBufferAttribute;
   private readonly height: number;
+  /** Trees of ice to the very top; they come first in the mesh. */
+  private whole = 0;
+  private readonly moved = new THREE.Matrix4();
 
-  constructor(body: THREE.BufferGeometry, material: THREE.Material, count: number) {
+  /** `growing`: the mesh is the ice itself. Until it is whole, the part not there yet casts no shadow. */
+  constructor(
+    body: THREE.BufferGeometry,
+    material: THREE.Material,
+    count: number,
+    growing = false,
+  ) {
     // The kit's geometry is shared: the attribute goes on a copy.
     const geometry = body.clone();
     geometry.computeBoundingBox();
@@ -95,15 +104,31 @@ export class IcedFirs {
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
+    if (!growing) return;
+    let drawn = 0;
+    this.mesh.onBeforeShadow = () => {
+      drawn = this.mesh.count;
+      this.mesh.count = this.whole;
+    };
+    this.mesh.onAfterShadow = () => {
+      this.mesh.count = drawn;
+    };
   }
 
   begin(): void {
     this.mesh.count = 0;
+    this.whole = 0;
   }
 
   /** `grown`: 0 = no ice yet, 1 = ice to the very top. */
   add(matrix: THREE.Matrix4, grown: number): void {
-    const i = this.mesh.count++;
+    let i = this.mesh.count++;
+    if (grown >= 1) {
+      this.mesh.getMatrixAt(this.whole, this.moved);
+      this.mesh.setMatrixAt(i, this.moved);
+      this.ice.setX(i, this.ice.getX(this.whole));
+      i = this.whole++;
+    }
     this.mesh.setMatrixAt(i, matrix);
     this.ice.setX(i, -0.25 + grown * (this.height + 0.9));
   }

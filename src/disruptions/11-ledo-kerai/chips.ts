@@ -29,7 +29,11 @@ export class IceChips {
   private readonly p = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
 
-  constructor(geometry: THREE.BufferGeometry, material: THREE.Material) {
+  constructor(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    private readonly floorAt: (x: number, z: number) => number,
+  ) {
     this.mesh = new THREE.InstancedMesh(geometry, material, MAX_CHIPS);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
@@ -49,9 +53,11 @@ export class IceChips {
         const a = n(0) * Math.PI * 2;
         const up = n(1);
         const out = b.radius * (1 - up) + (0.7 + n(2) * 1.6) * age;
-        const y = b.height * up + (0.6 + n(3) * 2) * age - (GRAVITY / 2) * age * age;
-        this.p.set(b.x + Math.cos(a) * out, b.y + Math.max(0.03, y), b.z + Math.sin(a) * out);
-        const spin = y > 0.03 ? age * 9 : 0;
+        const y = b.y + b.height * up + (0.6 + n(3) * 2) * age - (GRAVITY / 2) * age * age;
+        this.p.set(b.x + Math.cos(a) * out, y, b.z + Math.sin(a) * out);
+        const floor = this.floorAt(this.p.x, this.p.z) + 0.03;
+        const spin = y > floor ? age * 9 : 0;
+        this.p.y = Math.max(floor, y);
         this.add(this.p, (0.35 + n(4) * 0.65) * (1 - (age / LIFE) ** 3), a + spin, n(5) * 6 + spin);
       }
     }
