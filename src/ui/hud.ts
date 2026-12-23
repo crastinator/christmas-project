@@ -106,7 +106,7 @@ export class Hud {
       // Not a stick drag, and no focus left on it (Space must stay the interact key).
       e.stopPropagation();
       e.preventDefault();
-      this.pressed.push(def.action);
+      if (e.button === 0) this.pressed.push(def.action);
     });
     node.addEventListener('click', (e) => {
       if (e.detail === 0) this.pressed.push(def.action);
