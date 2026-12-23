@@ -46,7 +46,8 @@ export class TickScheduler implements Scheduler {
       .filter((t) => t.due <= now)
       .sort((a, b) => a.due - b.due || a.id - b.id);
     for (const t of due) {
-      if (!this.timers.includes(t)) continue;
+      // An earlier timer of this very tick may have cancelled it or frozen its rule.
+      if (!this.timers.includes(t) || t.frozen?.()) continue;
       if (t.interval > 0) t.due += t.interval;
       else this.cancel(t);
       t.fn();
