@@ -3,7 +3,12 @@ import { isoAzimuth, screenToWorld } from '../../src/input/iso';
 import { expectFlyInSkip, openFlyInMenu } from './flyIn';
 
 /** A one-finger drag through CDP touch events (Playwright's touchscreen can only tap). */
-async function drag(page: Page, from: [number, number], to: [number, number], holdMs: number) {
+async function drag(
+  page: Page,
+  from: [number, number],
+  to: [number, number],
+  hold: number | (() => Promise<unknown>),
+) {
   const cdp = await page.context().newCDPSession(page);
   const point = (x: number, y: number) => [{ x, y, id: 1 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(...from) });
@@ -12,7 +17,7 @@ async function drag(page: Page, from: [number, number], to: [number, number], ho
     const y = from[1] + ((to[1] - from[1]) * i) / 5;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(x, y) });
   }
-  await page.waitForTimeout(holdMs);
+  await (typeof hold === 'number' ? page.waitForTimeout(hold) : hold());
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }
@@ -23,6 +28,24 @@ async function playerPos(page: Page): Promise<{ x: number; z: number }> {
     if (!p) throw new Error('no test api');
     return { x: p.x, z: p.z };
   });
+}
+
+/** Swipes right on open ground until the elf has walked a little; returns the way he went. */
+async function swipeRight(page: Page): Promise<{ x: number; z: number }> {
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  // Nothing to bump into for 4 m either way this test walks, however slow the machine.
+  const open = { x: -4, z: 5.5 };
+  await page.evaluate(({ x, z }) => {
+    window.__game?.sim.teleport(x, z);
+  }, open);
+  await drag(page, [width / 2, height / 2], [width / 2 + 80, height / 2], () =>
+    page.waitForFunction(({ x, z }) => {
+      const p = window.__game?.sim.player;
+      return p && Math.hypot(p.x - x, p.z - z) > 0.5;
+    }, open),
+  );
+  const p = await playerPos(page);
+  return { x: p.x - open.x, z: p.z - open.z };
 }
 
 async function expectMenuToFit(page: Page): Promise<void> {
@@ -59,7 +82,6 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   await page.goto('./?seed=12345&debug=1');
   await page.waitForFunction(() => window.__game?.roomReady === true);
 
-  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
   await expectMenuToFit(page);
   await expect(page.locator('.menu-card').getByText('Vilk pirštu bet kur')).toBeVisible();
   await expect(page.locator('.touch-controls')).toBeHidden();
@@ -68,13 +90,7 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await expect(page.locator('.touch-controls')).toBeVisible();
 
-  const start = await playerPos(page);
-  const cx = viewport.width / 2;
-  const cy = viewport.height / 2;
-  await drag(page, [cx, cy], [cx + 80, cy], 500);
-  const afterRight = await playerPos(page);
-  const first = { x: afterRight.x - start.x, z: afterRight.z - start.z };
-  expect(Math.hypot(first.x, first.z)).toBeGreaterThan(0.5);
+  const first = await swipeRight(page);
 
   // Released stick: the elf stops.
   await page.waitForTimeout(200);
@@ -88,10 +104,7 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   const azimuth = () => page.evaluate(() => window.__game?.cameraAzimuth ?? NaN);
   await rotate.tap();
   await expect.poll(azimuth).toBeCloseTo(isoAzimuth(1), 1);
-  const before = await playerPos(page);
-  await drag(page, [cx, cy], [cx + 80, cy], 500);
-  const after = await playerPos(page);
-  const second = { x: after.x - before.x, z: after.z - before.z };
+  const second = await swipeRight(page);
   const cos =
     (first.x * second.x + first.z * second.z) /
     (Math.hypot(first.x, first.z) * Math.hypot(second.x, second.z));
