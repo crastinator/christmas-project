@@ -36,7 +36,13 @@ export interface TestApi {
     presentHops: number;
   } | null;
   /** Draw calls and triangles of the last rendered frame, and the graphics profile (PLAN §9). */
-  renderInfo(): { calls: number; triangles: number; quality: string };
+  renderInfo(): {
+    calls: number;
+    triangles: number;
+    quality: string;
+    /** Cache keys of the shader programs compiled so far. */
+    programs: string[];
+  };
   /** Objects the active rules have in the level scene. */
   ruleObjects(): number;
   /** The in-globe scene, for draw-call budgeting scripts. */
