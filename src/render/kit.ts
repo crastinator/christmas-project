@@ -9,6 +9,11 @@ import { disposeTree, markShared } from './dispose';
 const GLOW = '_glow';
 const GLOW_INTENSITY = 2.2;
 
+/** The address of `models/<file>`. */
+export function modelUrl(file: string, base: string = import.meta.env.BASE_URL): string {
+  return `${base}models/${file}?v=${__MODELS_VERSION__}`;
+}
+
 function loadGltf(url: string): Promise<GLTF> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -359,7 +364,7 @@ export interface Actor {
 export function actorLoader(file: string): () => Promise<Actor> {
   let asset: Promise<GLTF> | null = null;
   return async () => {
-    asset ??= loadGltf(`${import.meta.env.BASE_URL}models/${file}`).then(
+    asset ??= loadGltf(modelUrl(file)).then(
       (gltf) => {
         mergeSkinnedParts(gltf.scene);
         gltf.scene.traverse((o) => {
@@ -462,8 +467,8 @@ let pending: Promise<Models> | null = null;
 /** Loads the kit and the elf once; the room and the globe share the result. */
 export function loadModels(base: string): Promise<Models> {
   pending ??= Promise.all([
-    loadGltf(`${base}models/kit.glb`),
-    loadGltf(`${base}models/elf.glb`),
+    loadGltf(modelUrl('kit.glb', base)),
+    loadGltf(modelUrl('elf.glb', base)),
   ]).then(([kit, elf]) => ({ kit: new Kit(kit), elf: new ElfModel(elf) }));
   return pending;
 }

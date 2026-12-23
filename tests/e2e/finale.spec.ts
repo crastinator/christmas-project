@@ -103,7 +103,7 @@ test('a finale that cannot be staged leads back to the room, not to a stuck scre
   page,
 }) => {
   // A models file older than the code, as a browser cache can serve right after an update.
-  await page.route('**/models/kit.glb', async (route) => {
+  await page.route('**/models/kit.glb*', async (route) => {
     const response = await route.fetch();
     const body = await response.body();
     const stale = body.toString('latin1').replaceAll('"Grinch_Stand"', '"Grinch_Gone_"');

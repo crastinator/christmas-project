@@ -1,7 +1,19 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+const MODELS = new URL('./public/models/', import.meta.url);
+
+/** Changes with any model, so that a browser never pairs new code with an old cached file. */
+function modelsVersion(): string {
+  const hash = createHash('sha256');
+  for (const file of readdirSync(MODELS).sort()) hash.update(readFileSync(new URL(file, MODELS)));
+  return hash.digest('hex').slice(0, 10);
+}
 
 export default defineConfig({
   base: '/christmas-project/',
+  define: { __MODELS_VERSION__: JSON.stringify(modelsVersion()) },
   // Lets two checkouts test side by side; playwright.config.ts reads the same variable.
   preview: {
     port: Number(process.env.PREVIEW_PORT || 4173),
