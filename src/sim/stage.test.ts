@@ -131,6 +131,9 @@ describe('the stage', () => {
     sim.goals.cheer = 40;
     sim.advance(200);
     expect(sim.shake.phase).toBe('idle');
+    // Nor one asked for from the debug panel.
+    sim.shake.force();
+    expect(sim.shake.phase).toBe('idle');
     stage.leave();
     sim.advance(1);
     expect(sim.shake.phase).toBe('warn');

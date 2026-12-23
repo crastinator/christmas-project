@@ -25,6 +25,26 @@ describe('TickScheduler', () => {
     expect(() => secondsToTicks(Number.NaN)).toThrow();
   });
 
+  it('a timer frozen by another one of the same tick waits', () => {
+    const { s, step } = stepper();
+    let frozen = false;
+    const fired: string[] = [];
+    s.after(0.5, () => {
+      fired.push('first');
+      frozen = true;
+    });
+    s.after(
+      0.5,
+      () => fired.push('second'),
+      () => frozen,
+    );
+    step(100);
+    expect(fired).toEqual(['first']);
+    frozen = false;
+    step(1);
+    expect(fired).toEqual(['first', 'second']);
+  });
+
   it('fires a one-shot exactly once, on the tick it is due', () => {
     const { clock, s, step } = stepper();
     const fired: number[] = [];
