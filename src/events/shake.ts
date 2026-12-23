@@ -90,7 +90,7 @@ export class ShakeDirector {
 
   /** Starts a shake now (debug, tests); `eventId` picks the event instead of the dice. */
   force(eventId: string | null = null): void {
-    if (this.phase !== 'idle') return;
+    if (this.phase !== 'idle' || this.sim.stage) return;
     this.forced = eventId;
     this.begin();
   }
