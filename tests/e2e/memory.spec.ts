@@ -110,7 +110,7 @@ test('with reduced motion the memory still plays to its end', async ({ page }) =
 test('„Žiūrėti“ before the room has loaded plays the memory once it has', async ({ page }) => {
   let deliver = () => {};
   const held = new Promise<void>((resolve) => (deliver = resolve));
-  await page.route('**/models/room.glb', async (route) => {
+  await page.route('**/models/room.glb*', async (route) => {
     await held;
     await route.continue();
   });
@@ -123,7 +123,7 @@ test('„Žiūrėti“ before the room has loaded plays the memory once it has',
 });
 
 test('„Istorija“ says so when the room failed to load', async ({ page }) => {
-  await page.route('**/models/room.glb', (route) => route.abort());
+  await page.route('**/models/room.glb*', (route) => route.abort());
   const failed = page.waitForEvent('console', (m) => m.text().includes('Room model failed'));
   await openMenu(page);
   await failed;

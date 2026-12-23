@@ -28,7 +28,7 @@ import { KeyboardInput } from './input/keyboard';
 import { screenToWorld } from './input/iso';
 import { wheelZoomDelta } from './input/pinch';
 import { GameView } from './render/gameView';
-import { loadModels } from './render/kit';
+import { loadModels, modelUrl } from './render/kit';
 import { PostFx } from './render/postFx';
 import { Display } from './render/display';
 import { isSoftwareRenderer, QUALITY, rendererName } from './render/quality';
@@ -233,7 +233,7 @@ function boot(app: HTMLElement): void {
     pending?.();
   };
   room
-    .load(`${import.meta.env.BASE_URL}models/room.glb`, models)
+    .load(modelUrl('room.glb'), models)
     .then(() => {
       room.setProgress(save.completed);
       roomSettled();
