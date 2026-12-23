@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMemory } from './memory';
+import { openMemory, openRoom, playMemory } from './memory';
 
 const FINALE = 4;
 const line = (page: Page) => page.locator('.cutscene-line');
@@ -97,4 +97,23 @@ test('with reduced motion the finale still plays to its end', async ({ page }) =
   await seek(page, 57.5);
   await page.waitForFunction(() => window.__game?.state === 'Menu');
   expect(errors).toEqual([]);
+});
+
+test('a finale that cannot be staged leads back to the room, not to a stuck screen', async ({
+  page,
+}) => {
+  // A models file older than the code, as a browser cache can serve right after an update.
+  await page.route('**/models/kit.glb', async (route) => {
+    const response = await route.fetch();
+    const body = await response.body();
+    const stale = body.toString('latin1').replaceAll('"Grinch_Stand"', '"Grinch_Gone_"');
+    await route.fulfill({ response, body: Buffer.from(stale, 'latin1') });
+  });
+  await openRoom(page, FINALE);
+  await page.getByRole('button', { name: 'Istorija' }).click();
+  await page.getByRole('button', { name: 'Žiūrėti: Finalas ·' }).click();
+  await expect(page.getByRole('button', { name: 'Žaisti' })).toBeVisible();
+  expect(await page.evaluate(() => window.__game?.state)).toBe('Menu');
+  // The room still works: another scene can be watched.
+  await playMemory(page, 1);
 });
