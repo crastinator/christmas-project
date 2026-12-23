@@ -580,7 +580,12 @@ function boot(app: HTMLElement): void {
     if (next === 'TransitionIn' || next === 'TransitionOut') display.resetResolution();
     if (next === 'TransitionIn') {
       // Not at attach: on a first run that is the menu, where compiling would skew the FPS probe.
-      if (viewReady) view.precompile();
+      if (viewReady) {
+        // The new run's rules build their views when this promise settles: after them, so theirs count.
+        void models.then(() => {
+          if (states.current === 'TransitionIn') view.precompile();
+        });
+      }
       roomSound.enterGlobe();
       vibration.play('globe');
       for (const gesture of soundGestures) window.removeEventListener(gesture, activateSound, true);
@@ -810,6 +815,7 @@ function boot(app: HTMLElement): void {
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         quality: display.quality,
+        programs: renderer.info.programs?.map((p) => p.cacheKey) ?? [],
       }),
       gameScene: () => view.scene,
       zFighting: async () => {
