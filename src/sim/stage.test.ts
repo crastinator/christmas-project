@@ -66,6 +66,46 @@ describe('the stage', () => {
     expect(seen.timer).toBe(160);
   });
 
+  it("hides other rules' indicators until the stage is free again", () => {
+    const shown = new Map<string, () => boolean>();
+    const none = () => () => undefined;
+    const rule = (id: string): RuleDef => ({
+      id,
+      kind: 'core',
+      name: 'game.title',
+      description: 'game.title',
+      setup: (ctx) => {
+        ctx.view?.addIndicator({ id, text: () => id, visible: () => true });
+        if (id === 'owner') stage = ctx.stage;
+      },
+    });
+    let stage: RuleContext['stage'] | undefined;
+    const sim = new Simulation({
+      seed: 1,
+      rules: [rule('other'), rule('owner')],
+      activeRules: ['other', 'owner'],
+      view: {
+        addToWorld: none,
+        addIndicator: (ind) => {
+          shown.set(ind.id, ind.visible);
+          return () => undefined;
+        },
+        addButton: none,
+        onFrame: none,
+        lowDetail: () => false,
+        hideTree: none,
+        addShot: none,
+      },
+    });
+    sim.advance(1);
+    const visible = () => [...shown].filter(([, on]) => on()).map(([id]) => id);
+    expect(visible()).toEqual(['other', 'owner']);
+    stage?.take('play');
+    expect(visible()).toEqual(['owner']);
+    stage?.leave();
+    expect(visible()).toEqual(['other', 'owner']);
+  });
+
   it("only the owner's actions work, and none while the controls are locked", () => {
     const { sim, seen, stage } = setup();
     sim.tick(PRESS);
