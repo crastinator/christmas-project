@@ -187,7 +187,8 @@ export class RuleManager {
         },
         addIndicator: (ind) => {
           live();
-          d.add(view.addIndicator(ind));
+          // Its ticks stand still while it is frozen: a timed notice would stay up all that time.
+          d.add(view.addIndicator({ ...ind, visible: () => !sim.frozen(id) && ind.visible() }));
         },
         addButton: (button) => {
           live();
