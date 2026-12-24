@@ -2,8 +2,11 @@ import type { Rng } from '../../core/rng';
 import { isoAzimuth } from '../../input/iso';
 import { PLAYER_RADIUS } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
+import { passableMask, reachable } from '../../nav/reach';
+import { heightAt, heightStep } from '../../world/height';
 import type { Obstacle, Point, WorldData } from '../../world/types';
 import { nearProtected } from '../claimed';
+import { sameStorey, type Target } from '../target';
 
 /** The first laugh 6 s into the globe, then one every 16–22 s. */
 export const FIRST_LAUGH = 6 * 60;
@@ -23,6 +26,8 @@ export const HIT_RADIUS = LETTER_RADIUS + PLAYER_RADIUS;
 export const STUN_TICKS = 30;
 /** m/s: a letter that lands on the elf throws him out from under it. */
 export const KNOCKBACK = 4;
+/** After a hit the rest of the laugh only falls beside him: no stun after stun. */
+export const HIT_GRACE = 2 * WORD_GAP + STUN_TICKS;
 const SPAWN_CLEARANCE = 1.5;
 
 export type Glyph = (typeof WORD)[number];
@@ -58,6 +63,8 @@ export class Laughter {
   private wordWait = 0;
   private ids = 0;
   private calmed = false;
+  /** Ticks until a letter can hit him again. */
+  private grace = 0;
   private readonly kept: Set<number>;
 
   constructor(
@@ -69,12 +76,13 @@ export class Laughter {
 
   /** `azimuth`: the camera's, so each word lands reading left to right on the screen. */
   step(
-    elf: Point,
+    elf: Target,
     obstacles: readonly Obstacle[],
     tick: number,
     azimuth = isoAzimuth(0),
   ): LaughStep {
     const out: LaughStep = { hit: null, landed: [], gone: [] };
+    if (this.grace > 0) this.grace--;
     for (let i = this.letters.length - 1; i >= 0; i--) {
       const l = this.letters[i];
       if (!l) continue;
@@ -83,16 +91,21 @@ export class Laughter {
         const dx = elf.x - l.x;
         const dz = elf.z - l.z;
         const d = Math.hypot(dx, dz);
-        if (d < HIT_RADIUS) {
+        if (d < HIT_RADIUS && sameStorey(this.world, elf, l)) {
           // Straight down onto him: push him on along his way out, never into it.
-          out.hit =
-            d > 1e-6
-              ? { vx: (dx / d) * KNOCKBACK, vz: (dz / d) * KNOCKBACK }
-              : { vx: KNOCKBACK, vz: 0 };
+          if (this.grace === 0 && !elf.airborne) {
+            this.grace = HIT_GRACE;
+            out.hit =
+              d > 1e-6
+                ? { vx: (dx / d) * KNOCKBACK, vz: (dz / d) * KNOCKBACK }
+                : { vx: KNOCKBACK, vz: 0 };
+          }
           this.letters.splice(i, 1);
           continue;
         }
-        if (!this.canStand(l, obstacles)) {
+        // The letters of a word land together: each counts the ones that just did.
+        const lying = [...obstacles, ...out.landed.map((o) => ({ ...o, r: LETTER_RADIUS }))];
+        if (!this.canStand(l, lying) || this.cutsOff(l, elf, lying)) {
           this.letters.splice(i, 1);
           continue;
         }
@@ -146,15 +159,39 @@ export class Laughter {
     return Math.hypot(p.x, p.z) <= this.world.grid.radius - 0.6;
   }
 
+  /** Whether a letter at `p` would shut the narrow ledge: ground the elf could reach, lost. */
+  private cutsOff(p: Point, elf: Point, obstacles: readonly Obstacle[]): boolean {
+    const { grid } = this.world;
+    const before = passableMask(grid, obstacles);
+    const after = passableMask(grid, [...obstacles, { x: p.x, z: p.z, r: LETTER_RADIUS }]);
+    const step = heightStep(this.world);
+    return [elf, this.world.spawn].some((from) => {
+      // He may stand right beside a rock, where the middle of his tile is not free.
+      const own = grid.worldToIndex(from.x, from.z);
+      if (own < 0) return false;
+      before[own] = after[own] = 1;
+      const could = reachable(grid, before, from, step);
+      const can = reachable(grid, after, from, step);
+      return could.some((r, i) => r === 1 && after[i] === 1 && can[i] === 0);
+    });
+  }
+
   /**
-   * Where a landed letter may stay: walkable ground, off the start, doorsteps, goals and the ways
-   * kept clear, and clear of every obstacle and standing letter. Elsewhere it shatters on landing.
+   * Where a landed letter may stay: level walkable ground under all of it, off the start,
+   * doorsteps, goals and the ways kept clear, and clear of every obstacle and standing letter.
+   * Elsewhere it shatters on landing.
    */
   private canStand(p: Point, obstacles: readonly Obstacle[]): boolean {
     const { grid, spawn } = this.world;
-    const i = grid.worldToIndex(p.x, p.z);
-    if (!grid.has(i, TileFlag.Walkable) || this.kept.has(i)) return false;
-    if (this.world.heights?.rails[i]) return false;
+    const level = heightAt(this.world, p.x, p.z);
+    for (const dx of [-LETTER_RADIUS, 0, LETTER_RADIUS]) {
+      for (const dz of [-LETTER_RADIUS, 0, LETTER_RADIUS]) {
+        const i = grid.worldToIndex(p.x + dx, p.z + dz);
+        if (i < 0 || !grid.has(i, TileFlag.Walkable) || this.kept.has(i)) return false;
+        if (this.world.heights?.rails[i]) return false;
+        if (Math.abs(heightAt(this.world, p.x + dx, p.z + dz) - level) > 0.05) return false;
+      }
+    }
     if (Math.hypot(p.x - spawn.x, p.z - spawn.z) < SPAWN_CLEARANCE) return false;
     return obstacles.every((o) => Math.hypot(p.x - o.x, p.z - o.z) >= o.r + LETTER_RADIUS);
   }
