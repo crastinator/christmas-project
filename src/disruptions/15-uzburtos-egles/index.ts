@@ -39,6 +39,13 @@ const uzburtosEgles: RuleDef = {
       else ctx.stage.leave();
     };
 
+    /** „Nuimti kerus“ was pressed while the stage could not be had (a shake): begin when it can. */
+    let wanted = false;
+    const begin = (): void => {
+      wanted = !ctx.stage.take('watch');
+      if (!wanted) spell.begin();
+    };
+
     let lit = -1;
     ctx.onTick(() => {
       if (spell.phase === 'hidden') {
@@ -54,6 +61,10 @@ const uzburtosEgles: RuleDef = {
         if (wasPressed(input, 'replay')) spell.replay();
         if (leftGlade(glade, ctx.player)) spell.leave();
         spell.step();
+        const { x, z } = ctx.player;
+        const near = Math.hypot(x - glade.centre.x, z - glade.centre.z) <= START_REACH;
+        if (wanted && spell.phase === 'ready' && near) begin();
+        else wanted = false;
       }
       if (spell.lit !== lit) {
         lit = spell.lit;
@@ -63,6 +74,7 @@ const uzburtosEgles: RuleDef = {
     }, 'post');
     // Put back at the tree, or the globe done: whatever was going on in the glade is over.
     const stop = (): void => {
+      wanted = false;
       spell.skip();
       spell.leave();
       setStage();
@@ -77,9 +89,7 @@ const uzburtosEgles: RuleDef = {
       radius: START_REACH,
       verb: 'act.breakSpell',
       enabled: () => spell.phase === 'ready',
-      act: () => {
-        if (ctx.stage.take('watch')) spell.begin();
-      },
+      act: begin,
     });
     for (let i = 0; i < SPRUCES; i++) {
       const tree = glade.trees[i];

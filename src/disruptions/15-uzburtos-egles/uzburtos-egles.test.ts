@@ -233,6 +233,27 @@ describe('trukdis-15 in the game', () => {
     expect(sim.stage).toBeNull();
   });
 
+  it('asked for while a shake is coming, the show begins right after it, if he is still there', () => {
+    for (const stays of [true, false]) {
+      const sim = run();
+      const { centre } = gladeOf(sim);
+      waitForShake(sim);
+      sim.teleport(centre.x, centre.z);
+      sim.advance(1);
+      press(sim, 'cancel');
+      expect(begins(sim)).toBe(true);
+      sim.shake.force('snow-settle');
+      sim.advance(1);
+      press(sim, 'interact');
+      expect(sim.stage).toBeNull();
+      if (!stays) sim.teleport(sim.world.spawn.x, sim.world.spawn.z);
+      for (let i = 0; i < 900 && sim.shake.phase !== 'idle'; i++) sim.advance(1);
+      if (stays) sim.teleport(centre.x, centre.z);
+      sim.advance(2);
+      expect(sim.stage?.mode ?? null).toBe(stays ? 'watch' : null);
+    }
+  });
+
   it('three rounds open the way for good, also with a present in his arms', () => {
     const sim = run();
     const glade = gladeOf(sim);
