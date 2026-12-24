@@ -13,6 +13,8 @@ export interface Interactable {
   icon?: string;
   /** Whether the view should float a navigation marker over this action. */
   marker?: boolean;
+  /** Marked even while it cannot be used, e.g. only because the elf's hands are full. */
+  wanted?(): boolean;
   /**
    * Metres around it where nothing else can be used while this is enabled: a guard stands in front
    * of a door.
@@ -22,6 +24,11 @@ export interface Interactable {
   passive?: boolean;
   enabled(): boolean;
   act(): void;
+}
+
+/** Whether the view floats a navigation marker over the action now. */
+export function isMarked(item: Interactable): boolean {
+  return item.marker !== false && (item.wanted?.() ?? item.enabled());
 }
 
 export class Interactions {

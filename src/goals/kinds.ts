@@ -90,7 +90,8 @@ export function deliverGoal(ctx: GoalContext, def: DeliverGoalDef): DeliverRunti
       },
       radius: REACH,
       verb: 'act.pickup',
-      enabled: () => p.state === 'ground' && !ctx.handsFull(),
+      needsHands: true,
+      enabled: () => p.state === 'ground',
       act: () => {
         p.state = 'carried';
         carried = i;

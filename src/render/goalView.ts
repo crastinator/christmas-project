@@ -3,6 +3,7 @@ import type { PresentColor } from '../events/bus';
 import { SHARD_FLIGHT } from '../goals/goals';
 import { heightAt } from '../world/height';
 import type { DeliverState, LightState, SequenceState } from '../goals/types';
+import { isMarked } from '../sim/interact';
 import type { Simulation } from '../sim/simulation';
 import { hingeAtBase, isMesh, type Kit } from './kit';
 import type { LevelHandles } from './levelView';
@@ -300,8 +301,7 @@ export class GoalView {
     for (const it of this.sim.interactions.all()) {
       if (n >= MAX_BEACONS) break;
       // On a rule's stage nothing else can be used, so nothing else asks for attention.
-      if (this.sim.stage || it.marker === false || it.id.includes('/house:') || !it.enabled())
-        continue;
+      if (this.sim.stage || it.id.includes('/house:') || !isMarked(it)) continue;
       m.makeRotationY(this.time * 1.5);
       const ground = heightAt(this.sim.world, it.x, it.z);
       m.setPosition(it.x, ground + BEACON_Y + bob, it.z);

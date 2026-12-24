@@ -206,8 +206,10 @@ export class GoalSystem {
       events: host.events,
       player: host.player,
       isActive: () => entry.status === 'active',
-      handsFull: () => host.handsFull(),
       interact: (item) => {
+        // A rule's thing in his hands can be put down, so what the goal needs next stays marked.
+        const wanted = (): boolean =>
+          entry.status === 'active' && item.enabled() && !(item.needsHands && this.carrying());
         // Delegate instead of spreading: some items expose their position through getters.
         host.interactions.add({
           id: `${def.id}/${item.id}`,
@@ -219,7 +221,8 @@ export class GoalSystem {
           },
           radius: item.radius,
           verb: item.verb,
-          enabled: () => entry.status === 'active' && item.enabled(),
+          wanted,
+          enabled: () => wanted() && !(item.needsHands && host.handsFull()),
           act: () => {
             item.act();
           },
