@@ -355,7 +355,7 @@ Likę įvykiai ir kabliukai pridedami kartu su jų sistemomis.
 
 **Gyvybės** (12-19, #17): gaublys prasideda su 3 širdelėmis (rodomos tikslų kortelėje šalia
 šukių). Taisyklė smūgį žymi `ctx.hurt()` (`Simulation.hurt`): −1 širdelė, bet ne dažniau kaip kas
-1 s (`HURT_GRACE`), įvykis `player:hurt`. Paskutinė – `player:faint`: tikslai numeta tai, ką elfas
+1 s (`HURT_GRACE`) ir ne ore, įvykis `player:hurt`. Paskutinė – `player:faint`: tikslai numeta tai, ką elfas
 neša (dovana lieka ten, kur jis krito; lenta, žarija, šiaudai ir olos daiktai grįžta į vietas), elfas atsibunda
 prie pradžios (`player:respawn`, priežastis `fainted`), širdelės vėl 3. Žaidimas nesibaigia.
 
@@ -828,7 +828,7 @@ export interface RuleContext {
   readonly rng: Rng; // fork 'rule:<id>'
   readonly clock: SimClock;
   readonly world: WorldData;
-  readonly player: { readonly x: number; readonly z: number };
+  readonly player: PlayerView; // x, y, z, airborne (krenta ar šoka), held (negali eiti)
   readonly stats: { addModifier(m: Omit<StatModifier, 'source'>): void };
   readonly zones: ZoneQuery & {
     add(spec: Omit<ZoneSpec, 'source'>): Zone;
@@ -837,6 +837,7 @@ export interface RuleContext {
   readonly view: RuleViewContext | undefined; // undefined headless
   onTick(fn: () => void, phase?: 'pre' | 'post'): void;
   knockback(vx: number, vz: number): void; // m/s push, decays ×0.85 per tick, stops at walls
+  readonly hands: { readonly full: boolean; hold(fn: () => boolean): void };
   own(dispose: () => void): void;
   // later: bus, hooks, fields, entities, nav, physics, shake, input, scheduler, goals
 }
@@ -846,6 +847,7 @@ export interface RuleViewContext {
   addIndicator(ind: HudIndicator): void;
   onFrame(fn: (alpha: number) => void): void;
   lowDetail(): boolean; // žemos kokybės grafika
+  elf(): Object3D | null; // elfas, koks nupieštas šį kadrą (nešamiems daiktams)
   hideTree(index: number): () => void; // taisyklė piešia savo eglę vietoj miško eglės
   // later: post-fx slots, camera modifiers, audio, particles, Grinch lines
 }
@@ -855,6 +857,12 @@ Taisyklė gali užimti sceną (`ctx.stage.take('scene' | 'watch' | 'play')`, `sr
 neatlaisvina, kitos taisyklės įšaldytos (žingsniai, laikmačiai, įvesties transformacijos), purtymai
 neprasideda ir veikia tik jos veiksmai. Fiksuotą kadrą duoda `ctx.view.addShot`, mygtukus –
 `ctx.view.addButton`, repliką – `addIndicator` su `style: 'line'` (trukdis #15).
+
+**Rankos vienos** (`ctx.hands`): `hold(fn)` pasako, kada taisyklės daiktas yra elfo rankose – tada
+tikslų daiktų paimti negalima; `full` – ar rankose jau kas nors yra. **Smūgiai ore** negalioja:
+`ctx.knockback`, `ctx.hurt` ir `ctx.hop` krentant ar šokant nieko nedaro. `ctx.interact` papildomai
+priima `bars` (metrai aplink veiksmą, kur kol jis galioja kiti veiksmai nepasiekiami – sargas prieš
+duris) ir `passive` (visada po ranka esantis veiksmas, neužstojantis užuominos apie šukę).
 
 Viskas, kas registruojama per `RuleContext`, sekama taisyklės `Disposer`, todėl **išvalymas
 automatinis**: taisyklę galima įjungti / išjungti gyvai iš derinimo skydelio ir ji neturi palikti

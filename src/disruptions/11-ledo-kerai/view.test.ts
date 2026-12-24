@@ -39,6 +39,7 @@ async function enchanted(variant: 0 | 1 | 2) {
     addButton: () => () => undefined,
     addShot: () => () => undefined,
     lowDetail: () => false,
+    elf: () => null,
     hideTree: (index) => {
       trees.push(index);
       const tree = sim.world.trees[index];

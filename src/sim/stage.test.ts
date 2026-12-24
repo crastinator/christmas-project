@@ -93,6 +93,7 @@ describe('the stage', () => {
         addButton: none,
         onFrame: none,
         lowDetail: () => false,
+        elf: () => null,
         hideTree: none,
         addShot: none,
       },

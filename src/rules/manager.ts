@@ -116,7 +116,23 @@ export class RuleManager {
       rng: sim.rng.fork(`rule:${id}`),
       clock: sim.clock,
       world: sim.world,
-      player: sim.player,
+      player: {
+        get x() {
+          return sim.player.x;
+        },
+        get z() {
+          return sim.player.z;
+        },
+        get y() {
+          return sim.player.y;
+        },
+        get airborne() {
+          return sim.airborne;
+        },
+        get held() {
+          return sim.held;
+        },
+      },
       stats: {
         addModifier: (m) => {
           live();
@@ -160,6 +176,8 @@ export class RuleManager {
           verb: item.verb,
           ...(item.marker === undefined ? {} : { marker: item.marker }),
           ...(item.icon === undefined ? {} : { icon: item.icon }),
+          ...(item.bars === undefined ? {} : { bars: item.bars }),
+          ...(item.passive === undefined ? {} : { passive: item.passive }),
           enabled: () => item.enabled(),
           act: () => {
             item.act();
@@ -204,6 +222,7 @@ export class RuleManager {
         },
         waiting: () => sim.frozen(id),
         lowDetail: () => view.lowDetail(),
+        elf: () => view.elf(),
         hideTree: (index) => {
           live();
           return d.add(view.hideTree(index));
@@ -262,6 +281,15 @@ export class RuleManager {
           if (sim.prompt === open) sim.prompt = null;
         });
         return true;
+      },
+      hands: {
+        get full() {
+          return sim.handsFull;
+        },
+        hold: (fn) => {
+          live();
+          d.add(sim.holdHands(fn));
+        },
       },
       hurt: () => {
         live();

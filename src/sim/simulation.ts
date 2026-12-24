@@ -148,6 +148,7 @@ export class Simulation {
   hop: HopState | null = null;
   hearts = MAX_HEARTS;
   private hurtAt = -Infinity;
+  private readonly holding = new Set<() => boolean>();
   /** A question waiting for the player's answer; the world stands still meanwhile. */
   prompt: OpenPrompt | null = null;
   /** The rule that has the stage (src/sim/stage.ts), or null in ordinary play. */
@@ -202,6 +203,7 @@ export class Simulation {
               interactions: this.interactions,
               player: this.player,
               tick: () => this.clock.tick,
+              handsFull: () => this.handsFull,
             },
             opts.goals ?? defaultGoals(this.world),
           )
@@ -329,6 +331,19 @@ export class Simulation {
     this.fall = null;
     this.hop = null;
     this.home = -1;
+  }
+
+  /** Whether the elf carries something: a goal's thing or a rule's. */
+  get handsFull(): boolean {
+    if (this.goals?.carrying()) return true;
+    for (const holds of this.holding) if (holds()) return true;
+    return false;
+  }
+
+  /** While `fn` returns true a rule's thing is in the elf's hands. */
+  holdHands(fn: () => boolean): () => void {
+    this.holding.add(fn);
+    return () => this.holding.delete(fn);
   }
 
   /** Puts a question to the player (one at a time); the world waits for answer(). */

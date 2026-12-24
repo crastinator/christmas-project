@@ -21,10 +21,11 @@ describe('trukdis-01 view', () => {
       onFrame: (fn) => frames.push(fn),
       waiting: () => false,
       lowDetail: () => false,
+      elf: () => null,
       hideTree: () => () => undefined,
     };
     const owned: (() => void)[] = [];
-    const player = { x: 0, z: 0, y: 0 };
+    const player = { x: 0, z: 0, y: 0, airborne: false, held: false };
     setupDriftView(
       view,
       world,

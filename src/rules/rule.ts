@@ -74,6 +74,11 @@ export interface RuleViewContext {
   waiting(): boolean;
   /** True on the Low graphics profile: leave out particles that only decorate. */
   lowDetail(): boolean;
+  /**
+   * The elf as drawn this frame (place, lean, visibility), for things he carries; null until the
+   * globe is built. Read only.
+   */
+  elf(): Object3D | null;
   /** Hides `world.trees[index]` (the rule draws its own) until switched off or the undo. */
   hideTree(index: number): () => void;
   /**
@@ -90,6 +95,7 @@ export interface ViewHost {
   addButton(button: HudButton): () => void;
   onFrame(fn: (alpha: number) => void): () => void;
   lowDetail(): boolean;
+  elf(): Object3D | null;
   hideTree(index: number): () => void;
   addShot(fn: () => CameraShot | null): () => void;
 }
@@ -99,6 +105,10 @@ export interface PlayerView {
   readonly z: number;
   /** Height of the elf's feet (metres, world y). */
   readonly y: number;
+  /** Falling or hopping: nothing on the ground reaches him. */
+  readonly airborne: boolean;
+  /** He cannot walk now, whatever the player presses (a shake, a stun, the air, a scene). */
+  readonly held: boolean;
 }
 
 /** Everything registered through this context is undone when the rule is deactivated. */
@@ -150,13 +160,21 @@ export interface RuleContext {
    * moment, so ask again later. Switching the rule off leaves it.
    */
   readonly stage: { take(mode: StageMode): boolean; leave(): void };
-  /** Costs the elf a heart (Simulation.hurt); false within the grace after the last hit. */
+  /**
+   * The elf's one pair of hands: `full` while he carries anything. `hold` says when this rule's
+   * thing is in them; nothing else can be picked up then.
+   */
+  readonly hands: { readonly full: boolean; hold(fn: () => boolean): void };
+  /** Costs the elf a heart (Simulation.hurt); false in the air and within the grace after a hit. */
   hurt(): boolean;
   /** Sends the elf back to the start (Simulation.respawn with reason 'hazard'). */
   respawn(): void;
   /** Whether an enabled action (a goal's, any rule's) lies within `radius` of (x, z). */
   actionNear(x: number, z: number, radius: number): boolean;
-  /** Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop it. */
+  /**
+   * Pushes the elf with a velocity (m/s) that dies out within ~0.5 s; walls and the rim still stop
+   * it. Nothing happens in the air.
+   */
   knockback(vx: number, vz: number): void;
   own(dispose: () => void): void;
 }
