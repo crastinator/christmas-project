@@ -240,7 +240,7 @@ export class Simulation {
     else if (this.hop) this.hopping();
     else this.move(locked ? IDLE : this.input);
     const underfoot = this.world.grid.worldToIndex(this.player.x, this.player.z);
-    this.fragile.update(this.fall ? -1 : underfoot);
+    this.fragile.update(this.airborne ? -1 : underfoot);
     if (!this.airborne && this.fragile.isBroken(underfoot)) this.checkGround();
     this.focus = this.airborne || this.stageLocked ? null : this.nearbyAction();
     if (wasPressed(this.input, 'interact') && !locked && this.focus) {
@@ -277,6 +277,11 @@ export class Simulation {
     return this.shake.locked || this.stunned || this.airborne || this.stageLocked;
   }
 
+  /** The elf cannot walk now: the controls are locked, or a rule holds him to the spot. */
+  get held(): boolean {
+    return this.controlsLocked || this.stats.get('player.moveSpeed', PLAYER_ID) <= 0;
+  }
+
   private get stageLocked(): boolean {
     return this.stage !== null && this.stage.mode !== 'play';
   }
@@ -292,7 +297,7 @@ export class Simulation {
       return true;
     }
     if (this.stage || this.prompt || this.shake.phase !== 'idle') return false;
-    if (this.controlsLocked || this.stats.get('player.moveSpeed', PLAYER_ID) <= 0) return false;
+    if (this.held) return false;
     this.stage = { owner, mode };
     return true;
   }
@@ -330,6 +335,8 @@ export class Simulation {
   ask(prompt: OpenPrompt): boolean {
     if (this.prompt) return false;
     this.prompt = prompt;
+    // The last tick's speed would keep him marching on the spot.
+    this.player.speed = 0;
     return true;
   }
 
@@ -345,12 +352,12 @@ export class Simulation {
   /**
    * Jumps to (x, z) over anything in between, in HOP_TIME with the controls locked. The caller
    * picks a landing spot the elf may stand on; a hole there still starts a fall. Refused (false)
-   * while he falls, hops or is pushed.
+   * while he falls, hops, is pushed or cannot move.
    */
   hopTo(x: number, z: number): boolean {
     const p = this.player;
-    if (this.fall || this.hop || !Number.isFinite(x) || !Number.isFinite(z)) return false;
-    p.pushX = p.pushZ = 0;
+    if (this.held || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+    if (p.pushX !== 0 || p.pushZ !== 0) return false;
     p.vx = p.vz = 0;
     p.facing = Math.atan2(x - p.x, z - p.z);
     this.hop = {
@@ -392,20 +399,24 @@ export class Simulation {
     return this.stunTicks > 0;
   }
 
-  /** Adds a knockback velocity (m/s). It moves the elf even while walking speed is 0 (stun). */
+  /**
+   * Adds a knockback velocity (m/s). It moves the elf even while walking speed is 0 (stun), but
+   * not in the air, where it would only throw him sideways after he lands.
+   */
   knockback(vx: number, vz: number): void {
-    if (!Number.isFinite(vx) || !Number.isFinite(vz) || this.fall) return;
+    if (!Number.isFinite(vx) || !Number.isFinite(vz) || this.airborne) return;
     this.player.pushX += vx;
     this.player.pushZ += vz;
   }
 
   /**
-   * A hit costs the elf a heart, except within HURT_GRACE of the last one. On the last heart he
-   * faints: 'player:faint' listeners drop what he carries, he wakes at the start, hearts full.
+   * A hit costs the elf a heart, except in the air and within HURT_GRACE of the last one. On the
+   * last heart he faints: 'player:faint' listeners drop what he carries, he wakes at the start,
+   * hearts full.
    */
   hurt(): boolean {
     const tick = this.clock.tick;
-    if (tick - this.hurtAt < HURT_GRACE) return false;
+    if (this.airborne || tick - this.hurtAt < HURT_GRACE) return false;
     this.hurtAt = tick;
     this.hearts--;
     const { x, z } = this.player;
@@ -419,13 +430,21 @@ export class Simulation {
 
   /**
    * Puts the elf back at the spawn point, or after a fall on the last safe spot he stood on;
-   * rules may move the target via 'respawn:before'.
+   * rules may move the target via 'respawn:before'. A question still open is withdrawn.
    */
   respawn(reason: RespawnReason): void {
+    this.prompt = null;
     const { x, z } = reason === 'fell' ? this.lastSafe : this.world.spawn;
     const target = this.hooks.run('respawn:before', { reason, x, z });
     this.teleport(target.x, target.z);
-    this.events.emit('player:respawn', { reason, x: target.x, z: target.z });
+    const p = this.player;
+    if (reason === 'fell' && this.insideObstacle()) {
+      // Something rose there since: he lands beside it, not a tick later thrown out of it.
+      if (this.world.heights) this.home = this.world.grid.worldToIndex(p.x, p.z);
+      this.resolveCollisions();
+      this.teleport(p.x, p.z);
+    }
+    this.events.emit('player:respawn', { reason, x: p.x, z: p.z });
   }
 
   stateHash(): number {
