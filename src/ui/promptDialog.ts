@@ -1,6 +1,16 @@
 import { t } from '../i18n';
 import type { Prompt } from '../sim/prompt';
 
+/** The answer (0-based) a key press picks, or -1. */
+export function answerOfKey(
+  e: Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'metaKey' | 'getModifierState'>,
+): number {
+  // Alt+1, Ctrl+2…: the browser's own shortcuts (switching tabs). AltGr, which types the digits on
+  // the Lithuanian layout, may be reported as Ctrl+Alt on Windows.
+  if ((e.ctrlKey || e.altKey || e.metaKey) && !e.getModifierState('AltGraph')) return -1;
+  return Number(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] ?? 0) - 1;
+}
+
 /**
  * A rule's question (src/sim/prompt.ts) as a modal card: the question and one button per answer.
  * Keys 1–9 pick an answer; a click or tap on a button does too. The game reads the choice through
@@ -39,12 +49,10 @@ export class PromptDialog {
     parent.append(this.root);
     window.addEventListener('keydown', (e) => {
       if (!this.shown || e.repeat) return;
-      // Alt+1, Ctrl+2…: the browser's own shortcuts (switching tabs).
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
-      const n = Number(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] ?? 0);
-      if (n < 1 || n > this.shown.answers.length) return;
+      const i = answerOfKey(e);
+      if (i < 0 || i >= this.shown.answers.length) return;
       e.preventDefault();
-      this.onAnswer(n - 1);
+      this.onAnswer(i);
     });
   }
 
