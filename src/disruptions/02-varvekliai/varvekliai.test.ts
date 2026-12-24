@@ -134,6 +134,16 @@ describe('trukdis-02 Varvekliai', () => {
     expect(sim.stats.get('player.moveSpeed', PLAYER_ID)).toBe(4);
   });
 
+  it('does not hit the elf in the middle of a hop', () => {
+    const { sim, x, z } = simUnderIcicle();
+    sim.advance(TREMBLE_TICKS + FALL_TICKS - 2);
+    expect(sim.hopTo(x + 0.5, z)).toBe(true);
+    sim.advance(4);
+    expect(sim.airborne).toBe(true);
+    expect(sim.player.y).toBeLessThan(HEIGHT_REACH);
+    expect(sim.stats.get('player.moveSpeed', PLAYER_ID)).toBe(4);
+  });
+
   it('can be dodged: walking out right after it trembles takes no hit', () => {
     const { sim, x, z } = simUnderIcicle();
     sim.advance(1);

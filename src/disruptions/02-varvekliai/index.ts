@@ -38,7 +38,7 @@ const varvekliai: RuleDef = {
         if (id !== undefined) triggered.add(id);
       }
       const hit = stepIcicles(icicles, triggered, ctx.player.x, ctx.player.z, ctx.player.y);
-      if (hit) {
+      if (hit && !ctx.player.airborne) {
         stunTicks = STUN_TICKS;
         lastHit = ctx.clock.tick;
         ctx.knockback(hit.vx, hit.vz);
