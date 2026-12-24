@@ -112,6 +112,33 @@ describe('trukdis-12 with the other curses', () => {
 });
 
 describe('trukdis-12 in the game', () => {
+  it('in front of a house nothing can be handed in past him, only after he steps aside', () => {
+    let doors = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const sim = run(seed, 1);
+      for (const g of guardItems(sim)) {
+        const house = [...sim.interactions.all()].find(
+          (it) => it.id.includes('/house:') && Math.hypot(it.x - g.x, it.z - g.z) <= GUARD_RADIUS,
+        );
+        if (!house) continue;
+        doors++;
+        // As if he carried this house's present.
+        house.enabled = () => true;
+        for (let k = 0; k < 16; k++) {
+          for (const r of [0.8, 1, ASK_REACH, house.radius]) {
+            const a = (k * Math.PI) / 8;
+            const near = sim.interactions.nearest(g.x + Math.cos(a) * r, g.z + Math.sin(a) * r);
+            expect(near?.id, `seed ${seed}`).not.toBe(house.id);
+          }
+        }
+        sim.rules.deactivate(ID);
+        expect(sim.interactions.nearest(house.x, house.z)?.id).toBe(house.id);
+        break;
+      }
+    }
+    expect(doors).toBeGreaterThan(5);
+  });
+
   it('talking to a guard asks a question with three answers; the world waits for the answer', () => {
     const sim = run();
     talk(sim);

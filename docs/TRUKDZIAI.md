@@ -408,7 +408,8 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   veiksmo mygtukas): atsiveria kortelė „Sniego senis klausia“ su klausimu ir 3 atsakymais, pasaulis
   tuo metu stovi. Atsakoma klavišais 1–3, pele ar bakstelėjimu. Teisingai – „Teisingai! Sargas
   pasitraukė“, senis nušlepsi 1,1 m į šoną ir kelias laisvas. Neteisingai – „Neteisingai! Atgal į
-  pradžią“, elfas grįžta į pradžią, sargas lieka ir kitą kartą klausia kito klausimo. 10 klausimų
+  pradžią“, elfas grįžta į pradžią, sargas lieka ir kitą kartą klausia kito klausimo. Kol sargas
+  stovi prie durų, pro jį nieko neįteiksi. 10 klausimų
   (Kūčios, Kalėdų Senelis, eglutė, Grinčas), kiekvienas ratas – visi po vieną, tas pats niekada du
   kartus iš eilės.
 - **Branduolys:** `RuleContext.ask` – taisyklė užduoda klausimą, simuliacija laukia atsakymo

@@ -1,5 +1,5 @@
 import type { RuleDef } from '../../rules/rule';
-import { ASK_REACH, placeGuards, RiddleBook } from './logic';
+import { ASK_REACH, GUARD_RADIUS, placeGuards, RiddleBook } from './logic';
 import { setupGuardView } from './view';
 
 const sniegoSeniai: RuleDef = {
@@ -22,6 +22,7 @@ const sniegoSeniai: RuleDef = {
         x: guard.x,
         z: guard.z,
         radius: ASK_REACH,
+        bars: GUARD_RADIUS,
         verb: 'act.talk',
         enabled: () => guard.movedAt === null,
         act: () => {
