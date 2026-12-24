@@ -128,16 +128,51 @@ describe('trukdis-18 view', () => {
     };
     loseBoot(sim, look);
     sim.advance(4 * 60);
-    const boot = world.getObjectByName('Grinch_Dog_Boot');
+    const dog = world.getObjectByName('Grinch_Dog');
     frame();
-    if (!boot) throw new Error('no boot');
-    sim.teleport(boot.position.x - 0.7, boot.position.z - 0.7);
+    if (!dog) throw new Error('no dog');
+    // Nearly behind it as it sits by the boot, farther round than the head turns; out of reach of both.
+    const { x, z } = dog.position;
+    const behind = dog.rotation.y + 2.5;
+    sim.teleport(x + Math.sin(behind) * 1.6, z + Math.cos(behind) * 1.6);
     for (let tick = 0; tick < 3 * 60; tick++) {
       sim.advance(1);
       look();
     }
     expect(most).toBeGreaterThan(0.5);
     expect(most).toBeLessThanOrEqual(0.9 + 1e-6);
+  });
+
+  it('the prints of the left foot lie on the left of his way, the sock ones too', async () => {
+    const world = new THREE.Group();
+    const { view, frame } = host(world);
+    const sim = new Simulation({
+      seed: 12345,
+      globeIndex: 1,
+      rules: [rule],
+      activeRules: [rule.id],
+      view,
+    });
+    await Promise.resolve();
+    loseBoot(sim);
+    const from = { x: sim.player.x, z: sim.player.z };
+    sim.advance(30, { moveX: 0, moveZ: 1 });
+    frame();
+    const prints = world.getObjectByName('Elf_Footprints');
+    if (!(prints instanceof THREE.InstancedMesh)) throw new Error('no prints');
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    const sides: { sock: boolean; left: boolean }[] = [];
+    for (let i = 0; i < prints.count; i++) {
+      prints.getMatrixAt(i, m);
+      at.setFromMatrixPosition(m);
+      if (at.z < from.z + 0.2) continue;
+      sides.push({ sock: size.setFromMatrixScale(m).x < 0.9, left: at.x > from.x });
+    }
+    expect(sides.length).toBeGreaterThan(3);
+    // Walking towards +z his left is +x.
+    for (const { sock, left } of sides) expect(left).toBe(sock);
   });
 
   it('stands still while another rule has the stage', async () => {

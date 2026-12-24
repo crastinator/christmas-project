@@ -6,7 +6,7 @@ import { PLAYER_RADIUS, Simulation } from '../../sim/simulation';
 import { createFlatWorld } from '../../world/flatWorld';
 import { TileFlag } from '../../world/grid';
 import type { Point } from '../../world/types';
-import { BOOT_GAP, Dog } from './logic';
+import { BOOT_GAP, Dog, OUT_OF_SIGHT, STILL_TICKS } from './logic';
 import rule from '.';
 
 const ID = rule.id;
@@ -39,6 +39,90 @@ describe('trukdis-18 Grinčo šuo', () => {
     expect(tiles(dog, elf)).toBeGreaterThanOrEqual(10);
     expect(tiles(dog, elf)).toBeLessThanOrEqual(14);
     expect(dog.trail.at(-1)).toEqual(elf);
+  });
+
+  it('comes out of the forest, never into the open right by the elf (60 forest seeds)', () => {
+    let far = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const { world } = run(seed);
+      const dog = new Dog(world, createRng(seed));
+      for (let tick = 0; tick < 20 * 60; tick++) dog.step(world.spawn, world.obstacles);
+      expect(dog.state, `seed ${seed}`).toBe('following');
+      const d = distance(dog, world.spawn);
+      expect(d, `seed ${seed}`).toBeGreaterThan(8);
+      if (d >= OUT_OF_SIGHT) far++;
+    }
+    expect(far).toBeGreaterThan(50);
+  });
+
+  it('does not count the time the elf cannot walk: a stun or a scene is not standing still', () => {
+    const { dog, elf } = arrived(3);
+    for (let tick = 0; tick < 60 * 30 && !dog.warning; tick++) dog.step(elf, []);
+    expect(dog.warning).toBe(true);
+    for (let tick = 0; tick < 10 * 60; tick++) {
+      expect(dog.step({ ...elf, held: true }, []).grabbed).toBe(false);
+    }
+    dog.resume();
+    expect(dog.warning).toBe(false);
+    for (let tick = 1; tick < 3 * 60; tick++) expect(dog.step(elf, []).grabbed).toBe(false);
+    expect(dog.step(elf, []).grabbed).toBe(true);
+  });
+
+  it('in the game: standing in the scene of another rule costs no boot', () => {
+    const sim = run();
+    const speed = () => sim.stats.get('player.moveSpeed', 1);
+    const base = speed();
+    for (let tick = 0; tick < 60 * 40 && speed() === base; tick++) sim.advance(1);
+    const grabbed = sim.clock.tick;
+    const again = run();
+    again.advance(grabbed - 30);
+    expect(again.takeStage('trukdis-15', 'watch')).toBe(true);
+    again.advance(5 * 60);
+    again.leaveStage('trukdis-15');
+    again.advance(STILL_TICKS - 5);
+    expect(again.stats.get('player.moveSpeed', 1)).toBe(base);
+    again.advance(10);
+    expect(again.stats.get('player.moveSpeed', 1)).toBeLessThan(base);
+  });
+
+  it('runs off round the elf, never through him', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const { dog, elf } = arrived(seed);
+      for (let tick = 0; tick < 60 * 30 && !dog.bootless; tick++) dog.step(elf, []);
+      expect(dog.bootless).toBe(true);
+      const start = distance(dog, elf);
+      for (let tick = 0; tick < 60 * 10 && dog.state === 'stealing'; tick++) {
+        dog.step(elf, []);
+        expect(distance(dog, elf), `seed ${seed}`).toBeGreaterThanOrEqual(
+          Math.min(start, PLAYER_RADIUS),
+        );
+      }
+      expect(dog.state).toBe('waiting');
+    }
+  });
+
+  it('without a way to the elf it waits where it is, and goes on when there is one', () => {
+    const { dog, elf } = arrived(9);
+    for (let tick = 0; tick < 60 * 20 && dog.lag(elf) > 3; tick++) dog.step(elf, []);
+    // The elf is put behind a closed ring of rocks nearby.
+    const ring = Array.from({ length: 24 }, (_, k) => ({
+      x: 4 + Math.cos((k * Math.PI) / 12) * 2.5,
+      z: Math.sin((k * Math.PI) / 12) * 2.5,
+      r: 0.5,
+    }));
+    const away = { x: 4, z: 0 };
+    const at = { x: dog.x, z: dog.z };
+    expect(distance(at, away)).toBeLessThan(OUT_OF_SIGHT);
+    for (let tick = 0; tick < 5 * 60; tick++) {
+      expect(dog.step(away, ring).grabbed).toBe(false);
+      expect({ x: dog.x, z: dog.z }).toEqual(at);
+    }
+    for (let tick = 0; tick < 5 * 60; tick++) {
+      const before = { x: dog.x, z: dog.z };
+      dog.step(away, []);
+      expect(distance(before, dog)).toBeLessThan(0.1);
+    }
+    expect(distance(dog, away)).toBeLessThan(distance(at, away));
   });
 
   it('the longer the elf stands, the closer it sniffs: at most 1.5 m/s, speeding up smoothly', () => {

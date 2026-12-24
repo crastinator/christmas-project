@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import { passableMask } from '../../nav/reach';
 import { TileFlag } from '../../world/grid';
 import { edgeOpen } from '../../world/height';
+import { PLAYER_RADIUS } from '../../sim/simulation';
 import type { Obstacle, Point, WorldData } from '../../world/types';
 
 /** The dog comes out of the forest 20 s into the globe. */
@@ -19,6 +20,13 @@ export const REST_TICKS = 90 * 60;
 export const SETTLE_TICKS = 5 * 60;
 /** The first part of the rest: it stands, wags and looks at the elf. */
 export const HAPPY_TICKS = 2 * 60;
+/** It comes out, or changes place unseen, at least this far (m) from the elf as the crow flies. */
+export const OUT_OF_SIGHT = 9;
+/** Steps from the elf it comes out at: well under MAX_LAG, so it arrives sniffing, not running. */
+const ENTER_MIN = 10;
+const ENTER_MAX = 12;
+/** Without a way to the elf it stands and looks for one again this often. */
+export const RETRY_TICKS = 60;
 /** m/s along the footprints; never more than MAX_LAG behind, catching up faster. */
 export const TRAIL_SPEED = 1.5;
 export const CATCH_UP_SPEED = 4.5;
@@ -66,6 +74,11 @@ const SIDES = [
 export type DogState = 'away' | 'following' | 'stealing' | 'waiting' | 'resting' | 'calm';
 export type DogEvent = 'grab' | 'drop' | 'return';
 
+/** Where the elf is; `held`: he cannot walk now, so his standing still does not count. */
+export interface Target extends Point {
+  readonly held?: boolean;
+}
+
 export interface Footprint extends Point {
   readonly yaw: number;
   /** -1 left foot, 1 right foot. */
@@ -101,6 +114,8 @@ export class Dog {
   private speed = 0;
   private nextWander = 0;
   private armedAt = 0;
+  /** No way to the elf: it stands and looks again on this tick. */
+  private retryAt = Infinity;
   private ticks = 0;
   private readonly at: Record<DogEvent, number> = {
     grab: -Infinity,
@@ -168,7 +183,12 @@ export class Dog {
     this.path = [];
   }
 
-  step(elf: Point, obstacles: readonly Obstacle[]): { grabbed: boolean } {
+  /** The world stood still for a while (a scene): the elf's standing starts over. */
+  resume(): void {
+    this.still = this.near = 0;
+  }
+
+  step(elf: Target, obstacles: readonly Obstacle[]): { grabbed: boolean } {
     this.ticks++;
     this.before = { x: this.xNow, z: this.zNow };
     if (this.stateNow === 'away') {
@@ -177,7 +197,10 @@ export class Dog {
     }
     const moving =
       this.last !== null && Math.hypot(elf.x - this.last.x, elf.z - this.last.z) > 1e-6;
-    if (this.stateNow === 'following') this.leaveFootprints(elf, obstacles);
+    if (this.stateNow === 'following') {
+      if (this.retryAt === Infinity) this.leaveFootprints(elf, obstacles);
+      else if (this.ticks >= this.retryAt) this.findWay(elf, obstacles);
+    }
     if (this.stateNow === 'following' || this.bootless) this.track(elf);
     this.last = { x: elf.x, z: elf.z };
     if (this.bootless && this.reunited(elf, obstacles)) this.rest();
@@ -219,8 +242,10 @@ export class Dog {
   }
 
   /** True on the step it grabs the boot. */
-  private trailElf(elf: Point, obstacles: readonly Obstacle[], moving: boolean): boolean {
-    this.still = moving ? 0 : this.still + 1;
+  private trailElf(elf: Target, obstacles: readonly Obstacle[], moving: boolean): boolean {
+    if (this.retryAt !== Infinity) return false;
+    if (moving) this.still = 0;
+    else if (!elf.held) this.still++;
     const lag = this.lag(elf);
     this.accelerate(this.braking(lag > MAX_LAG - 1 ? CATCH_UP_SPEED : TRAIL_SPEED, lag - HEEL));
     if (lag > HEEL) this.walk(this.trail, Math.min(lag - HEEL, this.speed * DT), elf);
@@ -230,10 +255,11 @@ export class Dog {
       this.ticks >= this.armedAt &&
       Math.hypot(elf.x - dog.x, elf.z - dog.z) < GRAB_REACH &&
       clear(dog, elf, obstacles);
-    this.near = close ? this.near + 1 : 0;
+    if (!close) this.near = 0;
+    else if (!elf.held) this.near++;
     // Warned on its first step within reach: a full READY_TICKS of crouching before the grab.
-    if (this.still < STILL_TICKS || this.near <= READY_TICKS) return false;
-    const path = this.awayFrom(elf, obstacles);
+    if (elf.held || this.still < STILL_TICKS || this.near <= READY_TICKS) return false;
+    const path = this.escape(elf, dog, obstacles);
     if (!path) return false;
     this.path = path.reverse();
     this.stateNow = 'stealing';
@@ -241,6 +267,13 @@ export class Dog {
     this.at.grab = this.ticks;
     this.near = this.still = this.speed = this.trail.length = 0;
     return true;
+  }
+
+  /** The way it runs off, last point first: from where it is and round the elf, if there is room. */
+  private escape(elf: Point, dog: Point, obstacles: readonly Obstacle[]): Point[] | null {
+    const body = { x: elf.x, z: elf.z, r: PLAYER_RADIUS };
+    const round = this.awayFrom(dog, [...obstacles, body]);
+    return round && round.length > AWAY_MIN ? round : this.awayFrom(elf, obstacles);
   }
 
   /** Runs off along its path and drops the boot at the end, sitting just behind it. */
@@ -329,7 +362,13 @@ export class Dog {
   }
 
   private enter(elf: Point, obstacles: readonly Obstacle[]): void {
-    const scent = this.awayFrom(elf, obstacles, 10, MAX_LAG);
+    const scent = this.awayFrom(elf, obstacles, ENTER_MIN, ENTER_MAX, (i) => {
+      const c = this.centre(i);
+      const d = Math.hypot(c.x - elf.x, c.z - elf.z);
+      // In a forest that winds too tightly for OUT_OF_SIGHT: as far off as there is.
+      if (d < OUT_OF_SIGHT) return d;
+      return OUT_OF_SIGHT + (this.atForestEdge(i) ? 1 : 0);
+    });
     const start = scent?.[0];
     if (!scent || !start) return;
     this.xNow = start.x;
@@ -340,13 +379,47 @@ export class Dog {
     this.trail.splice(0, this.trail.length, ...scent.slice(1));
     this.last = { x: elf.x, z: elf.z };
     this.stateNow = 'following';
+    this.retryAt = Infinity;
+  }
+
+  private centre(i: number): Point {
+    const p = this.world.grid.pos(i);
+    return this.world.grid.tileCenter(p.x, p.z);
+  }
+
+  /** Ground beside trees, rock or the rim: where a dog comes out of the forest. */
+  private atForestEdge(i: number): boolean {
+    const { grid } = this.world;
+    const p = grid.pos(i);
+    return SIDES.some(
+      ([dx, dz]) =>
+        !grid.inGlobe(p.x + dx, p.z + dz) ||
+        !grid.has(grid.idx(p.x + dx, p.z + dz), TileFlag.Walkable),
+    );
+  }
+
+  /** Sniffs out a way to the elf from where it stands. */
+  private findWay(elf: Point, obstacles: readonly Obstacle[]): void {
+    const way = this.pathTo(elf, this, obstacles);
+    if (way) {
+      this.trail.splice(0, this.trail.length, ...way);
+      this.retryAt = Infinity;
+    } else this.loseWay(elf, obstacles);
+  }
+
+  /** No way to the elf: it comes out elsewhere if he cannot see it vanish, else waits for one. */
+  private loseWay(elf: Point, obstacles: readonly Obstacle[]): void {
+    this.trail.length = 0;
+    this.speed = this.still = this.near = 0;
+    this.retryAt = this.ticks + RETRY_TICKS;
+    if (Math.hypot(elf.x - this.xNow, elf.z - this.zNow) >= OUT_OF_SIGHT) {
+      this.enter(elf, obstacles);
+    }
   }
 
   /** Back to the trail after the rest, sniffing its way to the elf first. */
   private follow(elf: Point, obstacles: readonly Obstacle[]): void {
-    const way = this.pathTo(elf, this, obstacles);
-    if (way) this.trail.splice(0, this.trail.length, ...way);
-    else this.enter(elf, obstacles);
+    this.findWay(elf, obstacles);
     this.stateNow = 'following';
     this.armedAt = this.ticks + SETTLE_TICKS;
     this.still = this.near = 0;
@@ -361,7 +434,7 @@ export class Dog {
       const tail = this.trail.at(-1) ?? { x: this.xNow, z: this.zNow };
       const way = this.pathTo(elf, tail, obstacles);
       if (way) this.trail.push(...way);
-      else this.enter(elf, obstacles);
+      else this.loseWay(elf, obstacles);
       return;
     }
     const lastPrint = this.trail.at(-1) ?? { x: this.xNow, z: this.zNow };
@@ -397,13 +470,14 @@ export class Dog {
 
   /**
    * A tile AWAY_MIN–AWAY_MAX steps from the elf over ground he can walk (the farthest if none),
-   * with the tile centres from there back to him.
+   * with the tile centres from there back to him. Of those, one `rank` puts highest.
    */
   private awayFrom(
     elf: Point,
     obstacles: readonly Obstacle[],
     min = AWAY_MIN,
     max = AWAY_MAX,
+    rank: (i: number) => number = () => 0,
   ): Point[] | null {
     const search = this.search(elf, obstacles);
     if (!search) return null;
@@ -416,7 +490,8 @@ export class Dog {
       return n >= min && n <= max;
     });
     const far = reached.at(-1);
-    const at = band.length > 0 ? this.rng.pick(band) : far;
+    const best = Math.max(...band.map(rank));
+    const at = band.length > 0 ? this.rng.pick(band.filter((i) => rank(i) === best)) : far;
     return at === undefined ? null : search.back(at);
   }
 
