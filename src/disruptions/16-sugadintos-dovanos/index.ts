@@ -1,6 +1,7 @@
 import type { RuleDef } from '../../rules/rule';
 import { PLAYER_ID } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
+import { claimOf } from '../claimed';
 import { DELIVER_REACH, Gift, PICKUP_REACH, placeSleigh } from './logic';
 import { setupGiftView } from './view';
 
@@ -14,7 +15,9 @@ const sugadintosDovanos: RuleDef = {
   task: 'rules.trukdis16.task',
   activation: { globes: [3] },
   setup(ctx) {
-    const sleigh = placeSleigh(ctx.world, ctx.rng.fork('sleigh'));
+    const sleigh = placeSleigh(ctx.world, ctx.rng.fork('sleigh'), (i) =>
+      claimOf(ctx.world, ctx.zones, i, true),
+    );
     if (!sleigh) return;
     ctx.addObstacle(sleigh);
     const gift = new Gift();
@@ -49,6 +52,18 @@ const sugadintosDovanos: RuleDef = {
       value: ({ entity }) => (entity === PLAYER_ID && gift.state === 'carried' ? gift.speed : 1),
     });
 
+    ctx.hands.hold(() => gift.state === 'carried');
+    // The ice gives a slow elf as much more time as he needs: walking across stays safe.
+    for (const stat of ['fragile.crackTime', 'fragile.breakTime'] as const) {
+      ctx.stats.addModifier({
+        id: `trukdis-16:${stat}`,
+        stat,
+        phase: 'mul',
+        op: 'mul',
+        value: () => (gift.state === 'carried' ? 1 / gift.speed : 1),
+      });
+    }
+
     // Hands full: while he carries it the action puts it down, except by the sleigh.
     ctx.interact({
       id: 'gift:put',
@@ -61,6 +76,7 @@ const sugadintosDovanos: RuleDef = {
       radius: 0.5,
       verb: 'act.putDown',
       marker: false,
+      passive: true,
       enabled: () => gift.state === 'carried' && !atSleigh() && firm(),
       act: () => {
         gift.putDown(player);
@@ -76,7 +92,7 @@ const sugadintosDovanos: RuleDef = {
       },
       radius: PICKUP_REACH,
       verb: 'act.pickup',
-      enabled: () => gift.state === 'ground',
+      enabled: () => gift.state === 'ground' && !ctx.hands.full,
       act: () => {
         gift.pickUp();
       },

@@ -52,17 +52,28 @@ export function setupGiftView(ctx: RuleContext, gift: Gift, sleigh: Obstacle): v
     },
   );
 
+  const tilt = new THREE.Quaternion();
+  const lean = new THREE.Euler();
   let deliveredAt = -Infinity;
   view.onFrame((alpha) => {
     if (!present) return;
     const now = ctx.clock.time + alpha * DT;
     const heavy = (1 - gift.speed) / (1 - SPEED_FLOOR);
+    present.visible = true;
     if (gift.state === 'carried') {
-      const p = ctx.player;
+      const elf = view.elf();
+      if (!elf) return;
       // A slow wobble: the load is hard to hold.
       const wobble = Math.sin(now * 3) * 0.04 * heavy;
-      present.position.set(p.x, p.y + HEAD_Y - SAG * heavy, p.z);
-      present.rotation.set(wobble, 0, -wobble);
+      // Over his head as he is drawn, also when he tips over an edge or tumbles.
+      present.position
+        .set(0, HEAD_Y - SAG * heavy, 0)
+        .applyQuaternion(elf.quaternion)
+        .add(elf.position);
+      present.quaternion
+        .copy(elf.quaternion)
+        .multiply(tilt.setFromEuler(lean.set(wobble, 0, -wobble)));
+      present.visible = elf.visible;
     } else if (gift.state === 'ground') {
       present.position.set(gift.x, heightAt(ctx.world, gift.x, gift.z), gift.z);
       present.rotation.set(0, 0, 0);
