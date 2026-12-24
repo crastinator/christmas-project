@@ -6,11 +6,15 @@ test('#12 Sniego seniai sargai: Space asks, number keys answer', async ({ page }
     page,
     (button) => button.click(),
     () => page.keyboard.press('Space'),
-    async (index, card) => {
+    async (index) => {
+      const asked = () => page.evaluate(() => window.__game?.sim.prompt?.question ?? null);
+      const question = await asked();
+      expect(question).not.toBeNull();
       // The browser's own shortcuts (Alt+1 switches tabs) are not an answer.
-      await page.keyboard.press(`Alt+Digit${index + 1}`);
-      await page.keyboard.press(`Control+Digit${index + 1}`);
-      await expect(card).toBeVisible();
+      for (const modifier of ['Alt', 'Control', 'Meta']) {
+        await page.keyboard.press(`${modifier}+Digit${index + 1}`);
+        expect(await asked()).toBe(question);
+      }
       await page.keyboard.press(`Digit${index + 1}`);
     },
   );

@@ -18,16 +18,16 @@ export interface Device {
 }
 
 const stage = (page: Page) => page.evaluate(() => window.__game?.sim.stage?.mode ?? null);
-/** The camera's heading once the change just made has been drawn. */
-const drawnAzimuth = (page: Page) =>
+/** The camera's heading in the first frame drawn without a stage. */
+const firstFreeAzimuth = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number>((done) => {
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            done(window.__game?.cameraAzimuth ?? NaN);
-          }),
-        );
+        const watch = (): void => {
+          if (window.__game?.sim.stage) requestAnimationFrame(watch);
+          else done(window.__game?.cameraAzimuth ?? NaN);
+        };
+        watch();
       }),
   );
 const wayShut = (page: Page) =>
@@ -81,13 +81,13 @@ export async function solveGlade(page: Page, device: Device): Promise<void> {
   await expect(page.locator('.hud-goal-box')).toBeVisible();
   const action = page.locator('.touch-action, .hud-prompt').filter({ visible: true }).first();
   await expect(action).toContainText('Nuimti kerus');
-  const azimuth = await drawnAzimuth(page);
+  const azimuth = await page.evaluate(() => window.__game?.cameraAzimuth ?? NaN);
   await device.act();
   await expect(page.getByText('Įsimink seką!')).toBeVisible();
+  const cutBack = firstFreeAzimuth(page);
   await device.leave('Išeiti');
-  await expect.poll(() => stage(page)).toBeNull();
   // Reduced motion: the camera cuts back too, it does not swing.
-  expect(await drawnAzimuth(page)).toBeCloseTo(azimuth, 5);
+  expect(await cutBack).toBeCloseTo(azimuth, 5);
   await expect(action).toContainText('Nuimti kerus');
 
   await readLights(page);
