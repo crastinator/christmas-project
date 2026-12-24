@@ -504,9 +504,11 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   sunkėja; kuo sunkesnė, tuo lėčiau jis eina.
 - **Mūsų interpretacija:** gaublys prasideda elfui laikant Grinčo dovaną virš galvos. Kas 4 s
   nešama ji sunkėja: greitis −8 % kas žingsnį, iki 35 % (HUD „Dovana sunkėja: greitis 92 %“),
-  dovana pamažu žaliuoja ir linksta. Rankos užimtos: veiksmas („Padėti“) dovaną padeda ant tvirto
-  pagrindo (ne ant lentų ar trapaus ledo); padėta ji nesunkėja, bet ir svorio neatgauna. „Paimti“ –
-  vėl rankose su tuo pačiu svoriu. Rogės laukia toli nuo pradžios (≥ 60 % tolimiausio pasiekiamo
+  dovana pamažu žaliuoja ir linksta. Rankos užimtos: lentų ar kitų daiktų
+  nepaimsi, kol dovanos nepadėsi, o nešdamas lentą nepaimsi dovanos. Veiksmas („Padėti“) dovaną
+  padeda ant tvirto pagrindo (ne ant lentų ar trapaus ledo); padėta ji nesunkėja, bet ir svorio neatgauna. „Paimti“ –
+  vėl rankose su tuo pačiu svoriu. Trapus ledas sunkiai einančiam elfui laiko tiek pat ilgiau, todėl
+  einant nestojant jis neįlūžta. Rogės laukia toli nuo pradžios (≥ 60 % tolimiausio pasiekiamo
   atstumo, atviroje vietoje, ne ant saugomų plytelių; tiltų gaublyje – už sutaisyto tilto, „iki
   lygio pabaigos“). „Įteikti“ prie rogių – dovana rogėse, prakeiksmas nuimtas visam gaubliui.
 - **Kur žaidime:** 3-iasis gaublys (Ledo tiltai – sunki dovana per lieptus); ten jis užėmė #8 „Pūga“

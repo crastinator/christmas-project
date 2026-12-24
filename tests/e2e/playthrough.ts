@@ -100,6 +100,13 @@ export async function playWholeGlobe(page: Page, press: Press, tapPlay: Tap): Pr
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   expect(await page.evaluate(() => window.__game?.sim.world.theme)).toBe('bridges');
   await expect(page.locator('.hud-goals li[data-goal="bridge"]')).toBeVisible();
+  // He starts with the Grinch's gift (#16) in his hands: a plank needs them empty.
+  await press(page);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__game?.sim.interactions.get('trukdis-16/gift:take')?.enabled()),
+    )
+    .toBe(true);
   await standAt(page, 'bridge/plank:0');
   await press(page);
   await expect.poll(() => page.evaluate(() => window.__game?.sim.goals?.carrying())).toBe(true);

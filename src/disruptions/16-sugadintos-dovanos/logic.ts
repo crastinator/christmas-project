@@ -3,7 +3,7 @@ import { passableMask, reachable } from '../../nav/reach';
 import { TileFlag } from '../../world/grid';
 import { bridgesReach } from '../../world/height';
 import type { Obstacle, Point, WorldData } from '../../world/types';
-import { nearProtected } from '../claimed';
+import { type Claim, leastClaimed, nearProtected } from '../claimed';
 
 /** Every 4 s in the elf's hands the gift gets heavier: −8 % speed a step, down to 35 %. */
 export const WEIGHT_EVERY = 4 * 60;
@@ -57,8 +57,13 @@ export class Gift {
  * The sleigh waits far from the start, at the level's far end: on open ground (all eight neighbours
  * walkable, so it never narrows a way), off the kept tiles, reachable from the start once the
  * bridge is mended. Delivering it is not needed to finish the globe, so that wait never blocks.
+ * `claim`: another curse's thing already there; it never stands on one, on a drift only if it must.
  */
-export function placeSleigh(world: WorldData, rng: Rng): Obstacle | null {
+export function placeSleigh(
+  world: WorldData,
+  rng: Rng,
+  claim: (i: number) => Claim = () => 0,
+): Obstacle | null {
   const { grid, spawn } = world;
   const kept = nearProtected(world);
   const reach = world.heights
@@ -88,9 +93,17 @@ export function placeSleigh(world: WorldData, rng: Rng): Obstacle | null {
       world.obstacles.every((o) => Math.hypot(o.x - c.x, o.z - c.z) >= o.r + SLEIGH_RADIUS + 0.3),
     )
     .sort((a, b) => dist(b) - dist(a));
-  const first = spots[0];
-  if (!first) return null;
-  const far = spots.filter((c) => dist(c) >= FAR_SHARE * farthest);
-  const at = far.length > 0 ? rng.pick(far) : first;
+  const free = (list: readonly Point[]): Point[] => {
+    const tiles = new Set(
+      leastClaimed(
+        list.map((c) => grid.worldToIndex(c.x, c.z)),
+        claim,
+      ),
+    );
+    return list.filter((c) => tiles.has(grid.worldToIndex(c.x, c.z)));
+  };
+  const far = free(spots.filter((c) => dist(c) >= FAR_SHARE * farthest));
+  const at = far.length > 0 ? rng.pick(far) : free(spots)[0];
+  if (!at) return null;
   return { x: at.x, z: at.z, r: SLEIGH_RADIUS };
 }

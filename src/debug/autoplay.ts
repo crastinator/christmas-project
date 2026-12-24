@@ -35,6 +35,7 @@ export function solveGoal(sim: Simulation, goalId: string): void {
   const goals = sim.goals;
   const entry = goals?.get(goalId);
   if (!goals || entry?.status !== 'active') return;
+  useAt(sim, 'trukdis-16/gift:put');
   const st = entry.runtime.state;
   if (st.kind === 'light') {
     st.lit.forEach((_, i) => useAt(sim, `${goalId}/lamp:${i}`));

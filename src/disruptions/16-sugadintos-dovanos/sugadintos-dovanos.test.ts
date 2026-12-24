@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { Simulation } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
-import { bridgesReach } from '../../world/height';
-import { nearProtected } from '../claimed';
+import { bridgesReach, heightAt } from '../../world/height';
+import { DISRUPTIONS } from '..';
+import { claimOf, nearProtected } from '../claimed';
 import { DELIVER_REACH, Gift, placeSleigh, SPEED_FLOOR, WEIGHT_EVERY } from './logic';
 import rule from '.';
 
@@ -112,6 +113,83 @@ describe('trukdis-16 in the game', () => {
     expect(
       [...sim.interactions.all()].filter((it) => it.id.startsWith(`${ID}/`) && it.enabled()),
     ).toHaveLength(0);
+  });
+
+  it('his hands are full: no plank while he carries it, and no gift while he carries a plank', () => {
+    const sim = run();
+    const plank = [...sim.interactions.all()].find((it) => it.id.includes('/plank:'));
+    if (!plank) throw new Error('no plank');
+    sim.advance(1);
+    expect(plank.enabled()).toBe(false);
+    press(sim);
+    const lies = item(sim, 'take');
+    expect(lies?.enabled()).toBe(true);
+    expect(plank.enabled()).toBe(true);
+    sim.teleport(plank.x, plank.z);
+    sim.tick({ moveX: 0, moveZ: 0 });
+    press(sim);
+    expect(sim.goals?.carrying()).toBe(true);
+    expect(lies?.enabled()).toBe(false);
+  });
+
+  it('at its heaviest he still crosses the ice without a crack, corner to corner too', () => {
+    const sim = run();
+    const { grid } = sim.world;
+    for (const i of grid.indices((k) => grid.has(k, TileFlag.Fragile))) {
+      grid.setFlag(i, TileFlag.Fragile, false);
+    }
+    const kept = nearProtected(sim.world);
+    const patch = grid
+      .indices((i) => grid.has(i, TileFlag.Walkable) && !kept.has(i))
+      .map((i) => grid.tileCenter(grid.pos(i).x, grid.pos(i).z))
+      .find((c) =>
+        [-1, 0, 1].every((dx) =>
+          [-1, 0, 1].every((dz) => {
+            const j = grid.worldToIndex(c.x + dx, c.z + dz);
+            return (
+              j >= 0 &&
+              grid.has(j, TileFlag.Walkable) &&
+              heightAt(sim.world, c.x + dx, c.z + dz) === heightAt(sim.world, c.x, c.z) &&
+              sim.world.obstacles.every((o) => Math.hypot(o.x - c.x, o.z - c.z) > o.r + 2)
+            );
+          }),
+        ),
+      );
+    if (!patch) throw new Error('no open patch');
+    sim.advance(10 * WEIGHT_EVERY);
+    expect(speed(sim)).toBeCloseTo(base() * SPEED_FLOOR, 9);
+    grid.setFlag(grid.worldToIndex(patch.x, patch.z), TileFlag.Fragile, true);
+    let cracks = 0;
+    sim.events.on('fragile:crack', () => cracks++);
+    for (const [dx, dz] of [
+      [1, 0],
+      [Math.SQRT1_2, Math.SQRT1_2],
+    ] as const) {
+      sim.teleport(patch.x - dx, patch.z - dz);
+      sim.advance(100, { moveX: dx, moveZ: dz });
+      expect((sim.player.x - patch.x) * dx + (sim.player.z - patch.z) * dz).toBeGreaterThan(0.71);
+    }
+    expect(cracks).toBe(0);
+    // Standing on it still breaks it, only later.
+    sim.teleport(patch.x, patch.z);
+    sim.advance(Math.ceil((0.8 * 60) / SPEED_FLOOR) + 1);
+    expect(cracks).toBe(1);
+  });
+
+  it('with all curses of the bridges on, the sleigh never stands on another one’s thing', () => {
+    const mine = DISRUPTIONS.filter((d) => d.activation?.globes.includes(3));
+    for (let seed = 0; seed < 25; seed++) {
+      const sim = new Simulation({
+        seed,
+        globeIndex: 3,
+        rules: mine,
+        activeRules: mine.map((d) => d.id),
+      });
+      const sleigh = item(sim, 'deliver');
+      if (!sleigh) continue;
+      const i = sim.world.grid.worldToIndex(sleigh.x, sleigh.z);
+      expect(claimOf(sim.world, sim.zones, i, true), `seed ${seed}`).not.toBe(2);
+    }
   });
 
   it('is never put down on a plank or ice that may fall away', () => {

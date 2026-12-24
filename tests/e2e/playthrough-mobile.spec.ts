@@ -7,7 +7,7 @@ test('phone: three globes and memories with the touch action button', async ({ p
     page,
     async (p) => {
       const action = p.locator('.touch-action');
-      await expect(action).toHaveText(/Uždegti|Paimti|Pakloti/);
+      await expect(action).toHaveText(/Uždegti|Padėti|Paimti|Pakloti/);
       await expect(action).toBeEnabled();
       const box = await action.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
