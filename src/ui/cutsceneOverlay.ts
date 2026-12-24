@@ -55,11 +55,17 @@ export class CutsceneOverlay {
     this.skipButton.addEventListener('click', () => {
       this.onSkip?.();
     });
+    // The Enter still held from „Žaisti“ repeats on this button, which has just taken the focus.
+    this.skipButton.addEventListener('keydown', (e) => {
+      if (e.repeat) e.preventDefault();
+    });
     this.root.append(this.black, top, bottom, this.note, line, this.live, this.skipButton);
     parent.append(this.root);
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !e.repeat && !this.root.hidden) {
         e.preventDefault();
+        // Skipping starts the fly-in at once; the same press must not skip that too.
+        e.stopImmediatePropagation();
         this.onSkip?.();
       }
     });
