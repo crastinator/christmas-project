@@ -41,6 +41,9 @@ const grincoJuokas: RuleDef = {
     ctx.events.on('globe:complete', () => {
       laughter.calm();
     });
+    ctx.events.on('player:respawn', () => {
+      stunTicks = 0;
+    });
 
     ctx.stats.addModifier({
       id: 'trukdis-14:stun',

@@ -443,7 +443,9 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   (iš kairės į dešinę), raidė H – virš ten, kur tuo metu stovi elfas. Ant žemės auga šešėlis, raidė
   krenta lygiai 1,2 s. Užkritusi ant elfo (≤ 0,7 m) ji sudūžta, 0,5 s jį sustabdo ir atstumia 4 m/s
   (HUD „Bum! Raidė užkrito“). Kitos lieka stovėti kaip 1,1 m aukščio žalios kliūtys lygiai 10 s,
-  tada sulenda į sniegą. Ant pradžios, durų, tikslų ir saugomų kelių raidės nestovi – sudūžta.
+  tada sulenda į sniegą. Ant pradžios, durų, tikslų ir saugomų kelių raidės nestovi – sudūžta;
+  sudūžta ir ta, kuri užtvertų vienintelį praėjimą atbraila ar kabėtų ant jos krašto. Vienas juokas
+  pataiko daugiausia kartą; ant kito aukšto ar ore esančio elfo raidė neužkrenta.
   Baigus gaublį juokas nutyla, ore esančios raidės dingsta.
 - **Kaip išvengti:** pamatęs šešėlius – eik; stovint vietoje H užkris ant galvos.
 - **Kur žaidime:** 4-asis gaublys (Grinčo ola – juokas „iš savo olos“); ten jis užėmė #3 „Anglių

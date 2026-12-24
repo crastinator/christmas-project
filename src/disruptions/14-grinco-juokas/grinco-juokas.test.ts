@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { Simulation } from '../../sim/simulation';
-import type { Point, WorldData } from '../../world/types';
+import { passableMask, reachable } from '../../nav/reach';
+import { bridgesReach, heightAt, heightStep } from '../../world/height';
+import type { Obstacle, Point, WorldData } from '../../world/types';
 import { TileFlag } from '../../world/grid';
 import { nearProtected } from '../claimed';
 import {
@@ -90,6 +92,25 @@ describe('trukdis-14 logic', () => {
     const hit = laughter.step(elf, world.obstacles, FIRST_LAUGH + FALL_TICKS).hit;
     expect(hit).not.toBeNull();
     expect(Math.hypot(hit?.vx ?? 0, hit?.vz ?? 0)).toBeCloseTo(KNOCKBACK, 9);
+  });
+
+  it('hits once a laugh: the later words only fall beside him', () => {
+    const { world, laughter, spot } = setUp();
+    let hits = 0;
+    const end = FIRST_LAUGH + (WORDS - 1) * WORD_GAP + FALL_TICKS;
+    for (let tick = 1; tick <= end; tick++) {
+      if (laughter.step({ ...spot }, world.obstacles, tick).hit) hits++;
+    }
+    expect(hits).toBe(1);
+  });
+
+  it('never hits an elf in the air or on another storey', () => {
+    for (const elsewhere of [{ airborne: true }, { y: 100 }]) {
+      const { world, laughter, spot } = setUp();
+      for (let tick = 1; tick <= FIRST_LAUGH + 4 * FALL_TICKS; tick++) {
+        expect(laughter.step({ ...spot, ...elsewhere }, world.obstacles, tick).hit).toBeNull();
+      }
+    }
   });
 
   it('an elf who walks away from the shadows is never hit', () => {
@@ -186,6 +207,47 @@ describe('trukdis-14 in the game', () => {
     }
   });
 
+  it('letters stand on the ledge but never shut it: all he could reach stays in reach', () => {
+    let stood = 0;
+    for (let seed = 0; seed < 10; seed++) {
+      const { world } = run(seed);
+      const { grid, cave, spawn } = world;
+      if (!cave) throw new Error('no cave');
+      const laughter = new Laughter(world, createRng(seed));
+      const obstacles = [...world.obstacles];
+      const open = bridgesReach(world, false, obstacles);
+      const lying = new Map<number, Obstacle>();
+      for (let tick = 1; tick < 90 * 60; tick++) {
+        const p = grid.pos(cave.path[Math.floor(tick / 15) % cave.path.length] ?? 0);
+        const c = grid.tileCenter(p.x, p.z);
+        const now = [...obstacles, ...lying.values()];
+        const step = laughter.step({ ...c, y: heightAt(world, c.x, c.z) }, now, tick);
+        for (const l of step.gone) lying.delete(l.id);
+        for (const l of step.landed) {
+          lying.set(l.id, { x: l.x, z: l.z, r: LETTER_RADIUS });
+          stood++;
+        }
+        if (step.landed.length === 0) continue;
+        const all = [...obstacles, ...lying.values()];
+        const free = passableMask(grid, all);
+        const reach = reachable(grid, free, spawn, heightStep(world));
+        for (const i of cave.path) {
+          if (open[i] && free[i]) expect(reach[i], `seed ${seed} tick ${tick}`).toBe(1);
+        }
+      }
+    }
+    expect(stood).toBeGreaterThan(50);
+  });
+
+  it('going back to the start ends the stun', () => {
+    const sim = run();
+    sim.advance(FIRST_LAUGH + FALL_TICKS);
+    expect(sim.stats.get('player.moveSpeed', 1)).toBe(0);
+    sim.respawn('manual');
+    sim.advance(1);
+    expect(sim.stats.get('player.moveSpeed', 1)).toBeGreaterThan(0);
+  });
+
   it('leaves nothing behind when switched off', () => {
     const sim = run();
     const obstacles = sim.world.obstacles.length;
@@ -200,6 +262,6 @@ describe('trukdis-14 in the game', () => {
     expect(sim.world.obstacles).toHaveLength(obstacles);
     expect(sim.tickHookCount()).toBe(hooks - 1);
     expect(sim.stats.modifierCount()).toBe(0);
-    expect(sim.events.listenerCount()).toBe(listeners - 1);
+    expect(sim.events.listenerCount()).toBe(listeners - 2);
   });
 });
