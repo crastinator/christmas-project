@@ -76,6 +76,8 @@ export class GameView implements ViewHost {
   private shotMix = 0;
   /** The eased size of the shot, so one shot glides into the next. */
   private readonly shotSize = { width: 0, height: 0 };
+  /** Reduced motion: this frame the camera cuts to a rule's shot, or back from it. */
+  private cut = false;
   private elevation = ISO_ELEVATION;
   private elf: ElfRig | null = null;
   private clip: ElfClip = 'idle';
@@ -212,6 +214,7 @@ export class GameView implements ViewHost {
         this.interacting = 0.45;
       }),
       sim.events.on('player:respawn', (e) => {
+        this.tumble = -1;
         if (e.reason !== 'fell') return;
         this.backFromFall = 0;
       }),
@@ -355,6 +358,7 @@ export class GameView implements ViewHost {
       this.shotSize.width += (shot.width - this.shotSize.width) * k;
       this.shotSize.height += (shot.height - this.shotSize.height) * k;
     }
+    this.cut = this.reducedMotion && (shot !== null || this.shot !== null);
     this.shot = shot;
     this.shotMix += ((shot ? 1 : 0) - this.shotMix) * ease;
     if (!shot && this.shotMix < 0.001) this.shotMix = 0;
@@ -391,17 +395,15 @@ export class GameView implements ViewHost {
     this.updateShot(frameDt);
     const shot = this.shot;
     const sim = this.sim;
+    // The world waits for an answer: its last step is over, there is nothing to blend.
+    if (sim?.prompt) alpha = 1;
     if (sim) {
       const p = sim.player;
       const x = p.prevX + (p.x - p.prevX) * alpha;
       const z = p.prevZ + (p.z - p.prevZ) * alpha;
       const y = this.hopY(sim, x, z, frameDt) ?? p.prevY + (p.y - p.prevY) * alpha;
       this.updateElf(x, y, z, p.facing, p.speed, frameDt, alpha);
-      const follow = shot
-        ? this.reducedMotion
-          ? 1
-          : 1 - Math.exp(-SHOT_EASE * frameDt)
-        : 1 - Math.exp(-6 * frameDt);
+      const follow = this.cut ? 1 : 1 - Math.exp(-(shot ? SHOT_EASE : 6) * frameDt);
       const goalX = shot?.x ?? x * (1 - this.zoomOut);
       const goalZ = shot?.z ?? z * (1 - this.zoomOut);
       // The camera stays on the ledge while the elf drops into the abyss.
@@ -453,7 +455,7 @@ export class GameView implements ViewHost {
       (yaw === null ? isoAzimuth(this.camStep) : yaw + this.camStep * (Math.PI / 2));
     const turn = Math.atan2(Math.sin(goal - this.azimuth), Math.cos(goal - this.azimuth));
     const turnRate = yaw !== null || this.shotMix > 0.05 ? SHOT_EASE : 12;
-    this.azimuth += turn * (shot && this.reducedMotion ? 1 : 1 - Math.exp(-turnRate * frameDt));
+    this.azimuth += turn * (this.cut ? 1 : 1 - Math.exp(-turnRate * frameDt));
     this.updateProjection();
     this.placeCamera();
     this.updateShadowFrame();
