@@ -48,17 +48,17 @@ export async function jumpMound(
   });
   await expect(page.locator('.touch-action, .hud-prompt').first()).toContainText(/Peršokti/);
   await interact();
+  // Landed on the far side: before and after point away from the mound in opposite directions.
   await expect
-    .poll(() => page.evaluate(() => window.__game?.sim.hop === null && window.__game.sim.player))
-    .toBeTruthy();
-  const landed = await page.evaluate(() => {
-    const p = window.__game?.sim.player;
-    return p ? { x: p.x, z: p.z } : null;
-  });
-  if (!landed) throw new Error('no player');
-  // The far side: before and after point away from the mound in opposite directions.
-  const dot = (landed.x - side.mx) * (side.x - side.mx) + (landed.z - side.mz) * (side.z - side.mz);
-  expect(dot).toBeLessThan(0);
+    .poll(() =>
+      page.evaluate((side) => {
+        const sim = window.__game?.sim;
+        if (!sim || sim.hop) return NaN;
+        const { x, z } = sim.player;
+        return (x - side.mx) * (side.x - side.mx) + (z - side.mz) * (side.z - side.mz);
+      }, side),
+    )
+    .toBeLessThan(0);
   await page.evaluate(() => window.__game?.sim.rules.deactivate('trukdis-08'));
   await expect(hud).toHaveCount(0);
   expect(errors).toEqual([]);

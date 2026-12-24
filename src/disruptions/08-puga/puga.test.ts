@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { useAt } from '../../debug/autoplay';
 import { HOP_TIME, PLAYER_RADIUS, Simulation } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
+import type { Point } from '../../world/types';
 import {
   FIRST_STORM,
   JUMP_REACH,
+  landingSpot,
   MOUND_LIFE,
   MOUND_RADIUS,
   MOUND_TIMES,
   STORM_DIM,
   STORM_TIME,
+  moundTile,
   moundTiles,
 } from './logic';
 import rule from '.';
@@ -126,6 +129,38 @@ describe('trukdis-08', () => {
         }
       }
     }
+  });
+
+  it('in the cave the mounds rise on the way up or beside it, not off in a corner', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const { world } = run(4, seed);
+      const { grid, cave } = world;
+      if (!cave) throw new Error('no cave');
+      const way = cave.path.map((i) => grid.pos(i));
+      const { roads } = moundTiles(world);
+      expect(roads.length, `seed ${seed}`).toBeGreaterThanOrEqual(3);
+      for (const i of roads) {
+        const t = grid.pos(i);
+        const near = way.some((p) => Math.max(Math.abs(p.x - t.x), Math.abs(p.z - t.z)) <= 1);
+        expect(near, `seed ${seed}`).toBe(true);
+      }
+    }
+  });
+
+  it('a jump does not end in a reversed sign while there is another place to land', () => {
+    const { world } = run(1);
+    const tile = moundTiles(world).roads[0] ?? -1;
+    const at = moundTile(world, tile);
+    const mound = { ...at, slot: 0, tile, born: 0 };
+    const elf = { x: at.x - JUMP_REACH, z: at.z };
+    const straight = landingSpot(world, mound, elf);
+    if (!straight) throw new Error('no landing');
+    const signed = (p: Point) => Math.hypot(p.x - straight.x, p.z - straight.z) < 0.2;
+    const other = landingSpot(world, mound, elf, signed);
+    expect(other).not.toBeNull();
+    expect(other).not.toEqual(straight);
+    // Signs all around: then into one, rather than leave him stuck.
+    expect(landingSpot(world, mound, elf, () => true)).toEqual(straight);
   });
 
   it('switching off removes the mounds, their actions, the dim and the hooks', () => {

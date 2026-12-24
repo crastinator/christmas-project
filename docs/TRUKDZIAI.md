@@ -300,15 +300,16 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   sniego kauburiai; per juos negalima pereiti – reikia peršokti.
 - **Mūsų interpretacija:** pirmoji pūga – 8-ą sekundę, toliau kas 22–32 s (pagal sėklą), kiekviena
   trunka lygiai 14 s. Pūgos metu skrenda snaigės, ekranas šiek tiek aptemsta (`view.visibility`
-  ×0,8), HUD rodo „Pūga! Kauburius peršok“. 1,5, 5 ir 8,5 sekundę ant kelio (jei kelių nėra – ant
-  kito tvirto pagrindo) išauga sniego kauburys – apvali kliūtis (0,6 m spindulio). Elfas negali per
+  ×0,8), HUD rodo „Pūga! Kauburius peršok“. 1,5, 5 ir 8,5 sekundę ant kelio (oloje – ant tako
+  aukštyn ar šalia jo; jei kelių nėra – ant kito tvirto pagrindo) išauga sniego kauburys – apvali kliūtis (0,6 m spindulio). Elfas negali per
   jį pereiti. Priėjus prie kauburio rodomas veiksmas „Peršokti“ (Tarpas / Enter arba lietimo
   mygtukas): elfas per 0,5 s peršoka į kitą kauburio pusę (bendras branduolio šuolis
   `Simulation.hopTo`). Kauburys nugrimzta po 30 s, todėl vienu metu jų būna ne daugiau keturių.
 - **Kad nebūtų užstrigimo:** kauburys auga tik ant tvirtos, lygios žemės, kurios visose keturiose
   pusėse elfas gali nusileisti; ne ant saugomų plytelių (pradžia, durys, tikslai) ir ne arčiau kaip
   3 m nuo pradžios, 1,55 m nuo elfo, 1,6 m nuo bet kurio veiksmo (pvz. numestos dovanos) ir 3 m nuo
-  kito kauburio. Šokant renkama laisva vieta tiesiai už kauburio (jei užimta – iki 100° į šoną). Jei
+  kito kauburio. Šokant renkama laisva vieta tiesiai už kauburio (jei užimta – iki 100° į šoną; į
+  apverstą ženklą #4 – tik jei kitur nėra vietos). Jei
   laisvos vietos nėra, kauburys tiesiog subyra.
 - **Kur žaidime:** 2 ir 4 gaubliai (3-iajame jo vietą užėmė #16 Sugadintos dovanos). Katalogas →
   „Išbandyti“ leidžia jį pamatyti 1-ajame gaublyje.
