@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DT } from '../../core/loop';
 import { Simulation } from '../../sim/simulation';
+import { TileFlag } from '../../world/grid';
+import { heightAt } from '../../world/height';
 import type { Point } from '../../world/types';
 import { createRng } from '../../core/rng';
 import {
+  CLIMB_SPEED,
   CLOUD_RADIUS,
+  CLOUD_REACH,
   CLOUD_SPEED,
   CLOUDS,
   Fog,
@@ -29,6 +33,29 @@ function clouds(sim: Simulation): Point[] {
   });
 }
 
+/** Floor inside a cloud where the elf can stand on the cloud's own storey. */
+function floorIn(sim: Simulation, fog: Fog): Point {
+  const { grid, obstacles, spawn } = sim.world;
+  for (const i of grid.indices((i) => grid.has(i, TileFlag.Walkable))) {
+    const p = grid.pos(i);
+    const c = grid.tileCenter(p.x, p.z);
+    if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < SPAWN_CLEARANCE) continue;
+    if (obstacles.some((o) => Math.hypot(c.x - o.x, c.z - o.z) < o.r + 0.4)) continue;
+    if (fog.catches({ ...c, y: heightAt(sim.world, c.x, c.z) })) return c;
+  }
+  throw new Error('no floor in the fog');
+}
+
+/** The rule's own fog runs on this fork; a mirror stepped with it holds the same clouds. */
+const mirror = (sim: Simulation): Fog => new Fog(sim.world, sim.rng.fork(`rule:${ID}`).fork('fog'));
+
+function advance(sim: Simulation, fog: Fog, ticks: number): void {
+  for (let k = 0; k < ticks; k++) {
+    sim.advance(1);
+    fog.step();
+  }
+}
+
 function firstCloud(sim: Simulation): Point {
   const c = clouds(sim)[0];
   if (!c) throw new Error('no cloud');
@@ -38,17 +65,18 @@ function firstCloud(sim: Simulation): Point {
 describe('trukdis-09', () => {
   it('stepping into a cloud sends the elf straight back to the start, once the fog is out', () => {
     const sim = run();
+    const fog = mirror(sim);
     const sent: string[] = [];
     sim.events.on('player:respawn', (e) => sent.push(e.reason));
-    sim.advance(RELEASE - 2);
+    advance(sim, fog, RELEASE - 2);
     // Still being let out: harmless.
-    const early = firstCloud(sim);
+    const early = floorIn(sim, fog);
     sim.teleport(early.x, early.z);
-    sim.advance(1);
+    advance(sim, fog, 1);
     expect(sim.player.x).toBe(early.x);
-    sim.advance(1);
+    advance(sim, fog, 1);
     // Out: the first tick inside is enough.
-    const c = firstCloud(sim);
+    const c = floorIn(sim, fog);
     sim.teleport(c.x, c.z);
     sim.advance(1);
     expect(sim.player.x).toBe(sim.world.spawn.x);
@@ -99,6 +127,69 @@ describe('trukdis-09', () => {
         );
       }
     }
+  });
+
+  it('a cloud on the ledge above or below does not catch him, on his own storey it does', () => {
+    let above = 0;
+    for (let seed = 0; seed < 10; seed++) {
+      const { world } = run(4, seed);
+      const { grid } = world;
+      const fog = new Fog(world, createRng(seed));
+      for (let k = 0; k < 60 * 60; k++) {
+        fog.step();
+        if (k % 60 !== 0) continue;
+        for (const c of fog.clouds) {
+          const i = grid.worldToIndex(c.x, c.z);
+          if (i < 0 || !grid.has(i, TileFlag.Walkable)) continue;
+          const y = heightAt(world, c.x, c.z);
+          if (Math.abs(y - c.y) < 0.01) expect(fog.catches({ x: c.x, z: c.z, y })).toBe(true);
+          const alone = fog.clouds.every((o) => o === c || Math.hypot(o.x - c.x, o.z - c.z) > 4);
+          if (!alone) continue;
+          expect(fog.catches({ x: c.x, z: c.z, y: c.y + CLOUD_REACH + 0.01 })).toBe(false);
+          expect(fog.catches({ x: c.x, z: c.z, y: c.y - CLOUD_REACH - 0.01 })).toBe(false);
+          above++;
+        }
+      }
+    }
+    expect(above).toBeGreaterThan(50);
+  });
+
+  it('climbs smoothly where the ground steps', () => {
+    const { world } = run(4);
+    const fog = new Fog(world, createRng(3));
+    for (let k = 0; k < 60 * 120; k++) {
+      const before = fog.clouds.map((c) => c.y);
+      fog.step();
+      fog.clouds.forEach((c, j) => {
+        expect(Math.abs(c.y - (before[j] ?? 0))).toBeLessThanOrEqual(CLIMB_SPEED * DT + 1e-9);
+      });
+    }
+  });
+
+  it('does not catch an elf in the air over it', () => {
+    const sim = run();
+    const fog = mirror(sim);
+    advance(sim, fog, RELEASE);
+    const c = floorIn(sim, fog);
+    let sent = 0;
+    sim.events.on('player:respawn', () => sent++);
+    sim.teleport(c.x, c.z);
+    expect(sim.hopTo(c.x, c.z)).toBe(true);
+    sim.advance(5);
+    expect(sent).toBe(0);
+  });
+
+  it('clears once the globe is solved', () => {
+    const sim = run();
+    sim.advance(RELEASE);
+    const c = firstCloud(sim);
+    sim.events.emit('globe:complete', {});
+    sim.advance(1);
+    expect(sim.zones.all(FOG_TAG)).toHaveLength(0);
+    sim.teleport(c.x, c.z);
+    const at = { x: sim.player.x, z: sim.player.z };
+    sim.advance(1);
+    expect({ x: sim.player.x, z: sim.player.z }).toEqual(at);
   });
 
   it("the rule's fog zones follow the clouds", () => {
