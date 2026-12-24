@@ -25,7 +25,7 @@ const lavina: RuleDef = {
       }
     }, 'post');
     ctx.events.on('globe:complete', () => {
-      avalanche.calm();
+      for (const b of avalanche.calm()) shatter(b);
     });
   },
 };

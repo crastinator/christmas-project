@@ -4,6 +4,7 @@ import { PLAYER_RADIUS } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
 import { edgeOpen, heightAt, openFrom } from '../../world/height';
 import type { Obstacle, Point, WorldData } from '../../world/types';
+import { sameStorey, type Target } from '../target';
 
 /** The first avalanche 8 s into the globe, then one every 15–20 s. */
 export const FIRST_AVALANCHE = 8 * 60;
@@ -167,17 +168,26 @@ export class Avalanche {
     return this.warn > 0 || this.left > 0;
   }
 
-  calm(): void {
+  /** The globe is solved: no more avalanches; returns the baubles still rolling, to shatter. */
+  calm(): Bauble[] {
     this.calmed = true;
+    this.warn = 0;
+    this.left = 0;
+    return this.baubles.splice(0);
   }
 
-  step(elf: Point, obstacles: readonly Obstacle[]): AvalancheStep {
+  private reaches(elf: Target, b: Bauble): boolean {
+    const touching = Math.hypot(elf.x - b.x, elf.z - b.z) < HIT_RADIUS;
+    return touching && !elf.airborne && sameStorey(this.world, elf, b);
+  }
+
+  step(elf: Target, obstacles: readonly Obstacle[]): AvalancheStep {
     const out: AvalancheStep = { released: [], shattered: [], hit: null };
     for (let i = this.baubles.length - 1; i >= 0; i--) {
       const b = this.baubles[i];
       if (!b) continue;
       this.roll(b, obstacles);
-      const onElf = !out.hit && Math.hypot(elf.x - b.x, elf.z - b.z) < HIT_RADIUS;
+      const onElf = !out.hit && this.reaches(elf, b);
       if (onElf) {
         const v = Math.hypot(b.vx, b.vz) || 1;
         out.hit = { vx: (b.vx / v) * KNOCKBACK, vz: (b.vz / v) * KNOCKBACK };

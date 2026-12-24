@@ -3,7 +3,7 @@ import { DT } from '../../core/loop';
 import { createRng } from '../../core/rng';
 import { MAX_HEARTS, Simulation } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
-import { openFrom } from '../../world/height';
+import { heightAt, openFrom } from '../../world/height';
 import type { Point, WorldData } from '../../world/types';
 import {
   ABOVE_MAX,
@@ -195,6 +195,32 @@ describe('trukdis-17 Lavina', () => {
     const hit = out.hit ?? { vx: 0, vz: 0 };
     expect(Math.hypot(hit.vx, hit.vz)).toBeCloseTo(KNOCKBACK, 9);
     expect(hit.vx).toBeGreaterThan(3.99);
+  });
+
+  it('rolls past an elf in the air or on another storey', () => {
+    const w = world();
+    const at = openTile(w);
+    for (const elsewhere of [{ airborne: true }, { y: heightAt(w, at.x, at.z) + 2 }]) {
+      const a = new Avalanche(w, createRng(5));
+      a.baubles.push(bauble({ x: at.x - 0.5, z: at.z }, 3, 0));
+      const out = a.step({ ...at, ...elsewhere }, []);
+      expect(out.hit).toBeNull();
+      expect(a.baubles).toHaveLength(1);
+    }
+  });
+
+  it('the globe is solved in the middle of an avalanche: it ends there and then', () => {
+    const a = new Avalanche(world(), createRng(4));
+    const far = { x: 1000, z: 1000 };
+    for (let k = 0; k < FIRST_AVALANCHE + WARN_TICKS + RELEASE_GAP; k++) a.step(far, []);
+    const rolling = a.baubles.length;
+    expect(rolling).toBeGreaterThan(0);
+    expect(a.calm()).toHaveLength(rolling);
+    for (let k = 0; k < 60 * 30; k++) {
+      expect(a.step(far, []).released).toEqual([]);
+      expect(a.rumbling).toBe(false);
+    }
+    expect(a.baubles).toHaveLength(0);
   });
 
   /** The rule's own avalanche runs on this fork; a mirror fed the same elf holds the same baubles. */
