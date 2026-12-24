@@ -2,6 +2,7 @@ import { DT } from '../../core/loop';
 import type { Rng } from '../../core/rng';
 import { EDGE_MARGIN } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
+import { heightAt } from '../../world/height';
 import type { Point, WorldData } from '../../world/types';
 
 export const CLOUDS = 2;
@@ -13,10 +14,18 @@ export const CLOUD_SPEED = 0.7;
 export const RELEASE_TIME = 6;
 /** The fog never comes this close to the start, so being sent back is always safe. */
 export const SPAWN_CLEARANCE = CLOUD_RADIUS + 2.5;
+/** Metres up or down it still catches the elf: not the ledge above it or below. */
+export const CLOUD_REACH = 1.2;
+/** Metres per second it climbs or sinks where the ground under it steps. */
+export const CLIMB_SPEED = 2;
+/** Seconds to thin out once the globe is solved. */
+export const FADE_TIME = 1.5;
 /** Seconds the "back to the start" note stays. */
 export const NOTE_TIME = 2.5;
 
 export interface Cloud extends Point {
+  /** The ground it lies on (metres, world y). */
+  y: number;
   /** Where it drifts to; a new spot is picked on arrival. */
   to: Point;
 }
@@ -58,7 +67,7 @@ export class Fog {
     this.spots = fogSpots(world);
     for (let k = 0; k < CLOUDS && this.spots.length > 0; k++) {
       const at = this.pickFrom(null);
-      this.clouds.push({ x: at.x, z: at.z, to: this.pickFrom(at) });
+      this.clouds.push({ x: at.x, z: at.z, y: this.ground(at) ?? 0, to: this.pickFrom(at) });
     }
   }
 
@@ -71,6 +80,21 @@ export class Fog {
         (!from || segmentDistance(spawn, from, s) >= SPAWN_CLEARANCE),
     );
     return this.rng.pick(ok.length > 0 ? ok : this.spots);
+  }
+
+  /** The floor under a point, or null over rock and the abyss. */
+  private ground(p: Point): number | null {
+    const { grid } = this.world;
+    const i = grid.worldToIndex(p.x, p.z);
+    return i >= 0 && grid.has(i, TileFlag.Walkable) ? heightAt(this.world, p.x, p.z) : null;
+  }
+
+  /** Whether a cloud lies on the elf: around him, and on his storey. */
+  catches(elf: Point & { readonly y: number }): boolean {
+    return this.clouds.some(
+      (c) =>
+        Math.hypot(elf.x - c.x, elf.z - c.z) <= CLOUD_RADIUS && Math.abs(elf.y - c.y) < CLOUD_REACH,
+    );
   }
 
   step(): void {
@@ -87,6 +111,8 @@ export class Fog {
         c.x += (dx / d) * v;
         c.z += (dz / d) * v;
       }
+      const climb = (this.ground(c) ?? c.y) - c.y;
+      c.y += Math.sign(climb) * Math.min(Math.abs(climb), CLIMB_SPEED * DT);
     }
   }
 }

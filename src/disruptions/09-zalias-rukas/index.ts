@@ -1,9 +1,12 @@
 import type { RuleDef } from '../../rules/rule';
+import { heightAt } from '../../world/height';
 import { CLOUD_RADIUS, Fog, FOG_TAG, RELEASE_TIME, SPAWN_CLEARANCE } from './logic';
 import { setupFogView } from './view';
 
 /** Closer than this to the start the elf is safe, so a stray cloud can never send him back in a loop. */
 const SAFE_AT_START = SPAWN_CLEARANCE - CLOUD_RADIUS;
+/** Metres: higher or lower than this he is on another storey, not at the start. */
+const START_STOREY = 1;
 
 const zaliasRukas: RuleDef = {
   id: 'trukdis-09',
@@ -24,18 +27,26 @@ const zaliasRukas: RuleDef = {
       }).id,
     }));
     let sentBack = -Infinity;
+    /** Simulation time (s) the globe was solved: the fog clears. */
+    let cleared = Infinity;
     const { spawn } = ctx.world;
+    const spawnY = heightAt(ctx.world, spawn.x, spawn.z);
     ctx.onTick(() => {
       fog.step();
       for (const { cloud, id } of fogZones) ctx.zones.move(id, cloud.x, cloud.z);
-      if (ctx.clock.time < RELEASE_TIME) return;
-      const { x, z } = ctx.player;
-      if (Math.hypot(x - spawn.x, z - spawn.z) < SAFE_AT_START) return;
-      if (!ctx.zones.any(x, z, FOG_TAG)) return;
+      if (ctx.clock.time < RELEASE_TIME || ctx.clock.time >= cleared) return;
+      const { x, z, y, airborne } = ctx.player;
+      if (airborne || !fog.catches(ctx.player)) return;
+      const atStart = Math.hypot(x - spawn.x, z - spawn.z) < SAFE_AT_START;
+      if (atStart && Math.abs(y - spawnY) < START_STOREY) return;
       ctx.respawn();
       sentBack = ctx.clock.time;
     }, 'post');
-    if (ctx.view) setupFogView(ctx, { fog, sentBack: () => sentBack });
+    ctx.events.on('globe:complete', () => {
+      cleared = ctx.clock.time;
+      for (const { id } of fogZones.splice(0)) ctx.zones.remove(id);
+    });
+    if (ctx.view) setupFogView(ctx, { fog, sentBack: () => sentBack, cleared: () => cleared });
   },
 };
 
