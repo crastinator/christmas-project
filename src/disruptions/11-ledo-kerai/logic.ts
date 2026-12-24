@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import { PLAYER_RADIUS } from '../../sim/simulation';
 import { TileFlag } from '../../world/grid';
 import type { Obstacle, Point, WorldData } from '../../world/types';
+import type { Target } from '../target';
 
 /** How many trees by the paths the Grinch enchants. */
 export const ENCHANTED = 6;
@@ -38,6 +39,8 @@ export interface SpellTree extends Point {
   left: number;
   /** Times it has fired, for the view's burst. */
   volleys: number;
+  /** Times its ice came off, for the view's burst (it may freeze again within one frame). */
+  thaws: number;
 }
 
 export interface Needle extends Point {
@@ -48,6 +51,10 @@ export interface Needle extends Point {
   dz: number;
   flown: number;
   id: number;
+  /** It has come out over walkable ground: rock and houses stop it from now on. */
+  out: boolean;
+  /** Another needle of its volley hit: one passer-by is hit once. */
+  spent: boolean;
 }
 
 /** Trees by the paths, spread out; never one whose trigger circle reaches the start. */
@@ -72,7 +79,7 @@ export function pickTrees(world: WorldData, rng: Rng, count = ENCHANTED): SpellT
   for (const { t, index } of candidates) {
     if (out.length >= count) break;
     if (out.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < SPACING)) continue;
-    out.push({ x: t.x, z: t.z, index, state: 'idle', left: 0, volleys: 0 });
+    out.push({ x: t.x, z: t.z, index, state: 'idle', left: 0, volleys: 0, thaws: 0 });
   }
   return out;
 }
@@ -82,19 +89,23 @@ export class IceSpell {
   readonly needles: Needle[] = [];
   private nextId = 1;
 
-  /** `rim`: needles melt on reaching it, so none flies out through the glass. */
+  /**
+   * `rim`: needles melt on reaching it, so none flies out through the glass. `floor`: whether a
+   * point is over walkable ground; past it they melt.
+   */
   constructor(
     readonly trees: readonly SpellTree[],
     private readonly rim = Infinity,
+    private readonly floor: (x: number, z: number) => boolean = () => true,
   ) {}
 
   /**
    * One tick; `near` holds the trees the elf is within TRIGGER of. Returns the push of a needle
-   * that hit him (m/s), or null. A needle melts on hitting him or an obstacle, at the rim, or after
-   * NEEDLE_RANGE.
+   * that hit him (m/s), or null. A needle melts on hitting him or an obstacle, where the walkable
+   * ground ends, at the rim, or after NEEDLE_RANGE.
    */
   step(
-    elf: Point,
+    elf: Target,
     obstacles: readonly Obstacle[],
     near: ReadonlySet<SpellTree> = this.within(elf),
   ): { vx: number; vz: number } | null {
@@ -114,9 +125,11 @@ export class IceSpell {
         t.left = REST_TICKS;
       } else {
         t.state = 'idle';
+        t.thaws++;
       }
     }
-    let hit: { vx: number; vz: number } | null = null;
+    let struck: Needle | null = null;
+    let nearest = HIT_RADIUS;
     const step = NEEDLE_SPEED * DT;
     for (let i = this.needles.length - 1; i >= 0; i--) {
       const n = this.needles[i];
@@ -124,16 +137,39 @@ export class IceSpell {
       n.x += n.dx * step;
       n.z += n.dz * step;
       n.flown += step;
-      const struck = !hit && Math.hypot(elf.x - n.x, elf.z - n.z) < HIT_RADIUS;
-      if (struck) hit = { vx: n.dx * KNOCKBACK, vz: n.dz * KNOCKBACK };
+      const d = Math.hypot(elf.x - n.x, elf.z - n.z);
+      if (!n.spent && !elf.airborne && d < nearest) {
+        struck = n;
+        nearest = d;
+      }
+      const onFloor = this.floor(n.x, n.z);
+      const walled = n.out && !onFloor;
+      n.out ||= onFloor;
       const blocked = obstacles.some(
         (o) =>
           Math.hypot(o.x - n.x, o.z - n.z) < o.r && Math.hypot(o.x - n.fromX, o.z - n.fromZ) >= o.r,
       );
-      const out = n.flown >= NEEDLE_RANGE || Math.hypot(n.x, n.z) >= this.rim;
-      if (struck || blocked || out) this.needles.splice(i, 1);
+      const over = n.flown >= NEEDLE_RANGE || Math.hypot(n.x, n.z) >= this.rim;
+      if (blocked || walled || over) this.needles.splice(i, 1);
     }
-    return hit;
+    if (!struck) return null;
+    const { dx, dz, fromX, fromZ } = struck;
+    const at = this.needles.indexOf(struck);
+    if (at >= 0) this.needles.splice(at, 1);
+    for (const n of this.needles) if (n.fromX === fromX && n.fromZ === fromZ) n.spent = true;
+    return { vx: dx * KNOCKBACK, vz: dz * KNOCKBACK };
+  }
+
+  /** The elf is gone back to the start: needles melt, a tree still freezing lets go of him. */
+  forget(): void {
+    this.needles.length = 0;
+    for (const t of this.trees) if (t.state === 'freezing') this.thaw(t, 'idle');
+  }
+
+  private thaw(t: SpellTree, state: 'idle' | 'calm'): void {
+    if (t.state === 'freezing' || t.state === 'frozen') t.thaws++;
+    t.state = state;
+    t.left = 0;
   }
 
   private within(elf: Point): Set<SpellTree> {
@@ -155,6 +191,8 @@ export class IceSpell {
         dz: Math.sin(a),
         flown: 0,
         id: this.nextId++,
+        out: false,
+        spent: false,
       });
     }
   }
@@ -162,9 +200,6 @@ export class IceSpell {
   /** The globe is done: no more volleys, and the needles in the air melt. */
   calm(): void {
     this.needles.length = 0;
-    for (const t of this.trees) {
-      t.state = 'calm';
-      t.left = 0;
-    }
+    for (const t of this.trees) this.thaw(t, 'calm');
   }
 }
