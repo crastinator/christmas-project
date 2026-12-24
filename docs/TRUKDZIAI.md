@@ -128,7 +128,7 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
     kol po 20 s neataugs.
   - Jei nukritęs varveklis pataiko (elfas ≤ 0,7 m nuo kritimo vietos) – elfas **0,5 s apsvaigsta**
     (greitis 0, `final` daugiklis) ir yra atmetamas 6 m/s stumtelėjimu nuo smūgio vietos
-    (`ctx.knockback`). Niekada nemirtina, HUD rodo „Bum! Varveklis“.
+    (`ctx.knockback`). Niekada nemirtina, HUD rodo „Bum! Varveklis“. Šokančio elfo neliečia.
   - Visada įveikiama: nuo pirmo drebėjimo iki smūgio lieka 1,2 s, o išeiti reikia mažiau nei 1 m
     (net pusnyje tai užtrunka ~0,5 s). Uolos stovi ne ant kelių ir toliau nuo durų, todėl joks
     tikslas ar kelias neužstoja.
