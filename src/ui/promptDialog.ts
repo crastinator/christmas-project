@@ -39,6 +39,8 @@ export class PromptDialog {
     parent.append(this.root);
     window.addEventListener('keydown', (e) => {
       if (!this.shown || e.repeat) return;
+      // Alt+1, Ctrl+2…: the browser's own shortcuts (switching tabs).
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       const n = Number(/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] ?? 0);
       if (n < 1 || n > this.shown.answers.length) return;
       e.preventDefault();
