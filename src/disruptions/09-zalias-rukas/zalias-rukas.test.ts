@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DT } from '../../core/loop';
 import { Simulation } from '../../sim/simulation';
+import { CAVE } from '../../world/cave';
 import { TileFlag } from '../../world/grid';
 import { heightAt } from '../../world/height';
 import type { Point } from '../../world/types';
@@ -8,7 +9,6 @@ import { createRng } from '../../core/rng';
 import {
   CLIMB_SPEED,
   CLOUD_RADIUS,
-  CLOUD_REACH,
   CLOUD_SPEED,
   CLOUDS,
   Fog,
@@ -145,8 +145,8 @@ describe('trukdis-09', () => {
           if (Math.abs(y - c.y) < 0.01) expect(fog.catches({ x: c.x, z: c.z, y })).toBe(true);
           const alone = fog.clouds.every((o) => o === c || Math.hypot(o.x - c.x, o.z - c.z) > 4);
           if (!alone) continue;
-          expect(fog.catches({ x: c.x, z: c.z, y: c.y + CLOUD_REACH + 0.01 })).toBe(false);
-          expect(fog.catches({ x: c.x, z: c.z, y: c.y - CLOUD_REACH - 0.01 })).toBe(false);
+          expect(fog.catches({ x: c.x, z: c.z, y: c.y + CAVE.step })).toBe(false);
+          expect(fog.catches({ x: c.x, z: c.z, y: c.y - CAVE.step })).toBe(false);
           above++;
         }
       }
