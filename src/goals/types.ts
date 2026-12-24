@@ -281,6 +281,11 @@ export interface ShardSpawn extends Point {
   fromZ: number;
 }
 
+export interface GoalItem extends Interactable {
+  /** He has two hands, one thing: off while the elf carries anything, a rule's thing included. */
+  needsHands?: boolean;
+}
+
 /** What a goal kind sees; interactables registered here are only usable while it is active. */
 export interface GoalContext {
   readonly def: GoalDef;
@@ -297,9 +302,7 @@ export interface GoalContext {
   readonly events: EventBus;
   readonly player: { readonly x: number; readonly y: number; readonly z: number };
   isActive(): boolean;
-  /** Whether the elf already carries something for any goal (he has two hands, one thing). */
-  handsFull(): boolean;
-  interact(item: Interactable): void;
+  interact(item: GoalItem): void;
   progress(n: number, total: number): void;
   cheer(amount: number): void;
   solve(shard: ShardSpawn): void;

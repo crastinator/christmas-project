@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import { Simulation } from '../../sim/simulation';
+import { isMarked } from '../../sim/interact';
 import { TileFlag } from '../../world/grid';
 import { bridgesReach, heightAt } from '../../world/height';
 import { DISRUPTIONS } from '..';
@@ -121,6 +122,8 @@ describe('trukdis-16 in the game', () => {
     if (!plank) throw new Error('no plank');
     sim.advance(1);
     expect(plank.enabled()).toBe(false);
+    // The tutorial goal still shows where its planks lie.
+    expect(isMarked(plank)).toBe(true);
     press(sim);
     const lies = item(sim, 'take');
     expect(lies?.enabled()).toBe(true);
@@ -130,6 +133,8 @@ describe('trukdis-16 in the game', () => {
     press(sim);
     expect(sim.goals?.carrying()).toBe(true);
     expect(lies?.enabled()).toBe(false);
+    const others = [...sim.interactions.all()].filter((it) => it.id.includes('/plank:'));
+    expect(others.some(isMarked)).toBe(false);
   });
 
   it('at its heaviest he still crosses the ice without a crack, corner to corner too', () => {

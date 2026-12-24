@@ -68,7 +68,8 @@ export function emberGoal(ctx: GoalContext): EmberRuntime {
     },
     radius: REACH,
     verb: 'act.takeEmber',
-    enabled: () => state.ember === 'fire' && !ctx.handsFull(),
+    needsHands: true,
+    enabled: () => state.ember === 'fire',
     act: () => {
       state.ember = 'carried';
       ctx.events.emit('ember:taken', {});
@@ -150,7 +151,8 @@ function carryGoal(
       },
       radius: REACH,
       verb: 'act.pickup',
-      enabled: () => t.state === 'ground' && carried === null && !ctx.handsFull(),
+      needsHands: true,
+      enabled: () => t.state === 'ground' && carried === null,
       act: () => {
         t.state = 'carried';
         carried = k;
