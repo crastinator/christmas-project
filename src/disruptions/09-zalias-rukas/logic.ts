@@ -14,8 +14,8 @@ export const CLOUD_SPEED = 0.7;
 export const RELEASE_TIME = 6;
 /** The fog never comes this close to the start, so being sent back is always safe. */
 export const SPAWN_CLEARANCE = CLOUD_RADIUS + 2.5;
-/** Metres up or down it still catches the elf: not the ledge above it or below. */
-export const CLOUD_REACH = 1.2;
+/** Metres up or down it still catches the elf: less than the 1 m to the ledge above it or below. */
+export const CLOUD_REACH = 0.9;
 /** Metres per second it climbs or sinks where the ground under it steps. */
 export const CLIMB_SPEED = 2;
 /** Seconds to thin out once the globe is solved. */

@@ -336,7 +336,7 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   grąžinamas į pradžią (bendras branduolio `respawn`, priežastis `hazard`), HUD 2,5 s rodo „Žalias
   rūkas! Atgal į pradžią“. Nešami daiktai lieka rankose – grįžta tik kelias. Debesis turi aukštį:
   jis guli ant žemės, virš kurios slenka, ir liečia tik elfą, esantį tame pačiame olos aukšte
-  (mažiau nei 1,2 m aukščiau ar žemiau), ne ant atbrailos virš jo ar po juo; šokančio ar krentančio
+  (mažiau nei 0,9 m aukščiau ar žemiau), ne ant atbrailos virš jo ar po juo; šokančio ar krentančio
   elfo neliečia. Užbaigus gaublį rūkas išsisklaido.
 - **Kad nebūtų užstrigimo:** debesys juda, todėl niekada ilgam neuždengia tikslo ar kelio; prie
   pradžios jie neateina, o jei kada ir atklystų, pradžioje (2,5 m) elfas neliečiamas.
