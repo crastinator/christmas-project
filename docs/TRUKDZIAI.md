@@ -539,13 +539,14 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   sienų, skardžių ir kliūčių (uolų, raidžių, vartų) išlaikydami 80 % greičio ir pasisukdami į šoną;
   po 8 s sudūžta patys. Pataikęs į elfą žaisliukas sudūžta šukėmis, stumteli elfą 4 m/s ir atima
   vieną širdelę („Dzin! Žaisliukas sudužo – −1 gyvybė“); per 1 s antras smūgis širdelės neatima.
+  Pro šokantį elfą ir aukštu žemiau ar aukščiau žaisliukai praritena.
 - **Kur žaidime:** 4-asis gaublys (Grinčo ola – žarija nešama keliu aukštyn, o žaisliukai rieda
   žemyn); ten jis užėmė #4 vietą (riba 6), #4 lieka 2 ir 3 gaubliuose.
 - **Priėmimo kriterijus:** dundėti pradeda lygiai 480-ajame žingsnyje, žaisliukai pajuda 570, 585,
   …, 645-ajame; stovint elfui – 8–14 žingsnių aukščiau jo ir ≥ 3 m nuo jo; rieda tik ten, kur
   galėtų eiti elfas, ne greičiau 4,5 m/s; atsimušęs nuo sienos išlaiko 80 % greičio; po 8 s
-  sudūžta; pataikęs – sudūžta, stumia 4 m/s, širdelių lieka lygiai 2. Užbaigus gaublį naujų lavinų
-  nėra. Išjungus nelieka žingsnio kabliuko, stat'ų ir klausytojų.
+  sudūžta; pataikęs – sudūžta, stumia 4 m/s, širdelių lieka lygiai 2. Užbaigus gaublį riedantys
+  žaisliukai sudūžta, prasidėjusi lavina baigiasi, naujų nėra. Išjungus nelieka žingsnio kabliuko, stat'ų ir klausytojų.
 - **Failai:** `src/disruptions/17-lavina/`, `src/sim/simulation.ts` (širdelės), `src/ui/goalHud.ts`,
   `tests/e2e/trukdis-17.spec.ts`, `tests/e2e/trukdis-17-mobile.spec.ts`, `tests/e2e/hearts*.spec.ts`,
   `src/i18n/lt.ts`.
