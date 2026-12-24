@@ -52,6 +52,27 @@ describe('questions to the player', () => {
     expect(sim.focus?.id).toBe('asker');
   });
 
+  it('the elf stands still behind the card, even if he asked while walking', () => {
+    const sim = new Simulation({ seed: 1, rules: [] });
+    sim.advance(5, { moveX: 1, moveZ: 0 });
+    expect(sim.player.speed).toBeGreaterThan(0);
+    sim.ask(prompt(() => undefined));
+    expect(sim.player.speed).toBe(0);
+  });
+
+  it('going back to the start withdraws the question', () => {
+    const sim = new Simulation({ seed: 1, rules: [] });
+    const got: number[] = [];
+    sim.ask(prompt((i) => got.push(i)));
+    sim.respawn('manual');
+    expect(sim.prompt).toBeNull();
+    expect(sim.answer(0)).toBe(false);
+    const at = sim.clock.tick;
+    sim.advance(1);
+    expect(sim.clock.tick).toBe(at + 1);
+    expect(got).toEqual([]);
+  });
+
   it('only one question at a time', () => {
     const sim = new Simulation({ seed: 1, rules: [] });
     expect(sim.ask(prompt(() => undefined))).toBe(true);

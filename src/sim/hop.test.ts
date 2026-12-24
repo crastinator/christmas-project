@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleDef } from '../rules/rule';
 import { createFlatWorld } from '../world/flatWorld';
-import { HOP_HEIGHT, HOP_TIME, Simulation } from './simulation';
+import { TileFlag } from '../world/grid';
+import { HOP_HEIGHT, HOP_TIME, MAX_HEARTS, PLAYER_RADIUS, Simulation } from './simulation';
 
 const HOP_TICKS = Math.round(HOP_TIME * 60);
 
@@ -10,6 +11,23 @@ function flat(): Simulation {
   sim.teleport(-2, 6);
   return sim;
 }
+
+describe('Simulation.respawn', () => {
+  it('after a fall puts him beside a thing that rose on the safe spot, not into it', () => {
+    const sim = flat();
+    sim.advance(1);
+    const { x, z } = sim.lastSafe;
+    const mound = { x: x + 0.1, z, r: 0.6 };
+    sim.world.obstacles.push(mound);
+    sim.respawn('fell');
+    const at = { x: sim.player.x, z: sim.player.z };
+    expect(Math.hypot(at.x - mound.x, at.z - mound.z)).toBeGreaterThanOrEqual(
+      mound.r + PLAYER_RADIUS - 1e-6,
+    );
+    sim.advance(5);
+    expect({ x: sim.player.x, z: sim.player.z }).toEqual(at);
+  });
+});
 
 describe('Simulation.hopTo', () => {
   it('jumps over an obstacle in HOP_TIME, peaking at HOP_HEIGHT, with the controls locked', () => {
@@ -45,6 +63,48 @@ describe('Simulation.hopTo', () => {
     sim.fall = { tick: 0, fromY: 0 };
     expect(sim.hopTo(2, 6)).toBe(false);
     expect(sim.hopTo(Number.NaN, 0)).toBe(false);
+  });
+
+  it('is refused while he is pushed or held to the spot, so a hit is never jumped away', () => {
+    const sim = flat();
+    sim.knockback(4, 0);
+    expect(sim.hopTo(0, 6)).toBe(false);
+    expect(sim.player.pushX).toBe(4);
+    sim.advance(60);
+    const off = sim.stats.addModifier({
+      id: 'test:stun',
+      stat: 'player.moveSpeed',
+      phase: 'final',
+      op: 'mul',
+      value: 0,
+      source: 'test',
+    });
+    expect(sim.hopTo(0, 6)).toBe(false);
+    off();
+    expect(sim.hopTo(0, 6)).toBe(true);
+  });
+
+  it('nothing hits him in the air: no push waits for the landing, no heart is lost', () => {
+    const sim = flat();
+    sim.hopTo(0, 6);
+    sim.advance(5);
+    sim.knockback(0, 6);
+    expect(sim.hurt()).toBe(false);
+    sim.advance(HOP_TICKS + 30);
+    expect(sim.player.x).toBe(0);
+    expect(sim.player.z).toBe(6);
+    expect(sim.hearts).toBe(MAX_HEARTS);
+  });
+
+  it('does not count as standing on the fragile ice under him', () => {
+    const sim = flat();
+    const tile = sim.world.grid.worldToIndex(-2, 6);
+    sim.world.grid.setFlag(tile, TileFlag.Fragile, true);
+    // One tick short of the crack, then up and away.
+    sim.advance(47);
+    expect(sim.hopTo(0, 6)).toBe(true);
+    sim.advance(HOP_TICKS);
+    expect(sim.fragile.stage(tile)).toBeNull();
   });
 
   it('offers no action mid-air', () => {
