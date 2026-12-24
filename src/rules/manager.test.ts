@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { solveGoal, useAt } from '../debug/autoplay';
 import { MAX_HEARTS, Simulation } from '../sim/simulation';
-import type { RuleDef, ViewHost } from './rule';
+import type { PlayerView, RuleDef, ViewHost } from './rule';
 
 function rule(id: string, setup: RuleDef['setup']): RuleDef {
   return { id, kind: 'core', name: 'game.title', description: 'game.title', setup };
@@ -47,6 +48,7 @@ describe('RuleManager', () => {
       addShot: () => undo,
       onFrame: () => undo,
       lowDetail: () => false,
+      elf: () => null,
       hideTree: (index) => {
         hidden.add(index);
         return () => hidden.delete(index);
@@ -60,6 +62,77 @@ describe('RuleManager', () => {
     expect([...hidden]).toEqual([3, 5]);
     sim.rules.deactivate('hider');
     expect(hidden.size).toBe(0);
+  });
+
+  it('a thing in the hands of the elf keeps the goals’ things out of them', () => {
+    let held = true;
+    let full: (() => boolean) | undefined;
+    const r = rule('holder', (ctx) => {
+      ctx.hands.hold(() => held);
+      full = () => ctx.hands.full;
+    });
+    const sim = new Simulation({ seed: 8, rules: [r], activeRules: ['holder'] });
+    solveGoal(sim, 'lights');
+    const present = sim.interactions.get('presents/present:0');
+    expect(full?.()).toBe(true);
+    expect(present?.enabled()).toBe(false);
+    held = false;
+    expect(full?.()).toBe(false);
+    expect(present?.enabled()).toBe(true);
+    expect(useAt(sim, 'presents/present:0')).toBe(true);
+    expect(full?.()).toBe(true);
+    held = true;
+    sim.rules.deactivate('holder');
+    sim.goals?.runtime('deliver')?.dropCarried(0, 0);
+    expect(sim.handsFull).toBe(false);
+  });
+
+  it('an action that bars a place is the only one there until it is switched off', () => {
+    let barring = true;
+    const r = rule('guard', (ctx) => {
+      ctx.interact({
+        id: 'guard',
+        x: 0,
+        z: 0,
+        radius: 1.3,
+        bars: 0.45,
+        verb: 'act.talk',
+        enabled: () => barring,
+        act: () => undefined,
+      });
+    });
+    const sim = new Simulation({ seed: 1, rules: [r], activeRules: ['guard'] });
+    const door = { id: 'door', x: 0, z: 0, radius: 1.35, verb: 'act.deliver' as const };
+    sim.interactions.add({ ...door, enabled: () => true, act: () => undefined });
+    sim.interactions.add({
+      ...door,
+      id: 'lamp',
+      x: 0.6,
+      enabled: () => true,
+      act: () => undefined,
+    });
+    const at = (x: number) => sim.interactions.nearest(x, 0)?.id;
+    expect(at(-1)).toBe('guard/guard');
+    // Past the guard's own reach but within the door's: still nothing.
+    expect(at(-1.32)).toBeUndefined();
+    expect(at(0.6)).toBe('lamp');
+    barring = false;
+    expect(at(-1)).toBe('door');
+  });
+
+  it('tells rules when the elf is in the air or cannot walk', () => {
+    let elf: PlayerView | undefined;
+    const r = rule('watcher', (ctx) => {
+      elf = ctx.player;
+    });
+    const sim = new Simulation({ seed: 1, rules: [r], activeRules: ['watcher'] });
+    sim.advance(1);
+    expect([elf?.airborne, elf?.held]).toEqual([false, false]);
+    sim.stun(0.1);
+    expect([elf?.airborne, elf?.held]).toEqual([false, true]);
+    sim.advance(10);
+    sim.hopTo(sim.player.x + 1, sim.player.z);
+    expect([elf?.airborne, elf?.held]).toEqual([true, true]);
   });
 
   it('owns interactables and removable obstacles', () => {

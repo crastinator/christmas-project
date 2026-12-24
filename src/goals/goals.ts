@@ -98,6 +98,8 @@ interface GoalHost {
   readonly interactions: Interactions;
   readonly player: { readonly x: number; readonly y: number; readonly z: number };
   tick(): number;
+  /** Whether the elf carries anything, a rule's thing included. */
+  handsFull(): boolean;
 }
 
 /**
@@ -204,7 +206,7 @@ export class GoalSystem {
       events: host.events,
       player: host.player,
       isActive: () => entry.status === 'active',
-      handsFull: () => this.carrying(),
+      handsFull: () => host.handsFull(),
       interact: (item) => {
         // Delegate instead of spreading: some items expose their position through getters.
         host.interactions.add({

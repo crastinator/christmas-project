@@ -79,7 +79,7 @@ export class GameView implements ViewHost {
   /** Reduced motion: this frame the camera cuts to a rule's shot, or back from it. */
   private cut = false;
   private elevation = ISO_ELEVATION;
-  private elf: ElfRig | null = null;
+  private rig: ElfRig | null = null;
   private clip: ElfClip = 'idle';
   private readonly camTarget = new THREE.Vector3();
   /** Metres above the ground while hopping down a ledge, its speed, and the last tick looked at. */
@@ -197,13 +197,13 @@ export class GameView implements ViewHost {
     this.scene.background = globe.background;
     this.globe = globe;
     const level = this.buildLevel(sim, models);
-    this.elf = models.elf.create();
-    this.elf.actions.idle.play();
+    this.rig = models.elf.create();
+    this.rig.actions.idle.play();
     // Yaw first, then the pitch of a fall about the elf's own side axis.
-    this.elf.root.rotation.order = 'YXZ';
-    this.own(this.elf.root, this.puff.mesh);
+    this.rig.root.rotation.order = 'YXZ';
+    this.own(this.rig.root, this.puff.mesh);
     this.clip = 'idle';
-    this.goals = new GoalView(sim, models.kit, level, this.elf.root);
+    this.goals = new GoalView(sim, models.kit, level, this.rig.root);
     this.own(this.goals.root);
     if (sim.world.lakes) {
       this.lakes = new LakesView(sim, models.kit, level.flame, this.worldRoot);
@@ -279,11 +279,11 @@ export class GameView implements ViewHost {
       o.removeFromParent();
       if (o !== this.puff.mesh) disposeTree(o);
     }
-    if (this.elf) {
-      this.elf.mixer.stopAllAction();
-      this.elf.mixer.uncacheRoot(this.elf.mixer.getRoot());
+    if (this.rig) {
+      this.rig.mixer.stopAllAction();
+      this.rig.mixer.uncacheRoot(this.rig.mixer.getRoot());
       // The bone texture is per rig; disposeTree only frees geometry and materials.
-      this.elf.root.traverse((o) => {
+      this.rig.root.traverse((o) => {
         if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
       });
     }
@@ -294,7 +294,7 @@ export class GameView implements ViewHost {
       this.globe.background.dispose();
     }
     this.globe = null;
-    this.elf = null;
+    this.rig = null;
     this.sim = null;
     this.showTree = () => undefined;
     this.landing = -1;
@@ -372,6 +372,10 @@ export class GameView implements ViewHost {
 
   lowDetail(): boolean {
     return this.profile?.level === 'low';
+  }
+
+  elf(): THREE.Object3D | null {
+    return this.rig?.root ?? null;
   }
 
   hideTree(index: number): () => void {
@@ -472,10 +476,10 @@ export class GameView implements ViewHost {
     );
     this.goals?.update(frameDt);
     this.lakes?.update(frameDt);
-    if ((this.bridges || this.cave) && this.elf) {
+    if ((this.bridges || this.cave) && this.rig) {
       const cheap = this.profile?.level === 'low' || this.aspect < 0.8;
-      this.bridges?.update(frameDt, cheap, this.camera, this.elf.root);
-      this.cave?.update(frameDt, cheap, this.camera, this.elf.root);
+      this.bridges?.update(frameDt, cheap, this.camera, this.rig.root);
+      this.cave?.update(frameDt, cheap, this.camera, this.rig.root);
     }
     this.puff.update(frameDt);
     for (const fn of this.frameFns) fn(alpha);
@@ -517,7 +521,7 @@ export class GameView implements ViewHost {
     dt: number,
     alpha: number,
   ): void {
-    const elf = this.elf;
+    const elf = this.rig;
     if (!elf) return;
     let y = ground;
     if (this.landing >= 0 && this.landing < 0.55) {
@@ -606,7 +610,7 @@ export class GameView implements ViewHost {
   }
 
   private play(clip: ElfClip): void {
-    const elf = this.elf;
+    const elf = this.rig;
     if (!elf) return;
     const from = elf.actions[this.clip];
     const to = elf.actions[clip];

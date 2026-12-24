@@ -192,9 +192,10 @@ export class GoalHud {
     const focus = sim.focus;
     // A landed shard waits for the elf: the next goal opens only once it is picked up.
     const shardWaiting = goals.shards.some((s) => s.state === 'waiting');
+    const hint = shardWaiting && (focus === null || focus.passive === true);
     const key = [
       goals.collected(),
-      shardWaiting,
+      hint,
       ...goals.entries.map((e) => `${e.status}:${e.runtime.progress().n}`),
       focus?.id ?? '',
     ].join('|');
@@ -214,14 +215,14 @@ export class GoalHud {
             ? t('goal.takeShard')
             : t('goal.progress', { n: p.n, total: p.total });
     }
-    this.prompt.hidden = focus === null && !shardWaiting;
-    this.prompt.classList.toggle('hud-prompt-shard', focus === null && shardWaiting);
-    if (focus) {
+    this.prompt.hidden = focus === null && !hint;
+    this.prompt.classList.toggle('hud-prompt-shard', hint);
+    if (hint) {
+      this.prompt.textContent = `✦ ${t('hud.shardGo')}`;
+    } else if (focus) {
       const keyHint = el('kbd');
       keyHint.textContent = t('act.keyHint');
       this.prompt.replaceChildren(keyHint, document.createTextNode(` ${actionLabel(focus)}`));
-    } else if (shardWaiting) {
-      this.prompt.textContent = `✦ ${t('hud.shardGo')}`;
     }
   }
 }

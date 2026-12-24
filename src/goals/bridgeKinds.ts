@@ -74,7 +74,7 @@ export function repairGoal(ctx: GoalContext): RepairRuntime {
       },
       radius: REACH,
       verb: 'act.pickup',
-      enabled: () => carried === null && p.state === 'ground' && state.laid < total,
+      enabled: () => p.state === 'ground' && state.laid < total && !ctx.handsFull(),
       act: () => {
         p.state = 'carried';
         carried = k;

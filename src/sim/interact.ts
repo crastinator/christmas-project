@@ -13,6 +13,13 @@ export interface Interactable {
   icon?: string;
   /** Whether the view should float a navigation marker over this action. */
   marker?: boolean;
+  /**
+   * Metres around it where nothing else can be used while this is enabled: a guard stands in front
+   * of a door.
+   */
+  bars?: number;
+  /** Always at hand (putting down what he carries), so it does not take the place of a hint. */
+  passive?: boolean;
   enabled(): boolean;
   act(): void;
 }
@@ -40,11 +47,19 @@ export class Interactions {
     let bestD = Infinity;
     for (const it of this.items.values()) {
       const d = Math.hypot(it.x - x, it.z - z);
-      if (d <= it.radius && d < bestD && it.enabled() && (!inReach || inReach(it))) {
-        best = it;
-        bestD = d;
-      }
+      if (d > it.radius || d >= bestD || !it.enabled() || this.barred(it)) continue;
+      if (inReach && !inReach(it)) continue;
+      best = it;
+      bestD = d;
     }
     return best;
+  }
+
+  private barred(item: Interactable): boolean {
+    for (const by of this.items.values()) {
+      if (by.bars === undefined || by === item) continue;
+      if (Math.hypot(by.x - item.x, by.z - item.z) <= by.bars && by.enabled()) return true;
+    }
+    return false;
   }
 }

@@ -56,6 +56,7 @@ function host(world: THREE.Group): {
       addShot: () => () => undefined,
       hideTree: () => () => undefined,
       lowDetail: () => false,
+      elf: () => null,
       onFrame: (fn) => {
         frames.add(fn);
         return () => frames.delete(fn);
