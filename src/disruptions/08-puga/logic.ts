@@ -104,12 +104,37 @@ function landings(x: number, z: number, angle: number): (Point & { turn: number 
   return out;
 }
 
+/** The roads: painted ones, or in the cave, which has none, the way up and the tiles beside it. */
+function roadTiles(world: WorldData): (i: number) => boolean {
+  const { grid, cave } = world;
+  if (!cave) return (i) => grid.has(i, TileFlag.Road);
+  const way = new Set<number>();
+  for (const i of cave.path) {
+    const p = grid.pos(i);
+    const level = heightAt(world, ...centre(world, i));
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!grid.inGlobe(p.x + dx, p.z + dz)) continue;
+        const j = grid.idx(p.x + dx, p.z + dz);
+        if (Math.abs(heightAt(world, ...centre(world, j)) - level) < 0.01) way.add(j);
+      }
+    }
+  }
+  return (i) => way.has(i);
+}
+
+const centre = (world: WorldData, i: number): [number, number] => {
+  const c = moundTile(world, i);
+  return [c.x, c.z];
+};
+
 /**
  * Tiles a mound may rise on: walkable, flat and solid all around, so the elf can always land on
  * its far side; away from protected tiles (spawn, doors, goal sites). Roads first.
  */
 export function moundTiles(world: WorldData): { roads: number[]; other: number[] } {
   const { grid } = world;
+  const isRoad = roadTiles(world);
   const near = nearProtected(world);
   const later = new Set(world.laterFloor);
   const roads: number[] = [];
@@ -127,7 +152,7 @@ export function moundTiles(world: WorldData): { roads: number[]; other: number[]
     }));
     if (!sides.every((p) => standable(world, p.x, p.z, level))) continue;
     if (!freeOf(world.obstacles, c.x, c.z, MOUND_RADIUS + 0.1)) continue;
-    (grid.has(i, TileFlag.Road) ? roads : other).push(i);
+    (isRoad(i) ? roads : other).push(i);
   }
   return { roads, other };
 }
@@ -160,16 +185,25 @@ export function clearForMound(
 
 /**
  * Where a jump from `elf` over `mound` lands: straight over if that spot is free, else the closest
- * free spot turned at most MAX_TURN. Null when every spot is taken (the mound then just collapses).
+ * free spot turned at most MAX_TURN. A spot `avoid` names is only taken when there is no other.
+ * Null when every spot is taken (the mound then just collapses).
  */
-export function landingSpot(world: WorldData, mound: Mound, elf: Point): Point | null {
+export function landingSpot(
+  world: WorldData,
+  mound: Mound,
+  elf: Point,
+  avoid: (p: Point) => boolean = () => false,
+): Point | null {
   const level = heightAt(world, mound.x, mound.z);
   const angle = Math.atan2(mound.z - elf.z, mound.x - elf.x);
+  let worse: Point | null = null;
   for (const p of landings(mound.x, mound.z, angle)) {
     if (p.turn > MAX_TURN + 1e-9) continue;
     if (!standable(world, p.x, p.z, level)) continue;
     if (!freeOf(world.obstacles, p.x, p.z, PLAYER_RADIUS)) continue;
-    return { x: p.x, z: p.z };
+    const spot = { x: p.x, z: p.z };
+    if (!avoid(spot)) return spot;
+    worse ??= spot;
   }
-  return null;
+  return worse;
 }

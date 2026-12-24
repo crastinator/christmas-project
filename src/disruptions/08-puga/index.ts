@@ -78,7 +78,10 @@ const puga: RuleDef = {
         act: () => {
           const m = slots[slot]?.mound;
           if (!m) return;
-          const to = landingSpot(ctx.world, m, ctx.player);
+          // Not into a reversed sign (#4), if there is anywhere else.
+          const to = landingSpot(ctx.world, m, ctx.player, (p) =>
+            ctx.zones.any(p.x, p.z, 'reversed-sign'),
+          );
           // Boxed in on every side: the mound gives way rather than trap the elf.
           if (!to) sink(slot);
           else ctx.hop(to.x, to.z);
