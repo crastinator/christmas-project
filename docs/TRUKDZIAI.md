@@ -565,22 +565,24 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   > 18 Grinčo trukdis: Grinčo šuo. Šuo eina veikėjo pėdsakais. Užduotis: kuo ilgiau veikėjas stovi vietoje, tuo arčiau prieina šuo, todėl reikia nuolat judėti. Priėjęs šuo pagriebia veikėjo batą ir nubėga. Be bato veikėjas eina lėčiau, kol jo neatgauna.
 - **Ką reikia padaryti pažodžiui:** šuo seka elfo pėdsakais; stovint jis artėja; priėjęs pagriebia
   batą ir nubėga; be bato elfas lėtesnis, kol batą atgauna.
-- **Mūsų interpretacija:** po 20 s iš miško (10–14 plytelių nuo elfo) išbėga šuo (Blender'io
+- **Mūsų interpretacija:** po 20 s iš miško (10–12 plytelių kelio nuo elfo, jei tik yra
+  kur – bent už 9 m) išbėga šuo (Blender'io
   modelis su skeletu ir animacijomis) ir eina elfo pėdsakais – jie matyti sniege ir išnyksta, kai
   šuo juos uodžia. Pėdsakais jis eina 1,5 m/s, įsibėgėja ir stabdo sklandžiai; elfas eina 4 m/s,
   todėl einant šuo atsilieka, bet niekada ne daugiau nei 14 m (tada bėga 4,5 m/s). Stovint jis
   artėja; kai elfas stovi 2 s ir šuo jau šalia, jis pritupia (HUD „Šuo taikosi į batą – judėk!“),
   o po 3 s stovėjimo – ne anksčiau nei po 1 s pritūpimo – pagriebia kairįjį batą: batas dingsta
   nuo kojos, matyti dryžuota kojinė, sniege lieka kitokie pėdsakai. Vienas žingsnis atšaukia
-  bandymą. Šuo pašoka ir nubėga 5–7 plytelių keliu, kuriuo galėtų eiti elfas, paleidžia batą
+  bandymą. Laikas, kai elfas eiti negali (prišaldytas, vyksta scena), stovėjimu nelaikomas. Šuo
+  pašoka ir, aplenkdamas elfą, nubėga 5–7 plytelių keliu, kuriuo galėtų eiti elfas, paleidžia batą
   ant tvirto pagrindo ir atsisėda už jo. Be bato elfas eina 80 % greičiu; batui už ekrano HUD
   rodo rodyklę. Priėjus prie šuns (ir bėgančio) ar prie bato batas grįžta pats; šuo pavizgina
   uodegą, pažiūri į elfą ir 90 s žaidžia šalia: uosto sniegą, sėdi, dairosi, bet nesiveja. Tada
   vėl ima uosti pėdsakus ir dar 5 s negali pagriebti. Šuoliai ir grįžimai į pradžią pėdsakų
-  nepalieka: šuo randa kelią aplink. Užbaigus gaublį šuo nurimsta ir batas grįžta.
+  nepalieka: šuo randa kelią aplink, o jei kelio nėra – laukia, kol atsiras. Užbaigus gaublį šuo nurimsta ir batas grįžta.
 - **Kur žaidime:** 1-asis gaublys (Eglių miškas – pėdsakai sniege); ten jis užėmė #1 vietą
   (riba 3), #1 lieka 2 ir 3 gaubliuose.
-- **Priėmimo kriterijus:** šuo pasirodo lygiai 1200-ajame žingsnyje 10–14 plytelių nuo elfo,
+- **Priėmimo kriterijus:** šuo pasirodo lygiai 1200-ajame žingsnyje 10–12 plytelių nuo elfo,
   pėdsakai baigiasi ties elfu; stovint jis artėja ne greičiau 1,5 m/s, greitis kinta ne daugiau
   9 m/s²; pritupia ne mažiau 1 s prieš griebdamas ir griebia tik elfui išstovėjus 3 s; vienas
   žingsnis tai atšaukia; nuolat einančio elfo neapvagia ir neatsilieka daugiau nei 14 m; bėga ne

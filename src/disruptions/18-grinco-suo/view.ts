@@ -211,7 +211,8 @@ export function setupDogView(ctx: RuleContext, dog: Dog): void {
   const drawPrints = () => {
     let n = 0;
     for (const print of dog.tracks) {
-      const side = print.side * PRINT_SPREAD;
+      // Facing +z his left foot (-1) is on +x.
+      const side = -print.side * PRINT_SPREAD;
       const x = print.x + Math.cos(print.yaw) * side;
       const z = print.z - Math.sin(print.yaw) * side;
       turn.setFromAxisAngle(up, print.yaw);
