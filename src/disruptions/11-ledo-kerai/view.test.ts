@@ -9,7 +9,7 @@ import { FIR_SCALE, groundHeight } from '../../render/levelView';
 import type { ViewHost } from '../../rules/rule';
 import { Simulation } from '../../sim/simulation';
 import { heightAt } from '../../world/height';
-import { FREEZE_TICKS, NEEDLE_SPEED, NEEDLES } from './logic';
+import { FREEZE_TICKS, NEEDLE_SPEED, NEEDLES, REST_TICKS } from './logic';
 import rule from '.';
 
 const loaded = vi.hoisted((): { kit: KitModule.Kit | null } => ({ kit: null }));
@@ -117,6 +117,40 @@ it.each([0, 1, 2] as const)('the needles grow out of spruce %i, below its tip', 
   for (const { at } of needles) {
     expect(at.y - tree.ground).toBeLessThan((tree.top - tree.ground) * 0.75);
   }
+});
+
+it('the ice bursts off a spruce that freezes again before the next frame', async () => {
+  const { sim, stands, placed } = await enchanted(0);
+  const [tree] = stands;
+  if (!tree) throw new Error('no enchanted spruce');
+  const beside = { x: tree.x + 1.5, z: tree.z };
+  sim.teleport(beside.x, beside.z);
+  sim.advance(FREEZE_TICKS + 1);
+  sim.teleport(sim.world.spawn.x, sim.world.spawn.z);
+  sim.advance(REST_TICKS - 1);
+  const chips = () => placed('Ice_Spell_Chips').filter((c) => c.tree === tree).length;
+  // The chips of the volley are long gone.
+  chips();
+  sim.teleport(beside.x, beside.z);
+  // A slow frame: the ice comes off on one tick and the elf wakes the spruce on the next.
+  sim.advance(2);
+  chips();
+  sim.advance(3);
+  expect(chips()).toBeGreaterThan(25);
+});
+
+it('stands still while another rule has the stage', async () => {
+  const { sim, stands, placed } = await enchanted(0);
+  const [tree] = stands;
+  if (!tree) throw new Error('no enchanted spruce');
+  sim.teleport(tree.x + 1.5, tree.z);
+  sim.advance(FREEZE_TICKS - 4);
+  const needles = () => placed('Ice_Spell_Ice_Needle').map(({ at }) => at.toArray());
+  expect(sim.takeStage('trukdis-15', 'watch')).toBe(true);
+  const stood = needles();
+  expect(stood.length).toBeGreaterThan(0);
+  sim.advance(7);
+  expect(needles()).toEqual(stood);
 });
 
 it('needles leave from where they waited, on a slope too', async () => {

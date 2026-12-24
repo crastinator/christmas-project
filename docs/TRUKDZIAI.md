@@ -374,10 +374,12 @@ Lentelėje užduotys sutrumpintos, skyriuose po ja – originalai. Pavadinimai �
   zona) eglė lygiai 0,6 s dreba, nuo apačios iki viršūnės pati virsta ledu, o iš šakų išauga
   adatos (viena seka elfą) – tai įspėjimas. Tada ji paleidžia 8 adatų
   žiedą: viena skrenda tiesiai į elfą ten, kur jis tuo metu stovi, kitos – į visas puses, 7 m/s, iki
-  4,5 m (adata tirpsta atsitrenkusi į kliūtį ar gaublio kraštą). Pataikiusi adata 1 s prišaldo
+  4,5 m (adata tirpsta atsitrenkusi į kliūtį, šlaitą ar gaublio kraštą). Viena eglė per kartą
+  pataiko daugiausia viena adata; ji 1 s prišaldo
   elfą ir atstumia jį 4 m/s adatos kryptimi, ledo kristalai sukausto jam
   kojas, HUD – „Ai! Ledo adata“. Nepataikiusios įsminga į sniegą. Užšalusi eglė 8 s ilsisi, paskui
-  ledas subyra šukėmis ir ją vėl galima pažadinti. Baigus gaublį kerai išsisklaido.
+  ledas subyra šukėmis ir ją vėl galima pažadinti. Grįžus į pradžią adatos ištirpsta, o šalanti
+  eglė atšyla. Baigus gaublį kerai išsisklaido.
 - **Vaizdas ir garsas:** trijų miško eglių ledo atitikmenys, adata, šukė ir kristalai – `Ice_*`
   modeliai `art/blender/kit.py`; tikroji eglė paslepiama `ctx.view.hideTree`. Žemos kokybės
   grafikoje lieka ledas ir adatos, mažiau šukių, be pėdsakų ir žybčiojimo.

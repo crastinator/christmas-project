@@ -23,7 +23,15 @@ function run(seed = 12345, globeIndex = 1): Simulation {
   return new Simulation({ seed, globeIndex, rules: [rule], activeRules: [ID] });
 }
 
-const tree = (x = 0, z = 0): SpellTree => ({ x, z, index: 0, state: 'idle', left: 0, volleys: 0 });
+const tree = (x = 0, z = 0): SpellTree => ({
+  x,
+  z,
+  index: 0,
+  state: 'idle',
+  left: 0,
+  volleys: 0,
+  thaws: 0,
+});
 
 describe('trukdis-11 logic', () => {
   it('a passing elf wakes a tree: it freezes for FREEZE_TICKS, then fires NEEDLES, one at him', () => {
@@ -64,6 +72,41 @@ describe('trukdis-11 logic', () => {
       if (dodge.step(moving, [])) missed = false;
     }
     expect(missed).toBe(true);
+  });
+
+  it('a volley hits once, though the elf stands where its needles are close together', () => {
+    const spell = new IceSpell([tree()]);
+    const elf: Point = { x: 0.45, z: 0 };
+    let hits = 0;
+    let pushed: { vx: number; vz: number } | null = null;
+    for (let i = 0; i <= FREEZE_TICKS + 60; i++) {
+      const hit = spell.step(elf, []);
+      if (!hit) continue;
+      hits++;
+      pushed ??= hit;
+    }
+    expect(hits).toBe(1);
+    // By the one aimed at him, not by a neighbour that came as close.
+    expect(pushed?.vx).toBeGreaterThan(3.99);
+  });
+
+  it('passes under an elf in the air', () => {
+    const spell = new IceSpell([tree()]);
+    for (let i = 0; i <= FREEZE_TICKS + 60; i++) {
+      expect(spell.step({ x: 2, z: 0, airborne: true }, [])).toBeNull();
+    }
+  });
+
+  it('needles stop where the walkable ground ends, but do come out of the forest', () => {
+    // The tree stands off the floor, which runs from x = 0.5 to 2.
+    const spell = new IceSpell([tree()], Infinity, (x) => x >= 0.5 && x <= 2);
+    const away: Point = { x: 2, z: 0 };
+    for (let i = 0; i <= FREEZE_TICKS; i++) spell.step(away, []);
+    const aimed = spell.needles.find((n) => n.dx > 0.999);
+    if (!aimed) throw new Error('no needle');
+    for (let i = 0; i < 60 && spell.needles.includes(aimed); i++) spell.step({ x: 50, z: 50 }, []);
+    expect(aimed.x).toBeGreaterThan(2);
+    expect(aimed.x).toBeLessThan(2 + (2 * NEEDLE_SPEED) / 60);
   });
 
   it('needles fly NEEDLE_SPEED, melt after NEEDLE_RANGE or on an obstacle', () => {
@@ -188,6 +231,30 @@ describe('trukdis-11 in the game', () => {
     sim.events.emit('globe:complete', {});
     sim.advance(5);
     expect(log).toEqual(['ice:thaw']);
+  });
+
+  it('back at the start he can walk at once, and nothing is left flying or freezing', () => {
+    const sim = run();
+    const zone = sim.zones.all(SPELL_TAG)[0];
+    if (zone?.shape.kind !== 'circle') throw new Error('no enchanted tree');
+    const t = zone.shape;
+    const d = Math.hypot(t.x, t.z) || 1;
+    const speed = () => sim.stats.get('player.moveSpeed', 1);
+    const log: string[] = [];
+    for (const key of ['ice:thaw', 'ice:volley'] as const) {
+      sim.events.on(key, () => log.push(key));
+    }
+    sim.teleport(t.x - (t.x / d) * 1.5, t.z - (t.z / d) * 1.5);
+    sim.advance(FREEZE_TICKS - 5);
+    sim.respawn('hazard');
+    sim.advance(FREEZE_TICKS);
+    expect(log).toEqual(['ice:thaw']);
+    sim.teleport(t.x - (t.x / d) * 1.5, t.z - (t.z / d) * 1.5);
+    for (let i = 0; i < FREEZE_TICKS + 30 && speed() > 0; i++) sim.advance(1);
+    expect(speed()).toBe(0);
+    sim.respawn('hazard');
+    sim.advance(1);
+    expect(speed()).toBeGreaterThan(0);
   });
 
   it('lifts the spell when the globe is done: trees calm down and never wake', () => {

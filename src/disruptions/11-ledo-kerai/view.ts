@@ -164,12 +164,19 @@ function buildSpellView(
   /** The height where a tree's needle waits at (x, z): among its boughs, and out of the hillside. */
   const loadedAt = (at: { height: number; ground: number }, x: number, z: number): number =>
     Math.max(at.ground + Math.min(NEEDLE_Y, LOADED_UP * at.height), floorAt(x, z) + 0.1);
-  const seen = spell.trees.map((tr) => ({ iced: false, volleys: tr.volleys, firedAt: -Infinity }));
+  const seen = spell.trees.map((tr) => ({
+    thaws: tr.thaws,
+    volleys: tr.volleys,
+    firedAt: -Infinity,
+  }));
   let flights = new Map<number, Flight>();
   let stuck: { at: Flight; start: number }[] = [];
   /** The elf at the last two ticks, to draw his ice where he is drawn. */
   const elf = { x: ctx.player.x, z: ctx.player.z, prevX: ctx.player.x, prevZ: ctx.player.z };
+  /** The rule's own steps: they stop while another rule has the stage, the clock does not. */
+  let steps = 0;
   ctx.onTick(() => {
+    steps++;
     elf.prevX = elf.x;
     elf.prevZ = elf.z;
     elf.x = ctx.player.x;
@@ -192,8 +199,11 @@ function buildSpellView(
     );
   };
 
-  view.onFrame((alpha) => {
-    const now = (ctx.clock.tick + alpha) * DT;
+  view.onFrame((frame) => {
+    const now = (ctx.clock.tick + frame) * DT;
+    // Waiting for another rule, everything of the spell holds still at its last step.
+    const alpha = view.waiting() ? 1 : frame;
+    const own = (steps + alpha) * DT;
     const few = view.lowDetail();
     for (const f of [...green, ...iced]) f.begin();
     needles.count = 0;
@@ -209,8 +219,8 @@ function buildSpellView(
       const freeze =
         tr.state === 'freezing' ? Math.min(1, 1 - (tr.left - alpha) / FREEZE_TICKS) : 0;
       const frozen = tr.state === 'frozen';
-      const isIced = frozen || tr.state === 'freezing';
-      if (was.iced && !isIced) {
+      if (tr.thaws !== was.thaws) {
+        was.thaws = tr.thaws;
         chips.burst({
           x: tr.x,
           y: at.ground,
@@ -221,7 +231,6 @@ function buildSpellView(
           start: now,
         });
       }
-      was.iced = isIced;
       if (tr.volleys !== was.volleys) {
         was.volleys = tr.volleys;
         was.firedAt = now;
@@ -247,7 +256,7 @@ function buildSpellView(
       const since = now - was.firedAt;
       const kick = since < 0.6 ? Math.exp(-since * 7) * Math.cos(since * 24) : 0;
       q.setFromEuler(
-        e.set(Math.sin(now * 63 + i) * shiver, 0, Math.cos(now * 51 + i * 2) * shiver),
+        e.set(Math.sin(own * 63 + i) * shiver, 0, Math.cos(own * 51 + i * 2) * shiver),
       );
       bend.compose(p.set(0, 0, 0), q, s.set(1 + 0.12 * kick, 1 - 0.16 * kick, 1 + 0.12 * kick));
       m.multiplyMatrices(at.matrix, bend);
@@ -269,7 +278,7 @@ function buildSpellView(
             yaw: -a,
             flown: 0,
           };
-          f.y = loadedAt(at, f.x, f.z) + Math.sin(now * 70 + k) * 0.015;
+          f.y = loadedAt(at, f.x, f.z) + Math.sin(own * 70 + k) * 0.015;
           putNeedle(f, 0, 0, load);
         }
       }
@@ -309,7 +318,7 @@ function buildSpellView(
       const y = THREE.MathUtils.lerp(start, chest, smoothstep(LOADED_AT, LOADED_AT + RISE, flown));
       f.y = THREE.MathUtils.lerp(y, floor + 0.16, dip);
       flying.set(n.id, f);
-      putNeedle(f, -0.8 * dip, now * 14 + n.id, 1);
+      putNeedle(f, -0.8 * dip, own * 14 + n.id, 1);
       const length = Math.min(TRAIL, flown - LOADED_AT) * (1 - dip);
       if (!few && length > 0.05) {
         q.setFromEuler(e.set(0, f.yaw, 0));
@@ -341,7 +350,7 @@ function buildSpellView(
       const age = (STUN_TICKS - held + alpha) * DT;
       const left = (held - alpha) * DT;
       const size = smoothstep(0, 0.12, age);
-      const rattle = left < 0.25 ? Math.sin(now * 80) * 0.02 : 0;
+      const rattle = left < 0.25 ? Math.sin(own * 80) * 0.02 : 0;
       grip.count = 1;
       grip.setMatrixAt(
         0,
