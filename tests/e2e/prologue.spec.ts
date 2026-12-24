@@ -64,12 +64,34 @@ test('„Praleisti“ skips into the globe, and after that „Žaisti“ goes st
   expect(errors).toEqual([]);
 });
 
-test('Esc skips the prologue', async ({ page }) => {
+test('Esc skips the prologue, but not the fly-in after it', async ({ page }) => {
   await openRoom(page);
   await page.getByRole('button', { name: 'Žaisti' }).click();
   expect(await state(page)).toBe('Prologue');
-  await page.keyboard.press('Escape');
+  // Read in the same task as the press: a frame later a skipped flight would already be over.
+  const after = await page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    return { state: window.__game?.state, fly: window.__game?.flyProgress };
+  });
+  expect(after).toEqual({ state: 'TransitionIn', fly: 0 });
   await page.waitForFunction(() => window.__game?.state === 'Playing');
+});
+
+test('the Enter held from „Žaisti“ does not skip the prologue, a new one does', async ({
+  page,
+}) => {
+  await openRoom(page);
+  await page.getByRole('button', { name: 'Žaisti' }).focus();
+  await page.keyboard.down('Enter');
+  expect(await state(page)).toBe('Prologue');
+  await expect(page.getByRole('button', { name: 'Praleisti sceną' })).toBeFocused();
+  // Pressed again without a release: the browser marks it as a repeat.
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  expect(await state(page)).toBe('Prologue');
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  expect(await state(page)).not.toBe('Prologue');
 });
 
 test('a game with progress from before the prologue is not held up by it', async ({ page }) => {
