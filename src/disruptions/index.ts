@@ -8,6 +8,7 @@ import puga from './08-puga';
 import zaliasRukas from './09-zalias-rukas';
 import ledoKerai from './11-ledo-kerai';
 import sniegoSeniai from './12-sniego-seniai';
+import piktiPingvinai from './13-pikti-pingvinai';
 import grincoJuokas from './14-grinco-juokas';
 import uzburtosEgles from './15-uzburtos-egles';
 import sugadintosDovanos from './16-sugadintos-dovanos';
@@ -25,6 +26,7 @@ export const DISRUPTIONS: readonly RuleDef[] = [
   zaliasRukas,
   ledoKerai,
   sniegoSeniai,
+  piktiPingvinai,
   grincoJuokas,
   uzburtosEgles,
   sugadintosDovanos,

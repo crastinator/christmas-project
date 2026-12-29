@@ -6,15 +6,20 @@ import { DISRUPTIONS } from '.';
 
 /** The curses of globe 1 also run in the lakes (docs/ISTORIJA.md, Užšalę ežerai). */
 describe('curses in the frozen lakes', () => {
-  it('#1, #4, the blizzard (#8) and the snowman guards (#12) are active in globe 2; the icicles (#2) wait for the cave', () => {
+  it('#1, the blizzard (#8), the snowman guards (#12) and the penguins (#13) are active in globe 2; the icicles (#2) wait for the cave', () => {
     const sim = new Simulation({ seed: 5, globeIndex: 2, rules: DISRUPTIONS });
     expect(sim.world.theme).toBe('lakes');
-    expect(sim.rules.activeIds()).toEqual(['trukdis-01', 'trukdis-04', 'trukdis-08', 'trukdis-12']);
+    expect(sim.rules.activeIds()).toEqual(['trukdis-01', 'trukdis-08', 'trukdis-12', 'trukdis-13']);
   });
 
   it('drifts (#1) and signs (#4) are laid out on the lakes for many seeds', () => {
     for (let seed = 0; seed < 60; seed++) {
-      const sim = new Simulation({ seed, globeIndex: 2, rules: DISRUPTIONS });
+      const sim = new Simulation({
+        seed,
+        globeIndex: 2,
+        rules: DISRUPTIONS,
+        activeRules: ['trukdis-01', 'trukdis-04'],
+      });
       expect(sim.zones.all('drift').length, `seed ${seed}`).toBeGreaterThanOrEqual(4);
       const signs = sim.zones.all('reversed-sign');
       expect(signs.length, `seed ${seed}`).toBe(3);

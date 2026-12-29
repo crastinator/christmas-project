@@ -188,6 +188,31 @@ describe('models have no z-fighting', () => {
   });
 });
 
+describe('penguin.glb', () => {
+  const looks = ['Leader', 'Middle', 'Chick'];
+
+  // Three bodies on one skeleton: the game draws one per penguin, so each is checked as worn.
+  it.each(looks)('%s has no z-fighting in the bind pose', async (look) => {
+    const set = new FaceSet();
+    const names: string[] = [];
+    for (const node of await topNodes('penguin.glb')) {
+      const parts = node.listChildren().some((c) => looks.includes(c.getName()))
+        ? node.listChildren().filter((c) => !looks.includes(c.getName()) || c.getName() === look)
+        : [node];
+      for (const part of parts) {
+        names.push(part.getName());
+        addNode(set, part, new THREE.Matrix4(), () => false);
+      }
+    }
+    expect(names).toEqual(expect.arrayContaining([look, 'Gift', 'Sign']));
+    expect(names.filter((n) => looks.includes(n))).toEqual([look]);
+    expect(set.faces.length).toBeGreaterThan(1500);
+    expect(
+      describeFights(findZFighting(set, { gap: GAP, minArea: MIN_AREA, onGround: true })),
+    ).toEqual([]);
+  });
+});
+
 it('elf.glb: the sock ends at least 1 cm below the top of the boot (regression: white rim)', async () => {
   const set = new FaceSet();
   // Quantized vertices of a skinned mesh are not in metres: the bind matrices scale them back.

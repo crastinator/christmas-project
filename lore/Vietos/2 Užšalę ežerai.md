@@ -16,7 +16,7 @@ Kiekviena sėkla – kitoks išdėstymas, bet tos pačios vietos:
 - **Didysis ežeras** viduryje: ant jo – Kelrodės žvaigždės raštas ir vėjo nešamas laiškas.
 - **Du ežerėliai** šonuose, vienas prie pradžios: juose įšalę trys ledo luitai su dovanomis.
 - **Pastogė su laužu** ant kranto – čia elfas pradeda ir čia grįžta („Grįžti prie laužo“).
-- Takai aplink ledą (ant jų Grinčas kloja pusnis ir apsuka ženklus), uolos, nendrės, įšalusi
+- Takai aplink ledą (ant jų Grinčas kloja pusnis), uolos, nendrės, įšalusi
   valtis. Aplink, link stiklo, – kalvos su eglėmis, ant jų elfas nelipa.
 
 ## Šukės (užduotys)
@@ -36,6 +36,14 @@ Per vieną purtymą įvyksta tik vienas iš tuo metu galimų įvykių:
 - Jei pradėtas, bet nebaigtas žvaigždės raštas jau turi bent vieną liniją, paskutinė gali ištirpti.
 - Jei laiško užduotis aktyvi, o laiškas dar nesugautas, vėjas gali jį nupūsti į kitą ežero galą.
 - Elfas gali nusiristi; ant ledo jis nuslysta toliau.
+
+## Pikti pingvinai (13-asis trukdis, 12-26)
+
+Po sniegu miegojo trys pingvinai, kuriuos Kalėdų Senelis per Kalėdas pamiršo – kaip kadaise pamiršo
+vieną žalią vaiką. Grinčo purtymas juos pažadina, ir jie puola pirmą sutiktą Senelio elfą. Vadas nešasi
+lentelę **„O MES?“**. Gavę dovaną jie nebepyksta: lentelėje atsiranda širdelė, ir visi trys lieka
+čiuožinėti aplink Šiaudinuką. Tai mažas viso finalo atspindys: pikti jie ne iš blogumo, o todėl, kad
+niekas jų neprisiminė.
 
 ## Plonas ledas
 

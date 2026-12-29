@@ -134,12 +134,12 @@ Grinčo sale. Pirmą kartą įveikus olą, rodomas finalas (12-22, `src/cutscene
 „Žaisti“ veda į pirmą neįveiktą,
 įveiktus galima žaisti iš naujo. Prakeiksmai gaubliuose (riba 3 / 4 / 5 / 6):
 
-| Gaublys         | Prakeiksmai                                                                |
-| --------------- | -------------------------------------------------------------------------- |
-| 1 Eglių miškas  | #11 Ledo kerai, #15 Užburtos eglės, #18 Grinčo šuo                         |
-| 2 Užšalę ežerai | #1 Klampios pusnys, #4 Apversti ženklai, #8 Pūga, #12 Sniego seniai sargai |
-| 3 Ledo tiltai   | #1, #3 Anglių lietus, #4, #5 Trys rakto dalys, #16 Sugadintos dovanos      |
-| 4 Grinčo ola    | #2 Varvekliai, #5, #8, #9 Žalias rūkas, #14 Grinčo juokas, #17 Lavina      |
+| Gaublys         | Prakeiksmai                                                                            |
+| --------------- | -------------------------------------------------------------------------------------- |
+| 1 Eglių miškas  | #11 Ledo kerai, #15 Užburtos eglės, #18 Grinčo šuo                                     |
+| 2 Užšalę ežerai | #1 Klampios pusnys, #8 Pūga, #12 Sniego seniai sargai, #13 Pikti pingvinai             |
+| 3 Ledo tiltai   | #1, #3 Anglių lietus, #4 Apversti ženklai, #5 Trys rakto dalys, #16 Sugadintos dovanos |
+| 4 Grinčo ola    | #2 Varvekliai, #5, #8, #9 Žalias rūkas, #14 Grinčo juokas, #17 Lavina                  |
 
 Katalogo „Išbandyti“ paleidžia 1-ąjį gaublį tik su tuo prakeiksmu;
 `?debug=1&globe=3&curse=trukdis-NN` leidžia pasirinkti tiltus ir vieną prakeiksmą. Bandomasis
@@ -862,7 +862,8 @@ neprasideda ir veikia tik jos veiksmai. Fiksuotą kadrą duoda `ctx.view.addShot
 tikslų daiktų paimti negalima; `full` – ar rankose jau kas nors yra. **Smūgiai ore** negalioja:
 `ctx.knockback`, `ctx.hurt` ir `ctx.hop` krentant ar šokant nieko nedaro. `ctx.interact` papildomai
 priima `bars` (metrai aplink veiksmą, kur kol jis galioja kiti veiksmai nepasiekiami – sargas prieš
-duris) ir `passive` (visada po ranka esantis veiksmas, neužstojantis užuominos apie šukę).
+duris), `passive` (visada po ranka esantis veiksmas, neužstojantis užuominos apie šukę) ir `yields` (užleidžia vietą
+bet kuriam kitam pasiekiamam veiksmui).
 
 Viskas, kas registruojama per `RuleContext`, sekama taisyklės `Disposer`, todėl **išvalymas
 automatinis**: taisyklę galima įjungti / išjungti gyvai iš derinimo skydelio ir ji neturi palikti

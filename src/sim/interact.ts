@@ -22,6 +22,8 @@ export interface Interactable {
   bars?: number;
   /** Always at hand (putting down what he carries), so it does not take the place of a hint. */
   passive?: boolean;
+  /** Gives way to any other action in reach: it comes to the elf, he did not walk up to it. */
+  yields?: boolean;
   enabled(): boolean;
   act(): void;
 }
@@ -48,13 +50,18 @@ export class Interactions {
     return this.items.get(id);
   }
 
-  /** The nearest enabled interactable in reach; ties go to the one added first. */
+  /**
+   * The nearest enabled interactable in reach, one that yields only when there is no other; ties go
+   * to the one added first.
+   */
   nearest(x: number, z: number, inReach?: (item: Interactable) => boolean): Interactable | null {
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const it of this.items.values()) {
       const d = Math.hypot(it.x - x, it.z - z);
-      if (d > it.radius || d >= bestD || !it.enabled() || this.barred(it)) continue;
+      if (d > it.radius) continue;
+      const wins = !!it.yields === !!best?.yields ? d < bestD : !best || !it.yields;
+      if (!wins || !it.enabled() || this.barred(it)) continue;
       if (inReach && !inReach(it)) continue;
       best = it;
       bestD = d;

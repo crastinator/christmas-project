@@ -76,6 +76,9 @@ Finale žvaigždė vėl įsižiebia, o laikrodis išmuša Kūčių vidurnaktį.
 - **Grinčas (K14).** Didžiąją žaidimo dalį nerodomas visas: šešėlis už lango, didžiulė žalia ranka,
   akys tamsoje, ilgi žali pėdsakai su nagais pajuodusiame sniege (iš oficialios istorijos). Visas
   pasirodo tik finale – mūsų pačių low-poly dizainas, nekopijuojant filmų ar knygos Grinčo.
+- **Pingvinai (#13, 2026-12-26).** Trys Kalėdų Senelio pamiršti pingvinai Užšalusiuose ežeruose:
+  vadas su lentele „O MES?“, vidurinis su Senelio kepure ir jauniklis. Pikti, kol negauna dovanos,
+  paskui – draugai. Atkartoja pagrindinę mintį (pamirštas tampa piktas), bet naujos istorijos nekuria.
 - **Grinčo balsas (K15).** Purtant: gaublio viduje dangus patamsėja, per stiklą matosi didžiuliai
   žali pirštai, gaublys sukrečiamas. Tada prakeiksmo kortelė su Grinčo fraze, pasirašyta „– G.“,
   tokiu pat sarkastišku tonu kaip organizatorių Discord žinutėse („Man tas pats. 💚“).

@@ -95,6 +95,7 @@ export const lt = {
   'act.touch': 'Paliesti',
   'act.breakSpell': 'Nuimti kerus',
   'act.putDown': 'Padėti',
+  'act.gift': 'Dovanoti',
   'act.takeEmber': 'Paimti žariją',
   'act.set': 'Padėti ant stalo',
   'act.hang': 'Pakabinti',
@@ -343,6 +344,18 @@ export const lt = {
   'rules.trukdis12.q10c': 'Eglutės',
   'hud.guardRight': 'Teisingai! Sargas pasitraukė',
   'hud.guardWrong': 'Neteisingai! Atgal į pradžią',
+  'rules.trukdis13.name': 'Pikti pingvinai',
+  'rules.trukdis13.description':
+    'Kalėdų Senelis pamiršo pingvinus. Surinkus 10 džiaugsmo taškų jie išlenda iš sniego: iš arti kerta snapu (−1 gyvybė), ant ledo šauna ant pilvo ir parverčia. Puola, kol prie jų paspaudi „Dovanoti“ ir atiduodi ketvirtadalį taškų.',
+  'rules.trukdis13.task':
+    '13 Grinčo trukdis: Pikti pingvinai. Kalėdų Senelis per Kalėdas pamiršo pingvinus. Užduotis: pingvinai puola veikėją, kol šis neatiduoda jiems dovanos - dalies surinktų taškų.',
+  'hud.cheerPoints': 'Džiaugsmo taškai: {n}',
+  'hud.penguins': 'Pikti pingvinai! Dovanok {n} iš {total} taškų',
+  'hud.penguinReady': 'Pingvinas taikosi – šok į šalį!',
+  'hud.penguinPeck': 'Kapt! Pingvinas kirto – −1 gyvybė',
+  'hud.penguinSlide': 'Bumpt! Pingvinas parvertė elfą',
+  'hud.penguinGift': 'Pingvinai nebepyksta! Džiaugsmo taškai: {from} → {to}',
+  'sign.penguins': 'O MES?',
   'rules.trukdis14.name': 'Grinčo juokas',
   'rules.trukdis14.description':
     'Grinčas kvatoja iš savo olos, o iš dangaus krenta didžiulės raidės „CHA CHA CHA“. Žiūrėk į šešėlius ir pasitrauk – raidės 10 s užstoja kelią, o užkritusi ant elfo jį pargriauna.',
