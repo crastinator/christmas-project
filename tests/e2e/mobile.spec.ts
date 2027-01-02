@@ -83,12 +83,23 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   await page.waitForFunction(() => window.__game?.roomReady === true);
 
   await expectMenuToFit(page);
-  await expect(page.locator('.menu-card').getByText('Vilk pirštu bet kur')).toBeVisible();
+  const settings = page.getByRole('button', { name: 'Nustatymai' });
+  await settings.tap();
+  await expect(page.locator('.room-options').getByText('Vilk pirštu bet kur')).toBeVisible();
+  await settings.tap();
   await expect(page.locator('.touch-controls')).toBeHidden();
 
   await page.getByRole('button', { name: 'Žaisti' }).tap();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
   await expect(page.locator('.touch-controls')).toBeVisible();
+
+  const goals = page.getByRole('button', { name: 'Užduotys' });
+  const hint = page.locator('.hud-goals li[data-status="active"] p').first();
+  await expect(hint).toBeHidden();
+  await goals.tap();
+  await expect(hint).toBeVisible();
+  await goals.tap();
+  await expect(hint).toBeHidden();
 
   const first = await swipeRight(page);
 
@@ -117,12 +128,12 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
   await rotateLeft.press('Space');
   await expect.poll(azimuth).toBeCloseTo(isoAzimuth(-1), 1);
 
-  // The curse box opens on a tap outside the title and closes from the keyboard.
+  // The stamps open the curse sheet on tap and close it from the keyboard.
   const title = page.getByRole('button', { name: 'Grinčo prakeiksmai' });
-  const desc = page.locator('.hud-curses li span').first();
+  const desc = page.locator('.hud-curses li > span').first();
   await expect(title).toHaveAttribute('aria-expanded', 'false');
   await expect(desc).toBeHidden();
-  await page.locator('.hud-curses li strong').first().tap();
+  await page.locator('.hud-sigil').first().tap();
   await expect(title).toHaveAttribute('aria-expanded', 'true');
   await expect(desc).toBeVisible();
   await title.press('Space');
@@ -131,6 +142,33 @@ test('phone: the menu fits, touch controls appear in play and the stick walks th
 
   expect(errors).toEqual([]);
 });
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 915, height: 412 },
+]) {
+  test(`story and catalog scroll inside the envelope at ${viewport.width}×${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./?seed=12345&debug=1');
+    for (const name of ['Istorija', 'Grinčo trukdžiai']) {
+      await page.getByRole('button', { name }).tap();
+      const panel = page.getByRole('dialog', { name });
+      const body = panel.locator('.letter-body');
+      if (name === 'Istorija') await expect(body.locator('.story-stamp')).toHaveCount(5);
+      else await expect(body.getByRole('heading').first()).toBeInViewport();
+      await body.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect(body.locator('li').last()).toBeInViewport();
+      const close = panel.getByRole('button', { name: 'Uždaryti' });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await close.tap();
+      await expect(panel).toBeHidden();
+    }
+  });
+}
 
 test('phone in landscape: the whole menu fits without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 915, height: 412 });
@@ -148,9 +186,12 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('./?seed=12345&debug=1');
     await expectMenuToFit(page);
+    const settings = page.getByRole('button', { name: 'Nustatymai' });
+    await settings.tap();
     const volume = page.getByRole('slider', { name: 'Garsas' });
     expect((await volume.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(volume).toBeInViewport({ ratio: 1 });
+    await settings.tap();
     await page.waitForFunction(() => window.__game?.roomReady === true);
     const clock = await page.evaluate(() => window.__game?.toyScreenPos('clock'));
     if (!clock) throw new Error('Missing clock target');
@@ -160,7 +201,9 @@ for (const viewport of [
   });
 }
 
-test('phone: the first slider drag unlocks the room mix', async ({ page }) => {
+test('phone: a slider drag changes the volume without restarting the room mix', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const proto = AudioBufferSourceNode.prototype;
     // eslint-disable-next-line @typescript-eslint/unbound-method -- forward the source as this.
@@ -179,6 +222,7 @@ test('phone: the first slider drag unlocks the room mix', async ({ page }) => {
     });
   });
   await page.goto('./?seed=12345&debug=1');
+  await page.getByRole('button', { name: 'Nustatymai' }).tap();
   const volume = page.getByRole('slider', { name: 'Garsas' });
   const box = await volume.boundingBox();
   if (!box) throw new Error('Missing volume slider');

@@ -1003,9 +1003,13 @@ HTML/CSS sluoksnis virš drobės, be karkaso. Visas tekstas per `t()`.
 - Meniu: Žaisti, Tęsti (jei yra išsaugojimas), Grinčo trukdžiai (katalogas), Nustatymai, Apie
   (autoriai, išteklių licencijos iš `ASSETS.md`). Įgyvendinta (12-02): kortelė
   dešinėje virš 3D kambario (`src/ui/menu.ts`) su „Žaisti“, „Grinčo trukdžiai“ ir „Apie“;
-  kambario objektai paspaudžiami (gaublys, žemėlapis, židinys). Tęsti ir Nustatymai – vėliau.
+  kambario objektai paspaudžiami (gaublys, žemėlapis, židinys). Nuo 12-29 visa sąsaja – „Šiaurės
+  paštas“: meniu, skydeliai ir pauzė yra vokai (`src/ui/letter.css`), nustatymai atsidaro mygtuku
+  viršuje kairėje, piktogramos – `src/ui/icons.ts`.
 - HUD: tikslai, Grinčo matuoklis, aktyvių prakeiksmų sąrašas (padaryta), indikatorių eilė
-  (padaryta, pvz. pusnis), pranešimai, sąveikos užuominos, **Grinčo frazių burbulas**.
+  (padaryta, pvz. pusnis), pranešimai, sąveikos užuominos, **Grinčo frazių burbulas**. Prakeiksmai
+  rodomi pašto ženklais, aprašai atsidaro su Tab ar bakstelėjus; visa užduoties užuomina – paspaudus
+  žibintą jos lapelyje (`src/ui/hud.css`).
 - Pauzė: Tęsti, Grįžti prie eglės, Nustatymai, sėkla, Į meniu. Įgyvendinta (12-03, `src/ui/pauseMenu.ts`):
   Esc arba ⏸ mygtukas (ir telefone), Tęsti, Grįžti prie eglės (`sim.respawn('manual')`), sėkla;
   paslėpus kortelę žaidimas sustoja pats. Nustatymai ir Į meniu – vėliau.

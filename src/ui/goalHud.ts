@@ -1,13 +1,16 @@
 import { t, type StringKey } from '../i18n';
+import type { RuleDef } from '../rules/rule';
 import { MAX_HEARTS, type Simulation } from '../sim/simulation';
 import type { Interactable } from '../sim/interact';
 import { el } from './dom';
+import { curseIcon, icon } from './icons';
 
 /** Seconds a toast stays on screen. */
 const TOAST_TIME = 3.2;
+let nextGoalListId = 1;
 
 /**
- * Shard counter, goal list, interact prompt and short messages (PLAN §3.18). Reads the
+ * Shard counter, goal scraps, interact prompt and short messages (PLAN §3.18). Reads the
  * simulation every frame; never changes it.
  */
 export class GoalHud {
@@ -15,6 +18,8 @@ export class GoalHud {
   private readonly shards = el('div', 'hud-shards');
   private readonly hearts = el('div', 'hud-hearts');
   private shownHearts = -1;
+  private readonly quest = el('div', 'hud-quest');
+  private readonly goalsToggle = document.createElement('button');
   private readonly list = el('ol', 'hud-goals');
   private readonly prompt = el('div', 'hud-prompt');
   private readonly toasts = el('div', 'hud-toasts');
@@ -25,6 +30,7 @@ export class GoalHud {
   private readonly bells = el('section', 'hud-bells');
   private stoneRead = false;
   private bellsKey = '';
+  private goalsExpanded = false;
   private readonly rows = new Map<string, { li: HTMLElement; count: HTMLElement }>();
   private sim: Simulation | null = null;
   private lastKey = '';
@@ -33,9 +39,19 @@ export class GoalHud {
   constructor(parent: HTMLElement) {
     this.shards.setAttribute('role', 'status');
     this.toasts.setAttribute('aria-live', 'polite');
+
+    const idNum = nextGoalListId++;
+    const titleId = `hud-goals-title-${idNum}`;
+    const listId = `hud-goals-list-${idNum}`;
+
     const goals = el('section', 'hud-goal-box');
-    const title = el('h2');
+    goals.setAttribute('aria-labelledby', titleId);
+
+    const title = el('h2', 'sr-only');
+    title.id = titleId;
     title.textContent = t('hud.goals');
+
+    const vitals = el('div', 'hud-vitals');
     const meterLabel = el('strong');
     meterLabel.textContent = t('hud.grinch');
     const bar = el('div', 'hud-grinch-bar');
@@ -46,10 +62,40 @@ export class GoalHud {
     this.meter.setAttribute('aria-label', t('hud.grinch'));
     this.meter.setAttribute('aria-valuemin', '0');
     this.meter.setAttribute('aria-valuemax', '100');
+    this.meter.setAttribute('aria-valuenow', '0');
     this.hearts.setAttribute('role', 'img');
     const head = el('div', 'hud-goal-head');
     head.append(this.shards, this.hearts);
-    goals.append(head, this.meter, title, this.list);
+    vitals.append(head, this.meter);
+
+    this.goalsToggle.type = 'button';
+    this.goalsToggle.className = 'hud-goals-toggle';
+    const goalLabel = t('hud.goals');
+    this.goalsToggle.title = goalLabel;
+    this.goalsToggle.setAttribute('aria-label', goalLabel);
+    this.goalsToggle.setAttribute('aria-expanded', 'false');
+    this.goalsToggle.setAttribute('aria-controls', listId);
+    this.goalsToggle.append(icon('lamp'));
+    this.list.id = listId;
+
+    // Tapping either the lamp button or the goal scrap opens the full hint; keep focus off
+    // pointer taps so Space stays the game interact key.
+    this.quest.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    this.quest.addEventListener('click', () => {
+      this.setGoalsExpanded(!this.goalsExpanded);
+    });
+    this.quest.append(this.goalsToggle, this.list);
+
+    goals.append(title, vitals, this.quest);
+    // Portrait phones put the status tags and messages right under the scraps, however tall.
+    new ResizeObserver(() => {
+      if (this.goalsExpanded || goals.offsetHeight === 0) return;
+      parent.style.setProperty('--goals-height', `${goals.offsetHeight}px`);
+    }).observe(goals);
+
     this.card.hidden = true;
     this.card.setAttribute('aria-live', 'assertive');
     this.bells.hidden = true;
@@ -64,6 +110,13 @@ export class GoalHud {
 
   setVisible(visible: boolean): void {
     this.root.hidden = !visible;
+    if (!visible) this.setGoalsExpanded(false);
+  }
+
+  private setGoalsExpanded(expanded: boolean): void {
+    this.goalsExpanded = expanded;
+    this.quest.classList.toggle('explained', expanded);
+    this.goalsToggle.setAttribute('aria-expanded', String(expanded));
   }
 
   attach(sim: Simulation): void {
@@ -77,14 +130,21 @@ export class GoalHud {
       }),
       sim.events.on('shake:peak', (e) => {
         const def = e.curse ? sim.rules.all().find((d) => d.id === e.curse) : undefined;
-        if (def)
-          this.showCard(def.day ? `#${def.day} ${t(def.name)}` : t(def.name), t(def.description));
+        if (def) this.showCard(def);
       }),
     );
+    this.setGoalsExpanded(false);
     this.card.hidden = true;
+    this.card.classList.remove('show');
     this.stoneRead = false;
     this.bellsKey = '';
     this.bells.hidden = true;
+    this.prompt.hidden = true;
+    this.prompt.classList.remove('hud-prompt-shard');
+    this.meterFill.style.width = '0%';
+    this.meter.setAttribute('aria-valuenow', '0');
+    this.meter.classList.remove('shaking');
+    this.shownHearts = -1;
     this.sim = sim;
     this.list.replaceChildren();
     this.rows.clear();
@@ -121,14 +181,21 @@ export class GoalHud {
     });
   }
 
-  private showCard(name: string, description: string): void {
+  private showCard(def: RuleDef): void {
+    const name = def.day ? `#${def.day} ${t(def.name)}` : t(def.name);
+    const description = t(def.description);
+    const head = el('div', 'curse-card-head');
+    const mark = el('i', 'curse-card-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(curseIcon(def.day));
     const kicker = el('p', 'curse-card-kicker');
     kicker.textContent = t('hud.curseCard');
     const h = el('h2');
     h.textContent = name;
+    head.append(mark, kicker, h);
     const p = el('p');
     p.textContent = description;
-    this.card.replaceChildren(kicker, h, p);
+    this.card.replaceChildren(head, p);
     this.card.hidden = false;
     // Restart the animation for a new card.
     this.card.classList.remove('show');

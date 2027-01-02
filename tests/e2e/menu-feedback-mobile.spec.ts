@@ -27,6 +27,7 @@ async function mockVibration(page: Page, accepts = true): Promise<void> {
 }
 
 async function openVibration(page: Page) {
+  await page.getByRole('button', { name: 'Nustatymai' }).tap();
   await page.getByRole('button', { name: 'Vibracija', exact: true }).tap();
   return page.getByRole('dialog', { name: 'Vibracija' });
 }
@@ -37,9 +38,12 @@ test('clock and window taps pulse even when audio is muted', async ({ page }) =>
   await page.goto('./?seed=12345&debug=1');
   await page.waitForFunction(() => window.__game?.roomReady === true);
 
+  const settings = page.getByRole('button', { name: 'Nustatymai' });
+  await settings.tap();
   const sound = page.getByRole('slider', { name: 'Garsas' });
   await sound.tap({ position: { x: 2, y: 22 } });
   await expect(sound).toHaveValue('0');
+  await settings.tap();
   expect(await page.evaluate(() => window.testVibrations)).toEqual([]);
 
   await tapToy(page, 'clock');

@@ -4,6 +4,8 @@ import { QUALITY_LEVELS, type QualityLevel } from '../render/quality';
 import type { RuleDef } from '../rules/rule';
 import type { VibrationResult, VibrationSupport } from './menuVibration';
 import { el } from './dom';
+import { curseIcon, icon, type Icon } from './icons';
+import { storyStamp } from './storyStamp';
 
 const vibrationMessages: Record<VibrationResult, StringKey> = {
   requested: 'menu.vibrationRequested',
@@ -50,6 +52,8 @@ export class Menu {
   private readonly tooltip = el('div', 'room-tooltip');
   private readonly panel = el('div', 'menu-panel');
   private readonly play: HTMLButtonElement;
+  private readonly settings = button(t('menu.settings'), 'settings-toggle');
+  private readonly options = el('section', 'letter room-options');
   private readonly stackedMenu = window.matchMedia(STACKED_ROOM_MENU);
   private lastFocus: HTMLElement | null = null;
   /** cardInset() is read every frame: a layout read only after the card or window changed. */
@@ -62,15 +66,22 @@ export class Menu {
     private readonly handlers: MenuHandlers,
   ) {
     this.quality = handlers.quality;
-    const card = el('div', 'card menu-card');
+    const card = el('div', 'letter menu-card');
     const title = el('h1');
-    title.textContent = t('game.title');
+    const first = el('span');
+    const [line, ...rest] = t('game.title').split(' ');
+    first.textContent = line ?? '';
+    title.append(first, ' ', rest.join(' '));
     const tagline = el('p', 'tagline');
     tagline.textContent = t('game.tagline');
     this.play = button(t('menu.play'), 'primary');
     const catalog = button(t('menu.curses'));
     const story = button(t('menu.story'));
     const about = button(t('menu.about'));
+    this.play.prepend(icon('star'));
+    catalog.prepend(icon('map'));
+    story.prepend(icon('book'));
+    about.prepend(icon('info'));
     const hint = el('p', 'hint');
     hint.textContent = t('menu.globeHint');
     const controls = el('p', 'controls');
@@ -83,25 +94,61 @@ export class Menu {
     nav.append(this.play, catalog, pair);
     const feedback = el('div', 'menu-feedback');
     feedback.append(volumeSlider(handlers.volume, handlers.onVolume));
-    // An icon keeps the settings row on one line on short landscape phones.
-    const graphics = button('⚙', 'icon-button quality-settings');
-    graphics.setAttribute('aria-label', t('menu.quality'));
-    graphics.title = t('menu.quality');
+    const graphics = button(t('menu.quality'), 'quality-settings');
+    graphics.prepend(icon('tune'));
     graphics.setAttribute('aria-haspopup', 'dialog');
     graphics.addEventListener('click', () => {
       this.openQuality();
     });
     feedback.append(graphics);
     if (handlers.vibration.support !== 'no-touch') {
-      const vibration = button(t('menu.vibration'), 'link-button vibration-settings');
+      const vibration = button(t('menu.vibration'), 'vibration-settings');
+      vibration.prepend(icon('wind'));
       vibration.setAttribute('aria-haspopup', 'dialog');
       vibration.addEventListener('click', () => {
         this.openVibration();
       });
       feedback.append(vibration);
     }
-    card.append(title, tagline, nav, hint, controls, feedback);
-    this.root.append(card);
+    card.append(postmark(), title, nav);
+    const tools = el('div', 'room-tools');
+    const settings = this.settings;
+    settings.title = t('menu.settings');
+    settings.setAttribute('aria-label', settings.title);
+    settings.replaceChildren(icon('tune'));
+    this.options.id = 'room-options';
+    settings.setAttribute('aria-controls', this.options.id);
+    const heading = el('h2');
+    heading.textContent = t('menu.settings');
+    const help = el('h3');
+    help.textContent = t('menu.controlsTitle');
+    this.options.append(heading, feedback, help, controls, tagline, hint);
+    this.showOptions(false);
+    settings.addEventListener('click', () => {
+      this.showOptions(this.options.hidden === true);
+    });
+    tools.append(settings, this.options);
+    this.root.append(card, tools);
+    const dismiss = (event: Event): void => {
+      if (!this.options.hidden && event.target instanceof Node && !tools.contains(event.target)) {
+        this.showOptions(false);
+      }
+    };
+    // The click that only closes the sheet must not also pick a globe or toy behind it.
+    let closing = false;
+    window.addEventListener('pointerdown', (event) => {
+      closing = !this.options.hidden && event.target instanceof HTMLCanvasElement;
+      dismiss(event);
+    });
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (closing && event.target instanceof HTMLCanvasElement) event.stopPropagation();
+        closing = false;
+      },
+      true,
+    );
+    window.addEventListener('focusin', dismiss);
 
     this.tooltip.hidden = true;
     this.tooltip.setAttribute('role', 'status');
@@ -132,7 +179,12 @@ export class Menu {
       if (e.target === this.panel) this.closePanel();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.panel.hidden) this.closePanel();
+      if (e.key !== 'Escape') return;
+      if (!this.panel.hidden) this.closePanel();
+      else if (!this.options.hidden) {
+        this.showOptions(false);
+        this.settings.focus();
+      }
     });
     this.play.focus();
   }
@@ -163,7 +215,14 @@ export class Menu {
     this.play.focus();
   }
 
+  private showOptions(open: boolean): void {
+    this.settings.setAttribute('aria-expanded', String(open));
+    this.options.hidden = !open;
+    if (open) this.options.scrollTop = 0;
+  }
+
   hide(): void {
+    this.showOptions(false);
     this.root.hidden = true;
     this.closePanel();
     this.showTooltip(null);
@@ -185,7 +244,7 @@ export class Menu {
     for (const d of this.curses) {
       const li = el('li');
       const name = el('h3');
-      name.textContent = d.day ? `#${d.day} ${t(d.name)}` : t(d.name);
+      name.append(curseIcon(d.day), d.day ? `#${d.day} ${t(d.name)}` : t(d.name));
       const desc = el('p');
       desc.textContent = t(d.description);
       li.append(name, desc);
@@ -210,7 +269,7 @@ export class Menu {
       li.append(row);
       list.append(li);
     }
-    this.openPanel(t('menu.curses'), t('menu.cursesIntro'), list);
+    this.openPanel(t('menu.curses'), t('menu.cursesIntro'), list, 'map');
   }
 
   openStory(): void {
@@ -219,9 +278,10 @@ export class Menu {
       const li = el('li');
       const name = el('span');
       name.textContent = t(entry.title);
-      li.append(name);
+      li.append(storyStamp(entry.title), name);
       if (entry.seen && entry.playable) {
         const watch = button(t('menu.storyWatch'));
+        watch.prepend(icon('play'));
         watch.setAttribute('aria-label', `${t('menu.storyWatch')}: ${t(entry.title)}`);
         watch.addEventListener('click', () => {
           this.closePanel();
@@ -231,22 +291,25 @@ export class Menu {
       } else {
         li.classList.add('locked');
         const locked = el('span', 'story-locked');
-        locked.textContent = t(entry.seen ? 'menu.storyFailed' : 'menu.storyLocked');
+        locked.append(
+          icon(entry.seen ? 'info' : 'lock'),
+          t(entry.seen ? 'menu.storyFailed' : 'menu.storyLocked'),
+        );
         li.append(locked);
       }
       list.append(li);
     }
-    this.openPanel(t('menu.story'), t('menu.storyIntro'), list);
+    this.openPanel(t('menu.story'), t('menu.storyIntro'), list, 'book');
   }
 
   openAbout(): void {
-    const body = el('div');
+    const body = el('div', 'about-letter');
     for (const key of ['about.story', 'about.challenge', 'about.tech'] as const) {
       const p = el('p');
       p.textContent = t(key);
       body.append(p);
     }
-    this.openPanel(t('menu.about'), null, body);
+    this.openPanel(t('menu.about'), null, body, 'mail');
   }
 
   /** The FPS probe may pick a lower profile after the menu is built. */
@@ -285,7 +348,7 @@ export class Menu {
     const hint = el('p');
     hint.textContent = t('menu.qualityHint');
     body.append(hint);
-    this.openPanel(t('menu.quality'), null, body);
+    this.openPanel(t('menu.quality'), null, body, 'tune');
   }
 
   private openVibration(): void {
@@ -313,7 +376,7 @@ export class Menu {
       });
       body.append(setting, hint, test, status);
     }
-    this.openPanel(t('menu.vibration'), null, body);
+    this.openPanel(t('menu.vibration'), null, body, 'wind');
   }
 
   closePanel(): void {
@@ -324,19 +387,32 @@ export class Menu {
     (this.lastFocus ?? this.play).focus();
   }
 
-  private openPanel(title: string, intro: string | null, content: HTMLElement): void {
-    this.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const card = el('div', 'card panel-card');
+  private openPanel(title: string, intro: string | null, content: HTMLElement, symbol: Icon): void {
+    const active = document.activeElement;
+    this.lastFocus = !this.options.hidden
+      ? this.settings
+      : active instanceof HTMLElement
+        ? active
+        : null;
+    this.showOptions(false);
+    this.showTooltip(null);
+    const card = el('div', 'letter panel-card');
+    const header = el('div', 'letter-head');
     const h = el('h2');
-    h.textContent = title;
-    card.append(h);
+    h.append(icon(symbol), title);
+    const close = button(t('menu.close'), 'panel-close');
+    close.setAttribute('aria-label', t('menu.close'));
+    close.title = t('menu.close');
+    close.replaceChildren(icon('close'));
+    header.append(h, close);
+    const body = el('div', 'letter-body');
+    card.append(header, body);
     if (intro) {
       const p = el('p', 'panel-intro');
       p.textContent = intro;
-      card.append(p);
+      body.append(p);
     }
-    const close = button(t('menu.close'));
-    card.append(content, close);
+    body.append(content);
     close.addEventListener('click', () => {
       this.closePanel();
     });
@@ -349,9 +425,15 @@ export class Menu {
   }
 }
 
+function postmark(): HTMLElement {
+  const mark = el('div', 'print-mark');
+  mark.append(icon('tree'), t('menu.post'));
+  return mark;
+}
+
 export function showFatal(parent: HTMLElement, message: string): void {
   const box = el('div', 'start-screen');
-  const card = el('div', 'card');
+  const card = el('div', 'letter error-letter');
   card.textContent = message;
   box.append(card);
   parent.append(box);

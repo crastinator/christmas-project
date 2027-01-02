@@ -64,12 +64,17 @@ test('Esc pauses and freezes the game; "Grįžti prie eglės" puts the elf back 
   });
   expect(back).toBeLessThan(1e-9);
 
-  // Tab folds the curse descriptions away and back, without moving focus off the game.
+  // Tab opens the compact curse drawer and closes it again, without moving focus off the game.
   const curses = page.locator('.hud-curses');
+  const curseToggle = page.getByRole('button', { name: 'Grinčo prakeiksmai' });
+  await expect(curses).not.toHaveClass(/open/);
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Tab');
-  await expect(curses).toHaveClass(/collapsed/);
+  await expect(curses).toHaveClass(/open/);
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
-  await expect(curses).not.toHaveClass(/collapsed/);
+  await expect(curses).not.toHaveClass(/open/);
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'false');
 
   expect(errors).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { t, type StringKey } from '../i18n';
+import { icon } from './icons';
 
 const PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
 
@@ -49,14 +50,15 @@ export class PauseMenu {
       if (e.target === this.root) handlers.onResume();
     });
     const card = document.createElement('div');
-    card.className = 'pause-card';
+    card.className = 'letter pause-card';
     const title = document.createElement('h2');
-    title.textContent = t('pause.title');
+    title.append(icon('moon'), t('pause.title'));
     title.id = 'pause-title';
     this.root.setAttribute('aria-labelledby', 'pause-title');
     this.resume = this.action(t('pause.resume'), () => {
       handlers.onResume();
     });
+    this.resume.prepend(icon('play'));
     this.seedLine.className = 'pause-seed';
     const controls = document.createElement('p');
     controls.className = 'pause-controls';

@@ -1,13 +1,36 @@
+@import './ui/letter.css';
+@import './ui/hud.css';
+
+@font-face {
+  font-family: 'Šiaurės paštas';
+  src: url('/fonts/letter.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --snow: #f4f7fb;
   --night: #1b2440;
-  --berry: #c8323c;
   --gold: #e9b949;
-  --card: #fbf6ec;
-  --ink: #2a2a35;
-  /* Floating HUD surfaces (curse card, bell order, toasts). */
+  --berry: #a33329;
+  --paper: #fff0d2;
+  --ink: #282f40;
+  --stamp: #516872;
+  --rule: #976b445e;
+  --airmail: repeating-linear-gradient(
+    130deg,
+    #a64234 0 12px,
+    #f9e6c6 12px 24px,
+    #42536b 24px 36px,
+    #f9e6c6 36px 48px
+  );
   --shadow-hud: 0 4px 16px rgb(0 0 0 / 28%);
-  font-family: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --script: 'Šiaurės paštas', 'Segoe Print', cursive;
+  --story: Georgia, 'URW Bookman', 'DejaVu Serif', serif;
+  --body: 'Segoe UI', system-ui, sans-serif;
+  --edge: max(12px, env(safe-area-inset-left));
+  --top: max(12px, env(safe-area-inset-top));
+  font-family: var(--body);
   color: var(--ink);
 }
 
@@ -78,1035 +101,23 @@ canvas {
   background: rgb(27 36 64 / 55%);
 }
 
-.card {
-  max-width: 28rem;
-  padding: 2rem 2.5rem;
-  border-radius: 1rem;
-  border-top: 0.4rem solid var(--berry);
-  background: var(--card);
-  text-align: center;
-  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
-}
-
-.card h1 {
-  margin: 0 0 0.5rem;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 2.2rem;
-  color: var(--berry);
-}
-
-.card button {
-  margin: 1rem 0;
-  padding: 0.7rem 2.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--berry);
-  color: var(--snow);
-  font-size: 1.2rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.card button:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
-}
-
-.card .controls {
-  font-size: 0.85rem;
-  opacity: 0.75;
-}
-
-.hud {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.hud-indicators {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  width: max-content;
-  /* Between the goal box (left) and the curse box (right). */
-  max-width: max(10rem, calc(100vw - 42rem));
-}
-
-.hud-indicator {
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
-  background: rgb(244 247 251 / 92%);
-  color: var(--night);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.hud-curses {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  right: max(1rem, env(safe-area-inset-right));
-  max-width: 18rem;
-  max-height: calc(100dvh - 2 * max(1rem, env(safe-area-inset-top)));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.6rem;
-  border-left: 0.3rem solid #6b8f3a;
-  background: rgb(251 246 236 / 90%);
-  font-size: 0.85rem;
-  pointer-events: auto;
-}
-
-.hud-curses h2 {
-  margin: 0 0 0.3rem;
-  font-size: 0.95rem;
-}
-
-.hud-curses-toggle {
-  display: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.hud-curses ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hud-curses li span {
-  display: block;
-  opacity: 0.8;
-}
-
-.hud-curses.collapsed li span {
-  display: none;
-}
-
-/* What somebody in the globe says: big, at the bottom, over the picture. */
-.hud-lines {
-  position: absolute;
-  left: 50%;
-  bottom: calc(clamp(2.2rem, 11dvh, 6.5rem) + 0.8rem + env(safe-area-inset-bottom));
-  width: min(46rem, calc(100% - 2rem));
-  transform: translateX(-50%);
-}
-
-.hud-line {
-  width: fit-content;
-  margin-inline: auto;
-  padding: 0.35rem 1.1rem;
-  border-radius: 0.6rem;
-  background: rgb(13 20 48 / 62%);
-  color: var(--snow);
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-}
-
-/* Buttons a rule adds (watch again, leave, skip): bottom left, off the action button's side. */
-.hud-buttons {
-  position: absolute;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  left: max(1rem, env(safe-area-inset-left));
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.hud-button {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.45rem 1.1rem;
-  border: 1px solid rgb(244 247 251 / 55%);
-  border-radius: 999px;
-  background: rgb(13 20 48 / 72%);
-  color: var(--snow);
-  font: inherit;
-  font-weight: 700;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.hud-button:hover,
-.hud-button:focus-visible {
-  background: rgb(200 50 60 / 85%);
-}
-
-.hud-button kbd {
-  padding: 0.05rem 0.45rem;
-  border: 1px solid rgb(244 247 251 / 70%);
-  border-radius: 0.3rem;
-  font: inherit;
-  font-size: 0.8em;
-}
-
-@media (pointer: coarse) {
-  .hud-button kbd {
-    display: none;
-  }
-}
-
-/* A rule has the stage (src/sim/stage.ts): the boxes step aside, so nothing covers the picture. */
-#app[data-stage] :is(.hud-curses, .hud-goal-box, .hud-bells) {
-  display: none;
-}
-
-/* These end with their animation, which `display: none` would start over afterwards. */
-#app[data-stage] :is(.curse-card, .hud-toasts) {
-  visibility: hidden;
-}
-
-#app[data-stage] .hud-indicators {
-  top: max(1rem, env(safe-area-inset-top));
-}
-
-#app[data-stage] .touch-rotate {
-  visibility: hidden;
-}
-
-/* A scene: cinema bars, and nothing to touch but its own buttons. */
-#app[data-stage='scene'] :is(.touch-controls, .hud-prompt, .pause-toggle, .fullscreen-toggle) {
-  visibility: hidden;
-}
-
-.hud::before,
-.hud::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: clamp(2.2rem, 11dvh, 6.5rem);
-  background: #02030a;
-  transition: transform 0.6s ease-out;
-}
-
-.hud::before {
-  top: 0;
-  transform: translateY(-100%);
-}
-
-.hud::after {
-  bottom: 0;
-  transform: translateY(100%);
-}
-
-#app[data-stage='scene'] .hud::before,
-#app[data-stage='scene'] .hud::after {
-  transform: none;
-}
-
-#app[data-stage='scene'] .hud-buttons {
-  z-index: 1;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(max(0.4rem, clamp(2.2rem, 11dvh, 6.5rem) / 2 - 22px) + env(safe-area-inset-bottom));
-  left: auto;
-}
-
-/* On phones the thumb's stick rests bottom left: the buttons go under the title pill instead. */
-@media (pointer: coarse) {
-  #app[data-stage]:not([data-stage='scene']) .hud-buttons {
-    top: calc(max(1rem, env(safe-area-inset-top)) + 3rem);
-    right: 0;
-    bottom: auto;
-    left: 0;
-    justify-content: center;
-  }
-}
-
-@media (pointer: coarse) and (max-height: 500px) {
-  /* No height to spare in the middle: a column at the left edge, clear of the spruces. */
-  #app[data-stage]:not([data-stage='scene']) .hud-buttons {
-    top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
-    right: auto;
-    left: max(0.75rem, env(safe-area-inset-left));
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-@media (max-height: 500px) {
-  .hud-lines {
-    bottom: calc(2.6rem + env(safe-area-inset-bottom));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hud::before,
-  .hud::after {
-    transition: none;
-  }
-}
-
-/* Goals, shards, prompt and toasts (src/ui/goalHud.ts): top left under the fullscreen button. */
-.goal-hud {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.hud-goal-box {
-  position: absolute;
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
-  left: max(0.75rem, env(safe-area-inset-left));
-  max-width: 19rem;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.6rem;
-  border-left: 0.3rem solid var(--gold);
-  background: rgb(251 246 236 / 90%);
-  font-size: 0.85rem;
-}
-
-.hud-goal-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.hud-hearts {
-  display: flex;
-  gap: 0.1rem;
-  color: var(--berry);
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.hud-heart.lost {
-  color: rgb(27 36 64 / 25%);
-}
-
-.hud-shards {
-  margin-bottom: 0.35rem;
-  color: #845a05;
-  font-size: 1.05rem;
-  font-weight: 800;
-}
-
-.hud-grinch {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
-  color: #4a6a24;
-  font-size: 0.8rem;
-}
-
-.hud-grinch-bar {
-  flex: 1;
-  height: 0.55rem;
-  min-width: 5rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgb(74 106 36 / 18%);
-}
-
-.hud-grinch-bar span {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #6b8f3a, #4a6a24);
-  transition: width 0.6s ease-out;
-}
-
-.hud-grinch.shaking .hud-grinch-bar span {
-  background: #c8323c;
-}
-
-/* Bottom centre, stacked upwards: curse card, bell order, interact prompt. */
-.hud-bottom {
-  position: absolute;
-  right: 0;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  margin-inline: auto;
-  width: min(30rem, calc(100vw - 1.5rem));
-}
-
-/* Phones: above the touch stick and the action button. */
-@media (max-width: 600px) and (pointer: coarse) {
-  .hud-bottom {
-    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 9.75rem);
-  }
-}
-
-/* The curse card: shown at a shake as a compact strip, fades out by itself; never over the
-   middle of the screen, where the elf is. */
-.curse-card {
-  box-sizing: border-box;
-  width: min(24rem, 100%);
-  padding: 0.45rem 0.9rem 0.5rem;
-  border-left: 0.3rem solid #4a6a24;
-  border-radius: 0.6rem;
-  background: rgb(251 246 236 / 94%);
-  box-shadow: var(--shadow-hud);
-  font-size: 0.8rem;
-  line-height: 1.3;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.curse-card.show {
-  animation: curse-card 3.4s ease-out forwards;
-}
-
-.curse-card h2 {
-  display: inline;
-  margin: 0 0 0 0.4rem;
-  color: #4a6a24;
-  font-size: 0.95rem;
-}
-
-.curse-card p {
-  margin: 0.15rem 0 0;
-}
-
-.curse-card .curse-card-kicker {
-  display: inline;
-  margin: 0;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-@keyframes curse-card {
-  0% {
-    opacity: 0;
-    transform: translateY(0.6rem);
-  }
-
-  8%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .curse-card.show {
-    animation-name: toast-fade;
-  }
-}
-
-.hud-goal-box h2 {
-  margin: 0 0 0.25rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  opacity: 0.7;
-}
-
-.hud-goals {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hud-goals li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 0.6rem;
-  margin-top: 0.3rem;
-}
-
-.hud-goals li p {
-  grid-column: 1 / -1;
-  margin: 0.1rem 0 0;
-  opacity: 0.8;
-}
-
-.hud-goals li[data-status='solved'] .hud-goal-count {
-  color: #845a05;
-  animation: shard-call 1.2s ease-in-out infinite alternate;
-}
-
-/* After the prompt's own rule below would win; this one is more specific on purpose. */
-.goal-hud .hud-prompt.hud-prompt-shard {
-  max-width: min(26rem, 90vw);
-  border: 2px solid var(--gold);
-  color: #f6c557;
-  text-align: center;
-  white-space: normal;
-  animation: shard-call 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes shard-call {
-  to {
-    filter: brightness(1.3);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hud-goals li[data-status='solved'] .hud-goal-count,
-  .goal-hud .hud-prompt.hud-prompt-shard {
-    animation: none;
-  }
-}
-
-/* No visible goal yet: no heading over an empty list. */
-.hud-goal-box:not(:has(.hud-goals li:not([hidden]))) h2 {
-  display: none;
-}
-
-.hud-goals li[data-status='done'] {
-  opacity: 0.69;
-}
-
-.hud-goals .hud-goal-hint-compact,
-.hud-goals li[data-status='done'] p,
-.hud-goals li[data-status='solved'] p {
-  display: none;
-}
-
-.hud-goal-count {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* The stone's bell order as pictures: bottom centre above the prompt, out of the elf's way. */
-.hud-bells {
-  padding: 0.45rem 0.9rem 0.55rem;
-  border-radius: 0.6rem;
-  border-top: 0.3rem solid var(--gold);
-  background: rgb(251 246 236 / 94%);
-  box-shadow: var(--shadow-hud);
-  text-align: center;
-}
-
-.hud-bells h2 {
-  margin: 0 0 0.35rem;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.hud-bells ol {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 1.1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: bell;
-}
-
-.hud-bells li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  color: #8a5a20;
-  font-size: 0.72rem;
-  font-weight: 700;
-  counter-increment: bell;
-}
-
-.hud-bells li::before {
-  content: counter(bell);
-  font-size: 0.8rem;
-}
-
-/* Not by colour alone: the bell to ring next is also underlined. */
-.hud-bells li[data-next='true'] {
-  color: #c42d39;
-}
-
-.hud-bells li[data-next='true'] span {
-  text-decoration: underline 2px;
-  text-underline-offset: 3px;
-}
-
-.hud-bells li[data-done='true'] {
-  color: #4a6a24;
-  opacity: 0.95;
-}
-
-.hud-bells li[data-done='true']::before {
-  content: '✓';
-  opacity: 1;
-}
-
-.hud-prompt {
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  background: rgb(27 36 64 / 80%);
-  color: var(--snow);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.hud-prompt kbd {
-  padding: 0.05rem 0.45rem;
-  border: 1px solid rgb(244 247 251 / 70%);
-  border-radius: 0.3rem;
-  font: inherit;
-  font-size: 0.85em;
-}
-
-.hud-toasts {
-  position: absolute;
-  top: 22%;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  width: min(30rem, 80vw);
-}
-
-.hud-toast {
-  padding: 0.5rem 1.1rem;
-  /* Forced-colors mode drops the shadow; this border still draws the edge there. */
-  border: 1px solid transparent;
-  border-radius: 0.6rem;
-  background: rgb(251 246 236 / 94%);
-  color: var(--ink);
-  font-weight: 700;
-  text-align: center;
-  box-shadow: var(--shadow-hud);
-  animation: toast linear forwards;
-}
-
-@keyframes toast {
-  0% {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-
-  8%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hud-toast {
-    animation-name: toast-fade;
-  }
-
-  @keyframes toast-fade {
-    0%,
-    90% {
-      opacity: 1;
-    }
-
-    100% {
-      opacity: 0;
-    }
-  }
-}
-
-/* Touch screens have the action button with the verb instead of the key prompt. */
-@media (pointer: coarse) {
-  .hud-prompt {
-    display: none;
-  }
-}
-
-/* Pause: a button right of the fullscreen toggle, and a dialog over the dimmed game. */
-.pause-toggle {
-  position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: calc(max(0.75rem, env(safe-area-inset-left)) + 3.25rem);
-  z-index: 3;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 2px solid rgb(244 247 251 / 70%);
-  border-radius: 0.6rem;
-  background: rgb(27 36 64 / 55%);
-  display: grid;
-  place-items: center;
-  color: var(--snow);
-  cursor: pointer;
-}
-
-.pause {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
-  background: rgb(13 20 48 / 60%);
-}
-
-.pause-card {
-  display: grid;
-  gap: 0.7rem;
-  width: min(20rem, 100%);
-  padding: 1.25rem;
-  border-radius: 0.9rem;
-  background: var(--card);
-  box-shadow: 0 10px 40px rgb(0 0 0 / 40%);
-}
-
-.pause-card h2 {
-  margin: 0 0 0.3rem;
-  text-align: center;
-}
-
-.pause-card button {
-  min-height: 2.9rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: var(--night);
-  color: var(--snow);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pause-card button:first-of-type {
-  background: var(--berry);
-}
-
-.prompt-card {
-  width: min(26rem, 100%);
-  outline: none;
-}
-
-.prompt-card .prompt-title {
-  margin: 0;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--berry);
-}
-
-.prompt-card h2 {
-  font-size: 1.2rem;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-
-.prompt-answers {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.prompt-answers button,
-.prompt-answers button:first-of-type {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.55rem 0.9rem;
-  text-align: left;
-  background: var(--night);
-}
-
-.prompt-key {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border: 2px solid rgb(244 247 251 / 50%);
-  border-radius: 0.4rem;
-  font-size: 0.85rem;
-}
-
-@media (pointer: coarse) {
-  .prompt-key {
-    display: none;
-  }
-}
-
-#app:has(> .fullscreen-toggle:not([hidden])) .pause-toggle {
-  left: calc(max(0.75rem, env(safe-area-inset-left)) + 3.5rem);
-}
-
-.pause-card .pause-seed,
-.pause-card .pause-controls {
-  margin: 0;
-  font-size: 0.85rem;
-  text-align: center;
-  opacity: 0.75;
-}
-
 [hidden] {
   display: none !important;
-}
-
-.menu {
-  position: absolute;
-  top: 50%;
-  right: clamp(1rem, 4vw, 4rem);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.menu-card {
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  text-align: left;
-  pointer-events: auto;
-  background: rgb(251 246 236 / 94%);
-}
-
-.menu-card .tagline {
-  margin: 0 0 1rem;
-  line-height: 1.45;
-}
-
-.menu-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.menu-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: inherit;
-}
-
-.card .menu-buttons button {
-  margin: 0;
-  width: 100%;
-  min-height: 2.75rem;
-  background: transparent;
-  color: var(--berry);
-  border: 2px solid var(--berry);
-  font-size: 1.05rem;
-}
-
-.card .menu-buttons button.primary {
-  padding: 0.85rem 1rem;
-  background: var(--berry);
-  color: var(--snow);
-  font-size: 1.3rem;
-}
-
-.card .menu-buttons button:hover {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-}
-
-.menu-card .hint {
-  margin: 0.9rem 0 0.4rem;
-  font-style: italic;
-  font-size: 0.9rem;
-}
-
-.menu-feedback {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 0.25rem;
-}
-
-.menu-volume {
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-}
-
-.menu-volume input {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 44px;
-  height: 44px;
-  cursor: pointer;
-}
-
-.menu-volume span {
-  min-width: 3em;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.vibration-panel label,
-.quality-panel label {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 0.35rem;
-  gap: 0.4rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.menu-volume input,
-.vibration-panel input,
-.quality-panel input {
-  margin: 0;
-  accent-color: var(--berry);
-}
-
-.card .icon-button {
-  width: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--berry);
-  font-size: 1.35rem;
-  line-height: 1;
-}
-
-.card .link-button {
-  min-height: 44px;
-  margin: 0;
-  padding: 0 0.65rem;
-  background: transparent;
-  color: var(--berry);
-  font-size: 0.9rem;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.card .vibration-panel button {
-  min-height: 44px;
-  margin: 0;
-  padding-inline: 1rem;
-  font-size: 1rem;
-}
-
-.vibration-panel [role='status']:empty {
-  margin: 0;
 }
 
 .room-tooltip {
   position: fixed;
   z-index: 5;
-  transform: translate(-50%, calc(-100% - 18px));
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  background: rgb(27 36 64 / 88%);
-  color: var(--snow);
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
   pointer-events: none;
+  transform: translate(-50%, calc(-100% - 18px));
+  padding: 6px 12px;
+  background: var(--paper);
+  border-bottom: 2px solid #bea27a;
+  color: var(--ink);
+  font: 700 1.22rem/1.2 var(--script);
+  white-space: nowrap;
+  box-shadow: var(--shadow-hud);
 }
-
-.menu-panel {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  background: rgb(27 36 64 / 55%);
-}
-
-.panel-card {
-  max-width: min(36rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  text-align: left;
-}
-
-.panel-card h2 {
-  margin: 0 0 0.5rem;
-  font-family: Georgia, 'Times New Roman', serif;
-  color: var(--berry);
-}
-
-.panel-card p {
-  line-height: 1.45;
-}
-
-.curse-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.curse-list li {
-  padding: 0.6rem 0.8rem;
-  border-left: 0.3rem solid #6b8f3a;
-  border-radius: 0.4rem;
-  background: rgb(107 143 58 / 8%);
-}
-
-.curse-list h3 {
-  margin: 0 0 0.2rem;
-  font-size: 1.05rem;
-}
-
-.curse-list p {
-  margin: 0;
-}
-
-.curse-list blockquote {
-  margin: 0.4rem 0 0;
-  font-style: italic;
-  opacity: 0.8;
-}
-
-.curse-try {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.curse-try span {
-  opacity: 0.75;
-}
-
-.curse-try button {
-  flex: none;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0 0 0 auto;
-  padding: 0.35rem 1.1rem;
-  font-size: 0.95rem;
-}
-
 .snow-curtain {
   position: absolute;
   inset: 0;
@@ -1152,7 +163,7 @@ canvas {
   height: 52px;
   margin: -26px 0 0 -26px;
   border-radius: 50%;
-  background: rgb(244 247 251 / 85%);
+  background: var(--paper);
   box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
 }
 
@@ -1167,10 +178,10 @@ canvas {
 .touch-rotate {
   width: 3.5rem;
   height: 3.5rem;
-  border: 2px solid rgb(244 247 251 / 70%);
+  border: 2px solid #fae6bdce;
   border-radius: 50%;
-  background: rgb(27 36 64 / 55%);
-  color: var(--snow);
+  background: #282f40c9;
+  color: var(--paper);
   font-size: 1.6rem;
   line-height: 1;
   touch-action: none;
@@ -1188,12 +199,12 @@ canvas {
   min-width: 7.75rem;
   min-height: 4rem;
   padding: 0 1.1rem;
-  border: 2px solid rgb(244 247 251 / 85%);
-  border-radius: 2rem;
-  background: rgb(200 50 60 / 85%);
-  color: var(--snow);
+  border: 2px solid var(--paper);
+  border-radius: 0.2rem;
+  background: var(--berry);
+  color: var(--paper);
   font: inherit;
-  font-size: 1.15rem;
+  font: 700 1.45rem/1 var(--script);
   font-weight: 700;
   touch-action: none;
   box-shadow: 0 3px 12px rgb(0 0 0 / 35%);
@@ -1201,7 +212,7 @@ canvas {
 
 .touch-action:disabled {
   border-color: rgb(244 247 251 / 35%);
-  background: rgb(27 36 64 / 45%);
+  background: #282f40a1;
   color: rgb(244 247 251 / 55%);
   box-shadow: none;
 }
@@ -1210,24 +221,44 @@ canvas {
   background: rgb(233 185 73 / 90%);
 }
 
-/* Above the HUD and the touch stick, under the snow curtain; top left is free in menu and play. */
-.fullscreen-toggle {
+.fullscreen-toggle,
+.pause-toggle {
   position: absolute;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: max(0.75rem, env(safe-area-inset-left));
+  top: var(--top);
+  left: var(--edge);
   z-index: 3;
+}
+.settings-toggle,
+.fullscreen-toggle,
+.pause-toggle {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 2px solid rgb(244 247 251 / 70%);
-  border-radius: 0.6rem;
-  background: rgb(27 36 64 / 55%);
-  color: var(--snow);
+  border: 1px solid #fff3da88;
+  border-radius: 50%;
+  background: #17151bc4;
+  color: var(--paper);
   cursor: pointer;
 }
-
+:is(.settings-toggle, .fullscreen-toggle, .pause-toggle):is(
+  :hover,
+  :focus-visible,
+  [aria-expanded='true']
+) {
+  background: var(--berry);
+}
+#app:has(> .fullscreen-toggle:not([hidden])) :is(.pause-toggle, .room-tools) {
+  left: calc(var(--edge) + 52px);
+}
+#app:has(> .fullscreen-toggle:not([hidden])) .room-options {
+  left: -52px;
+}
+#app:has(> .menu-panel:not([hidden]), > .pause:not([hidden])) .fullscreen-toggle {
+  visibility: hidden;
+}
+.settings-toggle svg,
 .fullscreen-toggle svg,
 .pause-toggle svg {
   width: 1.4rem;
@@ -1243,225 +274,6 @@ canvas {
 .fullscreen-toggle svg path,
 .pause-toggle svg path {
   vector-effect: non-scaling-stroke;
-}
-
-/* Small screens (phones): compact HUD; curse descriptions open on tap. */
-@media (max-width: 700px), (max-height: 500px) {
-  .hud-goal-box {
-    max-width: min(13rem, 42vw);
-    padding: 0.4rem 0.6rem;
-    font-size: 0.75rem;
-  }
-
-  .hud-goal-box h2,
-  .hud-goals li p {
-    display: none;
-  }
-
-  .hud-goals li[data-status='active'] .hud-goal-hint-compact {
-    display: block;
-  }
-
-  .hud-shards {
-    margin: 0;
-    font-size: 0.95rem;
-  }
-
-  .hud-grinch {
-    margin: 0.2rem 0 0;
-    font-size: 0.7rem;
-  }
-
-  .hud-grinch-bar {
-    min-width: 3rem;
-  }
-
-  .hud-toasts {
-    top: 30%;
-    font-size: 0.85rem;
-  }
-
-  /* Only the newest toast shows; the older ones keep running out of sight, so they still end. */
-  .hud-toast:not(:last-child) {
-    position: absolute;
-    visibility: hidden;
-  }
-
-  /* Under the goal and curse boxes and the toast, still above the elf. */
-  .hud-indicators {
-    top: 37%;
-    gap: 0.35rem;
-    max-width: 90vw;
-  }
-
-  .hud-indicator {
-    padding: 0.3rem 0.7rem;
-    font-size: 0.85rem;
-  }
-
-  .hud-curses {
-    /* Never under the goal box: what it leaves of the width, minus the edges and a gap. */
-    max-width: min(14rem, 55vw, calc(100vw - min(13rem, 42vw) - 2.25rem));
-    max-height: 30dvh;
-    min-height: 2.75rem;
-    padding: 0.4rem 0.7rem;
-    font-size: 0.75rem;
-  }
-
-  .hud-curses h2 {
-    font-size: 0.8rem;
-  }
-
-  .hud-curses h2 span {
-    display: none;
-  }
-
-  .hud-curses-toggle {
-    display: block;
-  }
-
-  .hud-curses:not(.open) li span {
-    display: none;
-  }
-}
-
-/* Short screens (phones in landscape): leave space for the room and its clock. */
-@media (max-height: 500px) {
-  /* In one row at the top, between the goal box and the curse box. */
-  .hud-indicators {
-    top: max(0.75rem, env(safe-area-inset-top));
-    max-width: 46vw;
-  }
-
-  .hud-curses {
-    max-height: 45dvh;
-  }
-
-  /* Only the name: with the bell order under it, the full card would reach the elf. */
-  .curse-card p:not(.curse-card-kicker) {
-    display: none;
-  }
-
-  /* Short landscape phones: the slider position says it, the row stays on one line. */
-  .menu-volume span {
-    display: none;
-  }
-
-  .menu-card {
-    width: min(18rem, calc(100vw - 2rem));
-    padding: 0.9rem 1.2rem;
-  }
-
-  .card h1 {
-    font-size: 1.45rem;
-  }
-
-  .menu-card .tagline {
-    margin-bottom: 0.6rem;
-    font-size: 0.85rem;
-    line-height: 1.3;
-  }
-
-  .menu-buttons {
-    gap: 0.4rem;
-  }
-
-  .card .menu-buttons button {
-    padding: 0.4rem 1rem;
-    font-size: 0.95rem;
-  }
-
-  .card .menu-buttons button.primary {
-    padding: 0.5rem 1rem;
-    font-size: 1.1rem;
-  }
-
-  .menu-card .hint {
-    margin: 0.5rem 0 0.2rem;
-    font-size: 0.8rem;
-  }
-
-  .card .controls {
-    margin: 0;
-    font-size: 0.75rem;
-  }
-}
-
-/* Stacked portrait layout; keep the condition in sync with STACKED_ROOM_MENU. */
-@media (max-aspect-ratio: 4/5) and (max-width: 900px) {
-  .menu {
-    top: auto;
-    right: max(0.75rem, env(safe-area-inset-right));
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
-    left: max(0.75rem, env(safe-area-inset-left));
-    transform: none;
-  }
-
-  .menu-card {
-    width: 100%;
-    max-height: 55dvh;
-    margin-inline: auto;
-    padding: 1rem 1.25rem;
-  }
-
-  .card h1 {
-    font-size: 1.6rem;
-  }
-
-  .menu-card .tagline {
-    font-size: 0.9rem;
-    line-height: 1.35;
-  }
-
-  .card .menu-buttons button.primary {
-    padding: 0.6rem 1rem;
-  }
-
-  .card .menu-buttons button {
-    padding: 0.45rem 1rem;
-  }
-}
-
-@media (max-height: 740px) and (max-aspect-ratio: 4/5) and (max-width: 900px) {
-  .menu-card {
-    padding: 0.65rem 0.85rem;
-  }
-
-  .menu-card h1 {
-    font-size: 1.4rem;
-  }
-
-  .menu-card .tagline {
-    margin-bottom: 0.55rem;
-    font-size: 0.82rem;
-    line-height: 1.3;
-  }
-
-  .menu-card .hint {
-    margin: 0.5rem 0 0.2rem;
-    font-size: 0.8rem;
-  }
-
-  .menu-card .controls {
-    margin: 0 0 0.25rem;
-    font-size: 0.75rem;
-  }
-}
-
-@media (max-height: 500px), (max-aspect-ratio: 4/5) and (max-width: 900px) {
-  .menu-buttons {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .card .menu-buttons button {
-    padding-inline: 0.4rem;
-    line-height: 1.15;
-  }
-
-  .menu-buttons .primary {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Cutscenes (docs/ISTORIJA.md "Kat-scenos"): cinema bars, typed subtitles, the Grinch's note. */
@@ -1542,7 +354,7 @@ canvas {
   left: 50%;
   top: 50%;
   width: min(26rem, calc(100% - 3rem));
-  max-height: calc(100% - 2 * var(--bar) - 2rem);
+  max-height: calc(100% - 2 * var(--bar) - 1rem);
   overflow: hidden;
   padding: 1.4rem 1.6rem 1.1rem;
   border-radius: 0.3rem 0.8rem 0.4rem 1rem;
@@ -1553,7 +365,7 @@ canvas {
     0 14px 40px rgb(0 0 0 / 55%),
     inset 0 0 30px rgb(120 90 40 / 25%);
   color: #2b3a1c;
-  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  font: 700 1rem var(--script);
   opacity: 0;
   transform: translate(-50%, -46%) rotate(-3deg) scale(0.96);
   transition:
@@ -1571,7 +383,7 @@ canvas {
 }
 
 .cutscene-note-text {
-  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  font-size: clamp(1.05rem, 2.4vw, 1.42rem);
   line-height: 1.45;
 }
 
@@ -1585,8 +397,8 @@ canvas {
 
 .cutscene-note-ps {
   margin-top: 0.7rem !important;
-  font-size: 0.72rem;
-  opacity: 0.45;
+  font-size: 0.98rem;
+  opacity: 0.8;
   transform: rotate(-1.5deg);
 }
 
@@ -1599,10 +411,10 @@ canvas {
   min-height: 44px;
   padding: 0.45rem 1.1rem;
   border: 1px solid rgb(244 247 251 / 45%);
-  border-radius: 999px;
-  background: rgb(13 20 48 / 55%);
+  border-radius: 2px;
+  background: #201c1bbf;
   color: var(--snow);
-  font: inherit;
+  font: 700 1.32rem/1 var(--script);
   font-weight: 700;
   pointer-events: auto;
   cursor: pointer;
@@ -1610,7 +422,7 @@ canvas {
 
 .cutscene-skip:hover,
 .cutscene-skip:focus-visible {
-  background: rgb(200 50 60 / 85%);
+  background: var(--berry);
   border-color: transparent;
 }
 
@@ -1630,7 +442,7 @@ canvas {
   }
 
   .cutscene-note-text {
-    font-size: 0.85rem;
+    font-size: clamp(0.85rem, 4dvh, 1.02rem);
   }
 }
 
@@ -1639,47 +451,4 @@ canvas {
   .cutscene-note {
     transition: none;
   }
-}
-
-.story-list {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.story-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.5rem 0.8rem;
-  border-left: 0.3rem solid var(--gold);
-  border-radius: 0.4rem;
-  background: rgb(233 185 73 / 12%);
-  text-align: left;
-}
-
-.story-list li.locked {
-  border-left-color: rgb(42 42 53 / 25%);
-  background: rgb(42 42 53 / 5%);
-  opacity: 0.65;
-}
-
-.story-list li > span:first-child {
-  flex: 1;
-  font-weight: 700;
-}
-
-.card .story-list button {
-  flex: none;
-  min-height: 44px;
-  margin: 0;
-  padding: 0.35rem 1.1rem;
-  font-size: 0.95rem;
-}
-
-.story-locked {
-  font-size: 0.85rem;
-  font-style: italic;
 }

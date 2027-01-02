@@ -39,7 +39,7 @@ export class PromptDialog {
       e.stopPropagation();
     });
     const card = this.card;
-    card.className = 'pause-card prompt-card';
+    card.className = 'letter pause-card prompt-card';
     // Focus goes to the card, not a button: the Space that asked must not answer on its keyup.
     card.tabIndex = -1;
     this.title.className = 'prompt-title';

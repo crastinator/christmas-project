@@ -55,9 +55,9 @@ function masterGain(page: Page) {
 test('the room unlocks at low volume and the slider adjusts the live mix', async ({ page }) => {
   await openRoom(page);
   const sound = page.getByRole('slider', { name: 'Garsas' });
-  await expect(sound).toHaveValue('25');
   expect(await started(page)).toBe(0);
-  await page.mouse.click(10, 10);
+  await page.getByRole('button', { name: 'Nustatymai' }).click();
+  await expect(sound).toHaveValue('25');
   await expect.poll(() => started(page, true)).toBe(2);
   await expect.poll(() => masterGain(page)).toBeCloseTo(0.25);
   await sound.press('ArrowLeft');
@@ -102,8 +102,10 @@ test('room toys play their cues until the player mutes the mix', async ({ page }
   await expect.poll(() => page.evaluate(() => window.__game?.roomToys()?.eyesShown)).toBe(1);
 
   const sound = page.getByRole('slider', { name: 'Garsas' });
+  await page.getByRole('button', { name: 'Nustatymai' }).click();
   await sound.press('Home');
   await expect.poll(() => masterGain(page)).toBe(0);
+  await page.keyboard.press('Escape');
   const stopped = await started(page);
   await page.mouse.click(fire.x, fire.y);
   await expect.poll(() => page.evaluate(() => window.__game?.roomToys()?.fireOn)).toBe(true);
@@ -115,11 +117,15 @@ test('mute survives a reload and keeps the globe entrance silent', async ({ page
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./?seed=12345&debug=1');
   const sound = page.getByRole('slider', { name: 'Garsas' });
+  const settings = page.getByRole('button', { name: 'Nustatymai' });
+  await settings.click();
   await sound.press('Home');
   await expect(sound).toHaveValue('0');
 
   await page.reload();
+  await settings.click();
   await expect(sound).toHaveValue('0');
+  await page.keyboard.press('Escape');
   // An unloaded chime would be skipped even if mute were broken.
   await waitForClips(page, ['globe-enter']);
   await page.getByRole('button', { name: 'Žaisti' }).click();

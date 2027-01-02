@@ -53,7 +53,11 @@ tam yra mygtukas „Išbandyti“). Su `?debug=1&globe=3` galima iškart išband
 Telefone: vilk pirštu bet kur ekrane – elfas eina; ⟲ ⟳ mygtukai suka kamerą, ⏸ – pauzė.
 Perjungus kortelę ar programėlę žaidimas pats sustoja.
 
-Meniu garsas įsijungia po pirmo veiksmo. Slankiklis „Garsas“ iš pradžių nustatytas ties 25 %,
+Gaublyje paspausk žibintą užduoties lapelyje, kad pamatytum užuominą, arba pašto ženklus dešinėje, kad
+perskaitytum prakeiksmų aprašus. Meniu skiltyje „Istorija“ galima peržiūrėti atrastas scenas.
+
+Meniu garsas įsijungia po pirmo veiksmo. Viršuje kairėje atverk „Nustatymai“ – čia yra valdymo
+atmintinė, grafikos ir garso parinktys. Slankiklis „Garsas“ iš pradžių nustatytas ties 25 %,
 o ties 0 % garsas išjungtas. Pasirinktas garsumas įsimenamas. Telefone meniu „Vibracija“ galima
 išjungti vibraciją arba paspausti „Išbandyti vibraciją“. Jei komanda priimta, bet nieko nepajutai, telefono nustatymuose
 įjunk lietimo vibraciją („Haptic feedback“; „Xiaomi“ / „Redmi“ – skiltyje „Garsas ir vibracija“).

@@ -2,43 +2,72 @@ import { t } from '../i18n';
 import type { Action } from '../input/actions';
 import type { HudButton, HudIndicator, RuleDef } from '../rules/rule';
 import { el } from './dom';
+import { curseIcon } from './icons';
+
+const MAX_STAMPS = 3;
+let nextCurseListId = 1;
 
 export class Hud {
   private readonly root: HTMLElement;
   private readonly indicatorBox: HTMLElement;
-  private readonly curseList: HTMLElement;
   private readonly curses: HTMLElement;
   private readonly curseToggle: HTMLButtonElement;
+  private readonly sigils: HTMLElement;
+  private readonly curseList: HTMLElement;
   private readonly lineBox = el('div', 'hud-lines');
   private readonly buttonBox = el('div', 'hud-buttons');
   private readonly buttons = new Map<string, { def: HudButton; el: HTMLButtonElement }>();
   private readonly pressed: Action[] = [];
   private readonly indicators = new Map<string, { ind: HudIndicator; el: HTMLElement }>();
+  private cursesOpen = false;
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'hud');
     this.indicatorBox = el('div', 'hud-indicators');
+
     const curses = el('section', 'hud-curses');
     const title = el('h2');
-    const label = el('span');
+    const label = t('hud.curses');
+    const listId = `hud-curses-list-${nextCurseListId++}`;
+
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'hud-curses-toggle';
-    const titleText = t('hud.curses');
-    label.textContent = titleText;
-    toggle.textContent = titleText;
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
     toggle.setAttribute('aria-expanded', 'false');
-    title.append(label, toggle);
+    toggle.setAttribute('aria-controls', listId);
+
+    const sigils = el('span', 'hud-sigils');
+    sigils.setAttribute('aria-hidden', 'true');
+    const key = el('kbd', 'hud-curses-key');
+    key.textContent = t('hud.tab');
+    key.setAttribute('aria-hidden', 'true');
+    toggle.append(sigils, key);
+
+    // Keep focus off the button on pointer taps so Space stays the game interact key.
+    toggle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    toggle.addEventListener('click', () => {
+      this.toggleCurses();
+    });
+    title.append(toggle);
+
+    const curseList = el('ul');
+    curseList.id = listId;
+    curseList.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    curses.append(title, curseList);
 
     this.curses = curses;
     this.curseToggle = toggle;
-    // Clicks from the title button or anywhere in the compact box toggle its descriptions.
-    curses.addEventListener('click', () => {
-      if (toggle.offsetWidth === 0) return;
-      this.toggleCurses();
-    });
-    this.curseList = el('ul');
-    curses.append(title, this.curseList);
+    this.sigils = sigils;
+    this.curseList = curseList;
+
+    this.setCurses([]);
     this.lineBox.setAttribute('aria-live', 'polite');
     this.root.append(this.indicatorBox, curses, this.lineBox, this.buttonBox);
     parent.append(this.root);
@@ -46,33 +75,60 @@ export class Hud {
 
   setVisible(visible: boolean): void {
     this.root.hidden = !visible;
+    if (!visible) this.setCursesOpen(false);
   }
 
-  /** Tab: compact boxes open their descriptions; the full box on large screens folds them away. */
+  /** Tab or tap: opens and closes the curse details drawer consistently on every screen size. */
   toggleCurses(): void {
-    if (this.curseToggle.offsetWidth === 0) {
-      this.curses.classList.toggle('collapsed');
-      return;
-    }
-    const open = this.curses.classList.toggle('open');
+    this.setCursesOpen(!this.cursesOpen);
+  }
+
+  private setCursesOpen(open: boolean): void {
+    this.cursesOpen = open;
+    this.curses.classList.toggle('open', open);
     this.curseToggle.setAttribute('aria-expanded', String(open));
   }
 
   setCurses(defs: readonly RuleDef[]): void {
+    this.setCursesOpen(false);
+    this.sigils.replaceChildren();
     this.curseList.replaceChildren();
+
     if (defs.length === 0) {
+      const stamp = el('i', 'hud-sigil hud-sigil-empty');
+      stamp.append(curseIcon(undefined));
+      this.sigils.append(stamp);
+
       const li = el('li', 'empty');
       li.textContent = t('hud.noCurses');
       this.curseList.append(li);
       return;
     }
+
+    for (const d of defs.slice(0, MAX_STAMPS)) {
+      const stamp = el('i', 'hud-sigil');
+      stamp.append(curseIcon(d.day));
+      this.sigils.append(stamp);
+    }
+    if (defs.length > MAX_STAMPS) {
+      const more = el('span', 'hud-sigil-more');
+      more.textContent = `+${defs.length - MAX_STAMPS}`;
+      this.sigils.append(more);
+    }
+
     for (const d of defs) {
       const li = el('li');
+      const head = el('div', 'hud-curse-head');
+      const mark = el('i', 'hud-curse-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.append(curseIcon(d.day));
       const name = el('strong');
       name.textContent = d.day ? `#${d.day} ${t(d.name)}` : t(d.name);
+      head.append(mark, name);
+
       const desc = el('span');
       desc.textContent = t(d.description);
-      li.append(name, desc);
+      li.append(head, desc);
       this.curseList.append(li);
     }
   }

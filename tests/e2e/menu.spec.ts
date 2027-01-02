@@ -37,6 +37,68 @@ test('menu room: buttons, curse catalog and About; HUD hidden until play', async
   expect(errors).toEqual([]);
 });
 
+test('the letter uses a local font and settings return focus after a dialog', async ({ page }) => {
+  const errors = await openMenu(page);
+  await expect(page.getByRole('heading', { name: 'Supurtytos Kalėdos' })).toBeVisible();
+  const faces = await page.evaluate(async () => {
+    const loaded = await document.fonts.load('700 28px "Šiaurės paštas"', 'ĄČĘĖĮŠŲŪŽ');
+    return loaded.map((face) => face.status);
+  });
+  expect(faces).toEqual(['loaded']);
+  const settings = page.getByRole('button', { name: 'Nustatymai' });
+  await settings.press('Enter');
+  await expect(settings).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Grafika' }).click();
+  const panel = page.getByRole('dialog', { name: 'Grafika' });
+  await expect(panel.getByRole('radio')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  await settings.press('Space');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('slider')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a click that closes the settings does not start the globe behind them', async ({ page }) => {
+  await openMenu(page);
+  const settings = page.getByRole('button', { name: 'Nustatymai' });
+  const globe = await globePos(page, 0);
+  await settings.click();
+  const free = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y) instanceof HTMLCanvasElement,
+    globe,
+  );
+  expect(free).toBe(true);
+  await page.mouse.click(globe.x, globe.y);
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => window.__game?.state)).toBe('Menu');
+  await page.mouse.click(globe.x, globe.y);
+  await page.waitForFunction(() => window.__game?.state !== 'Menu');
+});
+
+for (const [width, height] of [
+  [1280, 720],
+  [1366, 768],
+  [1600, 900],
+  [1920, 1080],
+] as const) {
+  test(`${width}×${height}: the menu letter fits and leaves the clock clickable`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openMenu(page);
+    await page.waitForFunction(() => window.__game?.roomReady === true);
+    const card = await page.locator('.menu-card').boundingBox();
+    if (!card) throw new Error('Missing menu card');
+    expect(card.y + card.height).toBeLessThanOrEqual(height);
+    const clock = await page.evaluate(() => window.__game?.toyScreenPos('clock') ?? null);
+    if (!clock) throw new Error('Missing clock');
+    await page.mouse.move(clock.x, clock.y);
+    await expect(page.locator('.room-tooltip')).toContainText('Iki vidurnakčio liko');
+  });
+}
+
 test('hovering the first globe names it; a locked globe does not start the game', async ({
   page,
 }) => {

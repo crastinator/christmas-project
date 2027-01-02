@@ -16,6 +16,10 @@ export const lt = {
   'game.tagline':
     'Grinčas sudaužė Kelrodę žvaigždę ir paslėpė jos šukes sniego gaubliuose. Surink jas iki Kūčių vidurnakčio!',
   'menu.play': 'Žaisti',
+  'menu.post': 'Šiaurės paštas',
+  'menu.settings': 'Nustatymai',
+  'menu.controlsTitle': 'Valdymas',
+  'hud.tab': 'Tab',
   'menu.curses': 'Grinčo trukdžiai',
   'menu.cursesIntro':
     'Kiekvieną rytą Grinčas sugalvoja naują išdaigą. Purtydamas gaublį jis paleidžia ją į pasaulį.',

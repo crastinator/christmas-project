@@ -11,8 +11,18 @@ test('#1 Klampios pusnys: drift shows the indicator and halves speed', async ({ 
   await page.getByRole('button', { name: 'Žaisti' }).click();
   await page.waitForFunction(() => window.__game?.state === 'Playing');
 
-  await expect(page.locator('.hud-curses')).toContainText('Klampios pusnys');
-  await expect(page.locator('.hud-curses li span').first()).toBeVisible();
+  const curses = page.locator('.hud-curses');
+  const curseToggle = page.getByRole('button', { name: 'Grinčo prakeiksmai' });
+  const curseDesc = curses.locator('li span').first();
+  await expect(curses).toContainText('Klampios pusnys');
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(curseDesc).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(curseDesc).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(curseToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(curseDesc).toBeHidden();
   await expect(page.getByText('Klampu! ×0,5')).toBeHidden();
 
   await page.evaluate(() => {
